@@ -525,12 +525,65 @@ export const TitaBrandMonogram: React.FC<{
     className={className}
     aria-hidden="true"
   >
-    {/* Monolithic Titan Pillar Monogram — Branding provisório / refinável antes do lançamento público */}
     <path
       d="M2 4C2 3.44772 2.44772 3 3 3H21C21.5523 3 22 3.44772 22 4V7C22 7.55228 21.5523 8 21 8H14.5V19.5C14.5 20.3284 13.8284 21 13 21H11C10.1716 21 9.5 20.3284 9.5 19.5V8H3C2.44772 8 2 7.55228 2 7V4Z"
       fill={color}
     />
     {/* Architectural chamfer cut - creates distinct athletic negative space */}
     <polygon points="9.5,8 12,11.5 14.5,8" fill="var(--tita-surface)" />
+  </svg>
+);
+
+export const MoreIcon: React.FC<IconProps> = ({ size = 20, color = 'currentColor', ...props }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke={color}
+    {...defaultProps}
+    {...props}
+  >
+    <path d="M4 7h16M4 12h16M4 17h16" />
+  </svg>
+);
+
+export const SwapIcon: React.FC<IconProps> = ({ size = 20, color = 'currentColor', ...props }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke={color}
+    {...defaultProps}
+    {...props}
+  >
+    <path d="M4 8h14l-4-4M20 16H6l4 4" />
+  </svg>
+);
+
+export const TrashIcon: React.FC<IconProps> = ({ size = 20, color = 'currentColor', ...props }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke={color}
+    {...defaultProps}
+    {...props}
+  >
+    <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" />
+  </svg>
+);
+
+export const EllipsisIcon: React.FC<IconProps> = ({
+  size = 20,
+  color = 'currentColor',
+  ...props
+}) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill={color} aria-hidden="true" {...props}>
+    <circle cx="5" cy="12" r="1.8" />
+    <circle cx="12" cy="12" r="1.8" />
+    <circle cx="19" cy="12" r="1.8" />
   </svg>
 );

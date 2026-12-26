@@ -31,7 +31,7 @@ export const Button: React.FC<ButtonProps> = ({
         return {
           backgroundColor: 'var(--tita-surface-2)',
           color: 'var(--tita-text)',
-          border: '1px solid var(--tita-border)',
+          border: '1px solid transparent',
         };
       case 'ghost':
         return {
@@ -43,7 +43,7 @@ export const Button: React.FC<ButtonProps> = ({
         return {
           backgroundColor: 'var(--tita-error-bg)',
           color: 'var(--tita-error)',
-          border: '1px solid var(--tita-error)',
+          border: '1px solid transparent',
         };
       case 'primary':
       default:
@@ -84,7 +84,7 @@ export const Button: React.FC<ButtonProps> = ({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 'var(--tita-space-2)',
-    borderRadius: 'var(--tita-radius-sm)',
+    borderRadius: 'var(--tita-radius-md)',
     fontWeight: 'var(--tita-weight-semibold)',
     cursor: disabled || isBusy ? 'not-allowed' : 'pointer',
     opacity: disabled || isBusy ? 0.5 : 1,
@@ -109,16 +109,7 @@ export const Button: React.FC<ButtonProps> = ({
       className={fullClassName}
       {...props}
     >
-      {isBusy ? (
-        <span
-          aria-hidden="true"
-          style={{ display: 'inline-block', animation: 'spin 1s linear infinite' }}
-        >
-          ⏳
-        </span>
-      ) : (
-        leftIcon
-      )}
+      {isBusy ? <span aria-hidden="true" className="tita-spinner" /> : leftIcon}
       <span className="tita-button__content">{children}</span>
       {!isBusy && rightIcon}
     </button>

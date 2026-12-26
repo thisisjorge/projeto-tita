@@ -1,11 +1,18 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useMemo } from 'react';
 import type { Exercise } from '../../domain/entities/exercise.js';
-import type { ExerciseHistorySummary } from '../../services/exercise-library-service.js';
-import { ExerciseLibraryService } from '../../services/exercise-library-service.js';
-import { Dialog, Button } from '../../ui/components/index.js';
-import { ExerciseMediaDisplay } from './ExerciseMediaDisplay.js';
+import {
+  ExerciseLibraryService,
+  type ExerciseHistorySummary,
+} from '../../services/exercise-library-service.js';
+import { ExerciseThumb } from '../../exercise-3d/ExerciseThumb.js';
+import { isTimedExercise, motionOf } from '../../exercise-3d/media.js';
+import { Dialog, Button, LoadingFallback } from '../../ui/components/index.js';
+import { StarIcon } from '../../ui/components/icons.js';
 import { HelpAction } from '../intelligence/HelpAction.js';
 import { libraryHelpContext } from '../../intelligence/help.js';
+import './library.css';
+
+const Exercise3D = lazy(() => import('../../exercise-3d/Exercise3D.js'));
 
 interface ExerciseDetailDialogProps {
   exercise: Exercise | null;
@@ -14,9 +21,10 @@ interface ExerciseDetailDialogProps {
   service?: ExerciseLibraryService;
   onSelectExercise?: (exercise: Exercise) => void;
   onExerciseUpdated?: () => void;
-  onOpenEdit?: (exercise: Exercise) => void;
   onEdit?: (exercise: Exercise) => void;
 }
+
+const kg = (value: number) => `${value.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} kg`;
 
 export const ExerciseDetailDialog: React.FC<ExerciseDetailDialogProps> = ({
   exercise,
@@ -25,409 +33,208 @@ export const ExerciseDetailDialog: React.FC<ExerciseDetailDialogProps> = ({
   service,
   onSelectExercise,
   onExerciseUpdated,
-  onOpenEdit,
   onEdit,
 }) => {
   const resolvedService = useMemo(() => service ?? new ExerciseLibraryService(), [service]);
-  const editHandler = onOpenEdit ?? onEdit;
+  const [current, setCurrent] = useState<Exercise | null>(exercise);
   const [history, setHistory] = useState<ExerciseHistorySummary | null>(null);
   const [alternatives, setAlternatives] = useState<Exercise[]>([]);
   const [isFav, setIsFav] = useState(false);
-  const [currentExercise, setCurrentExercise] = useState<Exercise | null>(exercise);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    setCurrentExercise(exercise);
+    if (exercise) setCurrent(exercise);
   }, [exercise]);
 
   useEffect(() => {
-    if (!currentExercise || !isOpen) return;
-
-    let isMounted = true;
-
-    resolvedService.isFavorite(currentExercise.id).then((fav) => {
-      if (isMounted) setIsFav(fav);
-    });
-
-    resolvedService.getExerciseHistory(currentExercise.id).then((hist) => {
-      if (isMounted) setHistory(hist);
-    });
-
-    resolvedService.getAlternatives(currentExercise).then((alts) => {
-      if (isMounted) setAlternatives(alts);
-    });
-
+    if (!current || !isOpen) return;
+    let live = true;
+    setHistory(null);
+    setConfirmingDelete(false);
+    setError('');
+    void Promise.all([
+      resolvedService.isFavorite(current.id),
+      resolvedService.getExerciseHistory(current.id),
+      resolvedService.getAlternatives(current),
+    ])
+      .then(([favorite, past, similar]) => {
+        if (!live) return;
+        setIsFav(favorite);
+        setHistory(past);
+        setAlternatives(similar);
+      })
+      .catch(() => {});
+    document.querySelector('.tita-exercise-sheet .tita-dialog')?.scrollTo({ top: 0 });
     return () => {
-      isMounted = false;
+      live = false;
     };
-  }, [currentExercise, isOpen, resolvedService]);
+  }, [current, isOpen, resolvedService]);
 
-  if (!currentExercise) return null;
+  if (!current) return null;
 
-  const handleToggleFavorite = async () => {
-    const updated = await resolvedService.toggleFavorite(currentExercise.id);
-    setIsFav(updated);
+  const toggleFavorite = async () => {
+    setIsFav(await resolvedService.toggleFavorite(current.id));
     onExerciseUpdated?.();
   };
-
-  const handleDeleteCustom = async () => {
-    if (window.confirm(`Tem certeza que deseja excluir o exercício "${currentExercise.name}"?`)) {
-      try {
-        await resolvedService.deleteCustomExercise(currentExercise.id);
-        onExerciseUpdated?.();
-        onClose();
-      } catch (err) {
-        alert(err instanceof Error ? err.message : 'Erro ao excluir exercício');
-      }
+  const remove = async () => {
+    try {
+      await resolvedService.deleteCustomExercise(current.id);
+      onExerciseUpdated?.();
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Não foi possível excluir.');
     }
   };
+  const custom = current.source === 'custom';
+  const secondary = current.secondaryMuscles.length
+    ? ` Também trabalha ${current.secondaryMuscles.join(', ').toLocaleLowerCase('pt-BR')}.`
+    : '';
 
   return (
     <Dialog
       isOpen={isOpen}
       onClose={onClose}
-      title={currentExercise.name}
+      title={current.name}
+      description={`${current.primaryMuscle}, ${current.equipment.toLocaleLowerCase('pt-BR')}`}
+      className="tita-exercise-sheet"
       footer={
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            width: '100%',
-            alignItems: 'center',
-          }}
-        >
-          <div>
-            {currentExercise.source === 'custom' && (
-              <div style={{ display: 'flex', gap: 'var(--tita-space-2)' }}>
-                {editHandler && (
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => {
-                      editHandler(currentExercise);
-                    }}
-                  >
-                    Editar
-                  </Button>
-                )}
-                <Button size="sm" variant="danger" onClick={handleDeleteCustom}>
-                  Excluir
-                </Button>
-              </div>
-            )}
-          </div>
-          <div style={{ display: 'flex', gap: 'var(--tita-space-2)' }}>
-            {onSelectExercise && (
-              <Button
-                variant="primary"
-                onClick={() => {
-                  onSelectExercise(currentExercise);
-                  onClose();
-                }}
-              >
-                Adicionar ao Treino
-              </Button>
-            )}
-            <Button variant="secondary" onClick={onClose}>
-              Fechar
+        <>
+          {custom && onEdit && (
+            <Button variant="secondary" onClick={() => onEdit(current)}>
+              Editar
             </Button>
-          </div>
-        </div>
+          )}
+          {custom && (
+            <Button
+              variant="danger"
+              onClick={() => (confirmingDelete ? void remove() : setConfirmingDelete(true))}
+            >
+              {confirmingDelete ? 'Confirmar exclusão' : 'Excluir'}
+            </Button>
+          )}
+          <Button
+            variant="secondary"
+            onClick={() => void toggleFavorite()}
+            aria-pressed={isFav}
+            data-testid="detail-favorite-btn"
+            leftIcon={<StarIcon size={18} filled={isFav} />}
+          >
+            {isFav ? 'Nos favoritos' : 'Favoritar'}
+          </Button>
+          {onSelectExercise ? (
+            <Button
+              onClick={() => {
+                onSelectExercise(current);
+                onClose();
+              }}
+            >
+              Adicionar ao treino
+            </Button>
+          ) : (
+            <Button onClick={onClose}>Fechar</Button>
+          )}
+        </>
       }
     >
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--tita-space-4)' }}>
-        {/* Badges and Favorite */}
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: 'var(--tita-space-2)',
-          }}
-        >
-          <div style={{ display: 'flex', gap: 'var(--tita-space-1)', flexWrap: 'wrap' }}>
-            <span
-              style={{
-                backgroundColor: 'var(--tita-accent)',
-                color: 'var(--tita-bg)',
-                padding: '3px 8px',
-                borderRadius: 'var(--tita-radius-sm)',
-                fontSize: 'var(--tita-text-xs)',
-                fontWeight: 'var(--tita-weight-bold)',
-              }}
-            >
-              {currentExercise.primaryMuscle}
-            </span>
-            <span
-              style={{
-                backgroundColor: 'var(--tita-surface-2)',
-                color: 'var(--tita-text)',
-                padding: '3px 8px',
-                borderRadius: 'var(--tita-radius-sm)',
-                fontSize: 'var(--tita-text-xs)',
-                border: '1px solid var(--tita-border)',
-              }}
-            >
-              {currentExercise.equipment}
-            </span>
-            <span
-              style={{
-                backgroundColor: 'var(--tita-surface-2)',
-                color: 'var(--tita-text-muted)',
-                padding: '3px 8px',
-                borderRadius: 'var(--tita-radius-sm)',
-                fontSize: 'var(--tita-text-xs)',
-                border: '1px solid var(--tita-border)',
-              }}
-            >
-              {currentExercise.category}
-            </span>
-            {currentExercise.source === 'custom' && (
-              <span
-                style={{
-                  backgroundColor: '#8b5cf6',
-                  color: '#fff',
-                  padding: '3px 8px',
-                  borderRadius: 'var(--tita-radius-sm)',
-                  fontSize: 'var(--tita-text-xs)',
-                  fontWeight: 'bold',
-                }}
-              >
-                Personalizado
-              </span>
-            )}
-          </div>
-
-          <Button
-            size="sm"
-            variant={isFav ? 'primary' : 'secondary'}
-            onClick={handleToggleFavorite}
-            aria-label={isFav ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
-            data-testid="detail-favorite-btn"
-          >
-            {isFav ? '★ Favorito' : '☆ Favoritar'}
-          </Button>
-        </div>
-
-        {/* Media demonstration */}
-        <div>
-          <ExerciseMediaDisplay exercise={currentExercise} />
-        </div>
-
-        <HelpAction
-          key={currentExercise.id}
-          screen="library"
-          exercise={currentExercise}
-          embedded
-          getContext={() => libraryHelpContext(currentExercise)}
-        />
-        {/* Technical Instructions */}
-        <div>
-          <h4
-            style={{
-              fontSize: 'var(--tita-text-sm)',
-              fontWeight: 'var(--tita-weight-bold)',
-              marginBottom: 'var(--tita-space-2)',
-              color: 'var(--tita-text)',
-            }}
-          >
-            Instruções de Execução:
-          </h4>
-          <ol
-            style={{
-              paddingLeft: 'var(--tita-space-4)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 'var(--tita-space-1)',
-              fontSize: 'var(--tita-text-sm)',
-              color: 'var(--tita-text-muted)',
-            }}
-          >
-            {currentExercise.instructions.map((step, idx) => (
-              <li key={idx}>{step}</li>
-            ))}
-          </ol>
-        </div>
-
-        {/* Personal History & Metrics */}
-        <div
-          style={{
-            backgroundColor: 'var(--tita-surface-2)',
-            borderRadius: 'var(--tita-radius-md)',
-            padding: 'var(--tita-space-3)',
-            border: '1px solid var(--tita-border)',
-          }}
-        >
-          <h4
-            style={{
-              fontSize: 'var(--tita-text-sm)',
-              fontWeight: 'var(--tita-weight-bold)',
-              marginBottom: 'var(--tita-space-2)',
-              color: 'var(--tita-text)',
-            }}
-          >
-            Histórico Pessoal & Métricas:
-          </h4>
-
-          {history && history.totalSessions > 0 ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--tita-space-2)' }}>
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
-                  gap: 'var(--tita-space-2)',
-                }}
-              >
-                <div
-                  style={{
-                    padding: '8px',
-                    backgroundColor: 'var(--tita-surface)',
-                    borderRadius: 'var(--tita-radius-sm)',
-                  }}
-                >
-                  <div style={{ fontSize: '11px', color: 'var(--tita-text-muted)' }}>
-                    Carga Máxima
-                  </div>
-                  <div style={{ fontSize: '16px', fontWeight: 'bold' }}>
-                    {history.bestWeight} kg
-                  </div>
-                </div>
-                <div
-                  style={{
-                    padding: '8px',
-                    backgroundColor: 'var(--tita-surface)',
-                    borderRadius: 'var(--tita-radius-sm)',
-                  }}
-                >
-                  <div style={{ fontSize: '11px', color: 'var(--tita-text-muted)' }}>
-                    1RM Estimado (e1RM)
-                  </div>
-                  <div style={{ fontSize: '16px', fontWeight: 'bold' }}>
-                    {history.bestEstimated1RM} kg
-                  </div>
-                </div>
-                <div
-                  style={{
-                    padding: '8px',
-                    backgroundColor: 'var(--tita-surface)',
-                    borderRadius: 'var(--tita-radius-sm)',
-                  }}
-                >
-                  <div style={{ fontSize: '11px', color: 'var(--tita-text-muted)' }}>
-                    Melhor Volume
-                  </div>
-                  <div style={{ fontSize: '16px', fontWeight: 'bold' }}>
-                    {history.bestVolumeSet?.volume} kg
-                  </div>
-                </div>
-                <div
-                  style={{
-                    padding: '8px',
-                    backgroundColor: 'var(--tita-surface)',
-                    borderRadius: 'var(--tita-radius-sm)',
-                  }}
-                >
-                  <div style={{ fontSize: '11px', color: 'var(--tita-text-muted)' }}>
-                    Sessões Registradas
-                  </div>
-                  <div style={{ fontSize: '16px', fontWeight: 'bold' }}>
-                    {history.totalSessions}
-                  </div>
-                </div>
-              </div>
-
-              {history.recentSessions.length > 0 && (
-                <div style={{ marginTop: 'var(--tita-space-2)' }}>
-                  <div
-                    style={{
-                      fontSize: '12px',
-                      fontWeight: 'bold',
-                      color: 'var(--tita-text-muted)',
-                      marginBottom: '4px',
-                    }}
-                  >
-                    Sessões Recentes:
-                  </div>
-                  {history.recentSessions.map((sess, i) => (
-                    <div
-                      key={i}
-                      style={{
-                        fontSize: '12px',
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        padding: '4px 0',
-                        borderBottom: '1px solid var(--tita-border)',
-                      }}
-                    >
-                      <span>{new Date(sess.date).toLocaleDateString('pt-BR')}</span>
-                      <span>
-                        {sess.completedSets.map((s) => `${s.weight}kg × ${s.reps}`).join(' • ')}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+      <div className="tita-exercise-sheet__body">
+        <div className="tita-exercise-sheet__model">
+          {motionOf(current.id) ? (
+            <Suspense fallback={<ExerciseThumb exerciseId={current.id} eager />}>
+              <Exercise3D key={current.id} exerciseId={current.id} name={current.name} details />
+            </Suspense>
           ) : (
-            <p style={{ fontSize: 'var(--tita-text-xs)', color: 'var(--tita-text-muted)' }}>
-              Nenhum registro histórico concluído para este exercício. Complete séries em um treino
-              para registrar métricas e PRs.
+            <p className="tita-exercise-sheet__none">
+              Este exercício não tem modelo 3D.{secondary}
             </p>
           )}
         </div>
 
-        {/* Alternative / Substitute Exercises */}
-        {alternatives.length > 0 && (
-          <div>
-            <h4
-              style={{
-                fontSize: 'var(--tita-text-sm)',
-                fontWeight: 'var(--tita-weight-bold)',
-                marginBottom: 'var(--tita-space-2)',
-                color: 'var(--tita-text)',
-              }}
-            >
-              Variações & Alternativas Recomendadas:
-            </h4>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--tita-space-2)' }}>
-              {alternatives.map((alt) => (
-                <div
-                  key={alt.id}
-                  onClick={() => setCurrentExercise(alt)}
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    padding: 'var(--tita-space-2) var(--tita-space-3)',
-                    backgroundColor: 'var(--tita-surface-2)',
-                    borderRadius: 'var(--tita-radius-sm)',
-                    border: '1px solid var(--tita-border)',
-                    cursor: 'pointer',
-                  }}
-                >
-                  <div>
-                    <div
-                      style={{
-                        fontSize: 'var(--tita-text-sm)',
-                        fontWeight: 'var(--tita-weight-bold)',
-                      }}
-                    >
-                      {alt.name}
+        <div className="tita-exercise-sheet__info">
+          {error && <p role="alert">{error}</p>}
+          {current.instructions.length > 0 && (
+            <section>
+              <h3>Como fazer</h3>
+              <ol>
+                {current.instructions.map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ol>
+            </section>
+          )}
+          <section>
+            <h3>Seu histórico</h3>
+            {!history ? (
+              <LoadingFallback message="Somando..." />
+            ) : history.totalSessions === 0 ? (
+              <p>Você ainda não treinou este exercício.</p>
+            ) : (
+              <>
+                {!isTimedExercise(current.id) && history.bestWeight !== null && (
+                  <dl className="tita-facts">
+                    <div>
+                      <dt>Maior carga</dt>
+                      <dd>{kg(history.bestWeight)}</dd>
                     </div>
-                    <div
-                      style={{ fontSize: 'var(--tita-text-xs)', color: 'var(--tita-text-muted)' }}
-                    >
-                      {alt.primaryMuscle} • {alt.equipment}
+                    {history.bestEstimated1RM !== null && (
+                      <div>
+                        <dt>1RM estimado</dt>
+                        <dd>{kg(history.bestEstimated1RM)}</dd>
+                      </div>
+                    )}
+                    <div>
+                      <dt>Treinos</dt>
+                      <dd>{history.totalSessions}</dd>
                     </div>
-                  </div>
-                  <Button size="sm" variant="ghost">
-                    Ver
-                  </Button>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+                  </dl>
+                )}
+                <ul className="tita-exercise-sheet__sessions">
+                  {history.recentSessions.map((session) => (
+                    <li key={session.workoutId}>
+                      <span>
+                        {new Date(session.date).toLocaleDateString('pt-BR', {
+                          day: 'numeric',
+                          month: 'short',
+                        })}
+                      </span>
+                      <span>
+                        {session.completedSets
+                          .map((set) =>
+                            set.weight
+                              ? `${set.weight.toLocaleString('pt-BR')} kg × ${set.reps}`
+                              : `${set.reps} reps`,
+                          )
+                          .join(', ')}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </section>
+          {alternatives.length > 0 && (
+            <section>
+              <h3>Parecidos</h3>
+              <ul className="tita-exercise-sheet__similar">
+                {alternatives.map((item) => (
+                  <li key={item.id}>
+                    <button type="button" onClick={() => setCurrent(item)}>
+                      <ExerciseThumb exerciseId={item.id} />
+                      <span>{item.name}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          <HelpAction
+            key={current.id}
+            screen="library"
+            exercise={current}
+            embedded
+            getContext={() => libraryHelpContext(current)}
+          />
+        </div>
       </div>
     </Dialog>
   );

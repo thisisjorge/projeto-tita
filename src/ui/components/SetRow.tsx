@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { AnchoredMenu } from './AnchoredMenu.js';
 import { SetType } from '../../domain/enums/set-type.js';
 import { useNumericDraft } from './useNumericDraft.js';
-import { PlayIcon } from './icons.js';
+import { CheckIcon } from './icons.js';
 
 export interface SetRowProps {
   setNumber: number;
@@ -16,7 +16,10 @@ export interface SetRowProps {
   durationSeconds?: number;
   distanceMeters?: number;
   completed?: boolean;
-  isCompleted?: boolean;
+  /** A série da vez: campos grandes, com botões de mais e menos. */
+  current?: boolean;
+  /** Exercício por tempo: o segundo campo é duração. */
+  timed?: 'seconds' | 'minutes';
   onWeightChange?: (weight: number | undefined) => void;
   onRepsChange?: (reps: number | undefined) => void;
   onRirChange?: (rir: number | undefined) => void;
@@ -44,29 +47,83 @@ export interface SetRowProps {
   showDistance?: boolean;
 }
 
-const SET_TYPE_LABELS: Record<SetType, { label: string; badge: string; color: string }> = {
-  [SetType.NORMAL]: { label: 'Normal', badge: 'N', color: 'var(--tita-text-muted)' },
-  [SetType.WARMUP]: { label: 'Aquecimento', badge: 'W', color: 'var(--tita-warning)' },
-  [SetType.TOP_SET]: {
-    label: 'Série principal (Top Set)',
-    badge: 'T',
-    color: 'var(--tita-text-secondary)',
-  },
-  [SetType.BACKOFF]: { label: 'Série de redução (Backoff)', badge: 'B', color: 'var(--tita-info)' },
-  [SetType.DROP_SET]: {
-    label: 'Série descendente (Drop Set)',
-    badge: 'D',
-    color: 'var(--tita-warning)',
-  },
-  [SetType.FAILURE]: { label: 'Até a Falha', badge: 'F', color: 'var(--tita-error)' },
-  [SetType.REST_PAUSE]: { label: 'Rest-pause', badge: 'RP', color: 'var(--tita-info)' },
-  [SetType.MYO_REP]: { label: 'Myo-Reps', badge: 'M', color: 'var(--tita-text-secondary)' },
-  [SetType.AMRAP]: { label: 'AMRAP', badge: 'A', color: 'var(--tita-accent)' },
-  [SetType.CLUSTER]: { label: 'Cluster', badge: 'C', color: 'var(--tita-text-secondary)' },
-  [SetType.PAUSED]: { label: 'Pausada', badge: 'P', color: 'var(--tita-text-muted)' },
-  [SetType.TEMPO]: { label: 'Tempo', badge: 'TP', color: 'var(--tita-info)' },
-  [SetType.ISOMETRIC]: { label: 'Isométrica', badge: 'ISO', color: 'var(--tita-accent)' },
+export const SET_TYPE_LABELS: Record<SetType, string> = {
+  [SetType.NORMAL]: 'Normal',
+  [SetType.WARMUP]: 'Aquecimento',
+  [SetType.TOP_SET]: 'Série principal',
+  [SetType.BACKOFF]: 'Série de redução',
+  [SetType.DROP_SET]: 'Drop set',
+  [SetType.FAILURE]: 'Até a falha',
+  [SetType.REST_PAUSE]: 'Rest-pause',
+  [SetType.MYO_REP]: 'Myo-reps',
+  [SetType.AMRAP]: 'Máximo de repetições',
+  [SetType.CLUSTER]: 'Cluster',
+  [SetType.PAUSED]: 'Pausada',
+  [SetType.TEMPO]: 'Cadência controlada',
+  [SetType.ISOMETRIC]: 'Isométrica',
 };
+
+const nothing = () => {};
+
+function NumberStepper({
+  draft,
+  label,
+  unit,
+  step,
+  decimal = false,
+  disabled,
+  less,
+  more,
+  testId,
+}: {
+  draft: ReturnType<typeof useNumericDraft>;
+  label: string;
+  unit: string;
+  step: number;
+  decimal?: boolean;
+  disabled: boolean;
+  less: string;
+  more: string;
+  testId: string;
+}) {
+  const bump = (direction: 1 | -1) =>
+    draft.set(Math.max(0, Math.round(((draft.current() ?? 0) + direction * step) * 100) / 100));
+  return (
+    <div className="tita-stepper">
+      <button
+        type="button"
+        onClick={() => bump(-1)}
+        disabled={disabled}
+        aria-label={less}
+        data-testid={`stepper-${testId}-minus`}
+      >
+        <span aria-hidden="true">−</span>
+      </button>
+      <label>
+        <input
+          type="number"
+          step={decimal ? 'any' : 1}
+          min="0"
+          inputMode={decimal ? 'decimal' : 'numeric'}
+          enterKeyHint="done"
+          {...draft.input}
+          disabled={disabled}
+          aria-label={label}
+        />
+        <span aria-hidden="true">{unit}</span>
+      </label>
+      <button
+        type="button"
+        onClick={() => bump(1)}
+        disabled={disabled}
+        aria-label={more}
+        data-testid={`stepper-${testId}-plus`}
+      >
+        <span aria-hidden="true">+</span>
+      </button>
+    </div>
+  );
+}
 
 export const SetRow: React.FC<SetRowProps> = ({
   setNumber,
@@ -79,18 +136,19 @@ export const SetRow: React.FC<SetRowProps> = ({
   notes,
   durationSeconds,
   distanceMeters,
-  completed,
-  isCompleted,
-  onWeightChange = () => {},
-  onRepsChange = () => {},
-  onRirChange = () => {},
-  onRpeChange = () => {},
-  onTempoChange = () => {},
-  onNotesChange = () => {},
-  onDurationChange = () => {},
-  onDistanceChange = () => {},
-  onTypeChange = () => {},
-  onToggleComplete = () => {},
+  completed = false,
+  current = false,
+  timed,
+  onWeightChange = nothing,
+  onRepsChange = nothing,
+  onRirChange = nothing,
+  onRpeChange = nothing,
+  onTempoChange = nothing,
+  onNotesChange = nothing,
+  onDurationChange = nothing,
+  onDistanceChange = nothing,
+  onTypeChange = nothing,
+  onToggleComplete = nothing,
   onInvalidCommit,
   previousPerformance,
   targetPerformance,
@@ -106,133 +164,79 @@ export const SetRow: React.FC<SetRowProps> = ({
   showDuration = false,
   showDistance = false,
 }) => {
-  const isDone = Boolean(completed ?? isCompleted);
+  const perUnit = timed === 'minutes' ? 60 : 1;
+  const amount = timed ? (durationSeconds ?? reps) : reps;
   const weightDraft = useNumericDraft(weight, onWeightChange, false, onInvalidCommit);
-  const repsDraft = useNumericDraft(reps, onRepsChange, true, onInvalidCommit);
+  const amountDraft = useNumericDraft(
+    amount === undefined ? undefined : Math.round((amount / perUnit) * 10) / 10,
+    (value) =>
+      timed
+        ? onDurationChange(value === undefined ? undefined : Math.round(value * perUnit))
+        : onRepsChange(value),
+    timed !== 'minutes',
+    onInvalidCommit,
+  );
   const [isExpanded, setIsExpanded] = useState(false);
+  const [missing, setMissing] = useState(false);
 
-  const hasAdvancedFieldsEnabled =
-    showAdvanced && (showRpe || showRir || showTempo || showNotes || showDuration || showDistance);
-
-  const currentTypeInfo = SET_TYPE_LABELS[type] ?? SET_TYPE_LABELS[SetType.NORMAL];
+  const extras: readonly [
+    boolean,
+    string,
+    string,
+    string,
+    string | number | undefined,
+    (value: string) => void,
+  ][] = [
+    [showRpe, 'rpe', 'RPE (1 a 10)', '8.0', rpe, (v) => onRpeChange(v ? Number(v) : undefined)],
+    [showRir, 'rir', 'RIR (0 a 10)', '2', rir, (v) => onRirChange(v ? Number(v) : undefined)],
+    [showTempo, 'tempo', 'Cadência', '3-1-1-0', tempo, (v) => onTempoChange(v.trim() || undefined)],
+    [
+      showDuration && !timed,
+      'dur',
+      'Duração (s)',
+      '45',
+      durationSeconds,
+      (v) => onDurationChange(v ? Number(v) : undefined),
+    ],
+    [
+      showDistance,
+      'dist',
+      'Distância (m)',
+      '50',
+      distanceMeters,
+      (v) => onDistanceChange(v ? Number(v) : undefined),
+    ],
+    [
+      showNotes,
+      'notes',
+      'Notas da série',
+      'ex.: pausa no peito, pegada fechada',
+      notes,
+      (v) => onNotesChange(v || undefined),
+    ],
+  ];
+  const visibleExtras = showAdvanced ? extras.filter(([visible]) => visible) : [];
+  const amountName = timed ? 'Tempo' : 'Repetições';
+  const invalid = amountDraft.invalid || weightDraft.invalid;
 
   return (
     <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '4px',
-        padding: 'var(--tita-space-2) var(--tita-space-3)',
-        backgroundColor: isDone ? 'rgba(16, 185, 129, 0.06)' : 'var(--tita-surface)',
-        borderRadius: 'var(--tita-radius-sm)',
-        border: `1px solid ${isDone ? 'rgba(16, 185, 129, 0.25)' : 'var(--tita-border)'}`,
-        borderLeft: isDone ? '3px solid var(--tita-accent)' : '3px solid transparent',
-        transition: 'border-color 0.15s ease, background-color 0.15s ease',
-      }}
-      className={`tita-set-row ${isDone ? 'tita-set-row--completed' : ''}`.trim()}
+      className="tita-set-row"
       data-testid={`set-row-${setNumber}`}
+      data-current={current || undefined}
+      data-done={completed || undefined}
     >
-      {/* Set Header with target & previous info */}
-      <div
-        className="tita-set-row__heading"
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          fontSize: '11px',
-          color: 'var(--tita-text-muted)',
-          marginBottom: '2px',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <span
-            className="tita-num"
-            style={{
-              fontWeight: 'var(--tita-weight-bold)',
-              color: isDone ? 'var(--tita-accent)' : 'var(--tita-text-secondary)',
-            }}
+      <div className="tita-set-row__heading">
+        {onRemove ? (
+          <AnchoredMenu
+            label={`Opções da série ${setNumber}`}
+            className="tita-set-row__menu"
+            trigger={<span className="tita-set-row__number">{setNumber}</span>}
           >
-            SÉRIE {setNumber}
-          </span>
-          {showSetType ? (
-            <AnchoredMenu
-              listbox
-              className="tita-set-type-picker"
-              label={`Tipo da série ${setNumber}`}
-              trigger={
-                <span title={currentTypeInfo.label}>
-                  {currentTypeInfo.badge} · {currentTypeInfo.label}
-                </span>
-              }
-              disabled={disabled}
-            >
-              {Object.entries(SET_TYPE_LABELS).map(([t, info]) => (
-                <button
-                  type="button"
-                  role="option"
-                  aria-selected={type === t}
-                  key={t}
-                  onClick={() => onTypeChange(t as SetType)}
-                >
-                  {info.badge} — {info.label}
-                </button>
-              ))}
-            </AnchoredMenu>
-          ) : type !== SetType.NORMAL ? (
-            <span style={{ color: currentTypeInfo.color, fontWeight: 'bold' }}>
-              • {currentTypeInfo.label}
-            </span>
-          ) : null}
-        </div>
-
-        <div
-          className="tita-set-row__references"
-          style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
-        >
-          {previousPerformance && (
-            <span
-              className="tita-set-row__previous"
-              style={{
-                fontSize: '11px',
-                color: 'var(--tita-text-subtle)',
-                fontFamily: 'var(--tita-font-sans)',
-              }}
-              title={`Anterior: ${previousPerformance}`}
-            >
-              Anterior:{' '}
-              <strong
-                style={{
-                  color: 'var(--tita-text-secondary)',
-                  fontFamily: 'var(--tita-font-display)',
-                }}
-              >
-                {previousPerformance}
-              </strong>
-            </span>
-          )}
-          {targetPerformance && (
-            <span
-              style={{
-                fontSize: '11px',
-                color: 'var(--tita-primary)',
-                fontFamily: 'var(--tita-font-sans)',
-              }}
-            >
-              Meta:{' '}
-              <strong style={{ fontFamily: 'var(--tita-font-display)' }}>
-                {targetPerformance}
-              </strong>
-            </span>
-          )}
-        </div>
-        {onRemove && (
-          <AnchoredMenu label={`Opções da série ${setNumber}`} className="tita-set-row__menu">
             <button
               type="button"
               // Keep keyboard focus in the menu without cancelling WebKit's touch click.
-              onPointerDown={(event) => {
-                event.currentTarget.focus();
-              }}
+              onPointerDown={(event) => event.currentTarget.focus()}
               onClick={onRemove}
               disabled={disabled}
               aria-label={`Remover série ${setNumber}`}
@@ -240,523 +244,141 @@ export const SetRow: React.FC<SetRowProps> = ({
               Excluir série {setNumber}
             </button>
           </AnchoredMenu>
+        ) : (
+          <span className="tita-set-row__number">{setNumber}</span>
+        )}
+        <span className="tita-set-row__references">
+          {previousPerformance ? (
+            <span>
+              <span className="tita-set-row__hint">Anterior </span>
+              <strong>{previousPerformance}</strong>
+            </span>
+          ) : (
+            <span className="tita-set-row__hint">Sem registro anterior</span>
+          )}
+          {targetPerformance && current && (
+            <span>
+              Meta <strong>{targetPerformance}</strong>
+            </span>
+          )}
+        </span>
+        {showSetType ? (
+          <AnchoredMenu
+            listbox
+            className="tita-set-type-picker"
+            label={`Tipo da série ${setNumber}`}
+            trigger={<span>{SET_TYPE_LABELS[type]}</span>}
+            disabled={disabled}
+          >
+            {Object.entries(SET_TYPE_LABELS).map(([id, label]) => (
+              <button
+                type="button"
+                role="option"
+                aria-selected={type === id}
+                key={id}
+                onClick={() => onTypeChange(id as SetType)}
+              >
+                {label}
+              </button>
+            ))}
+          </AnchoredMenu>
+        ) : (
+          type !== SetType.NORMAL && (
+            <span className="tita-set-row__type">{SET_TYPE_LABELS[type]}</span>
+          )
         )}
       </div>
 
-      {/* Primary Row: Weight Stepper, Reps Stepper, Complete Button */}
-      <div
-        className="tita-set-row__controls"
-        style={{
-          display: 'grid',
-          gridTemplateColumns: '1.2fr 1fr 48px',
-          alignItems: 'center',
-          gap: 'var(--tita-space-2)',
-          minHeight: '44px',
-        }}
-      >
-        {/* Weight Stepper Control */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            backgroundColor: isDone ? 'rgba(16, 185, 129, 0.08)' : 'var(--tita-surface-2)',
-            border: `1px solid ${isDone ? 'rgba(16, 185, 129, 0.3)' : 'var(--tita-border-strong)'}`,
-            borderRadius: 'var(--tita-radius-sm)',
-            overflow: 'hidden',
-            height: '44px',
+      <div className="tita-set-row__controls">
+        <NumberStepper
+          draft={weightDraft}
+          label={`Carga série ${setNumber}`}
+          unit="kg"
+          step={weightStep}
+          decimal
+          disabled={disabled}
+          less="Diminuir carga"
+          more="Aumentar carga"
+          testId={`weight-${setNumber}`}
+        />
+        <NumberStepper
+          draft={amountDraft}
+          label={`${amountName} série ${setNumber}`}
+          unit={timed === 'minutes' ? 'min' : timed ? 's' : 'reps'}
+          step={timed === 'seconds' ? 5 : 1}
+          decimal={timed === 'minutes'}
+          disabled={disabled}
+          less={timed ? 'Diminuir tempo' : 'Diminuir repetições'}
+          more={timed ? 'Aumentar tempo' : 'Aumentar repetições'}
+          testId={`reps-${setNumber}`}
+        />
+        <button
+          type="button"
+          role="checkbox"
+          className="tita-set-row__check"
+          aria-checked={completed}
+          data-testid={`complete-set-btn-${setNumber}`}
+          disabled={disabled || invalid}
+          onClick={() => {
+            if (!completed && amountDraft.current() === undefined) {
+              setMissing(true);
+              return;
+            }
+            setMissing(false);
+            onToggleComplete();
           }}
+          aria-label={
+            completed ? `Desmarcar série ${setNumber}` : `Marcar série ${setNumber} como concluída`
+          }
         >
-          <button
-            type="button"
-            onClick={() => {
-              const current = weightDraft.current() ?? 0;
-              const next = Math.max(0, Math.round((current - weightStep) * 10) / 10);
-              weightDraft.set(next);
-            }}
-            disabled={disabled}
-            aria-label="Diminuir carga"
-            data-testid={`stepper-weight-minus-${setNumber}`}
-            style={{
-              width: '36px',
-              minWidth: '36px',
-              height: '100%',
-              backgroundColor: 'transparent',
-              border: 'none',
-              color: 'var(--tita-text-muted)',
-              cursor: disabled ? 'not-allowed' : 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: '20px',
-              fontWeight: 'bold',
-              userSelect: 'none',
-              padding: 0,
-            }}
-          >
-            −
-          </button>
-          <input
-            type="number"
-            step={weightStep}
-            min="0"
-            inputMode="decimal"
-            placeholder={
-              previousPerformance ? `${previousPerformance.split('x')[0] ?? ''}` : '0 kg'
-            }
-            {...weightDraft.input}
-            disabled={disabled}
-            aria-label={`Carga série ${setNumber}`}
-            className="tita-num"
-            style={{
-              flex: 1,
-              minWidth: 0,
-              height: '100%',
-              textAlign: 'center',
-              backgroundColor: 'transparent',
-              color: 'var(--tita-text)',
-              border: 'none',
-              fontSize: 'var(--tita-text-base)',
-              fontWeight: 'var(--tita-weight-bold)',
-              fontFamily: 'var(--tita-font-display)',
-              fontVariantNumeric: 'tabular-nums',
-              padding: '0 2px',
-              outline: 'none',
-            }}
-          />
-          <button
-            type="button"
-            onClick={() => {
-              const current = weightDraft.current() ?? 0;
-              const next = Math.round((current + weightStep) * 10) / 10;
-              weightDraft.set(next);
-            }}
-            disabled={disabled}
-            aria-label="Aumentar carga"
-            data-testid={`stepper-weight-plus-${setNumber}`}
-            style={{
-              width: '36px',
-              minWidth: '36px',
-              height: '100%',
-              backgroundColor: 'transparent',
-              border: 'none',
-              color: 'var(--tita-text-muted)',
-              cursor: disabled ? 'not-allowed' : 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: '20px',
-              fontWeight: 'bold',
-              userSelect: 'none',
-              padding: 0,
-            }}
-          >
-            +
-          </button>
-        </div>
-
-        {/* Reps Stepper Control */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            backgroundColor: isDone ? 'rgba(16, 185, 129, 0.08)' : 'var(--tita-surface-2)',
-            border: `1px solid ${isDone ? 'rgba(16, 185, 129, 0.3)' : 'var(--tita-border-strong)'}`,
-            borderRadius: 'var(--tita-radius-sm)',
-            overflow: 'hidden',
-            height: '44px',
-          }}
-        >
-          <button
-            type="button"
-            onClick={() => {
-              const current = repsDraft.current() ?? 0;
-              const next = Math.max(0, current - 1);
-              repsDraft.set(next);
-            }}
-            disabled={disabled}
-            aria-label="Diminuir repetições"
-            data-testid={`stepper-reps-minus-${setNumber}`}
-            style={{
-              width: '32px',
-              minWidth: '32px',
-              height: '100%',
-              backgroundColor: 'transparent',
-              border: 'none',
-              color: 'var(--tita-text-muted)',
-              cursor: disabled ? 'not-allowed' : 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: '20px',
-              fontWeight: 'bold',
-              userSelect: 'none',
-              padding: 0,
-            }}
-          >
-            −
-          </button>
-          <input
-            type="number"
-            step="1"
-            min="0"
-            inputMode="numeric"
-            placeholder={
-              previousPerformance ? `${previousPerformance.split('x')[1] ?? ''}` : 'Reps'
-            }
-            {...repsDraft.input}
-            disabled={disabled}
-            aria-label={`Repetições série ${setNumber}`}
-            className="tita-num"
-            style={{
-              flex: 1,
-              minWidth: 0,
-              height: '100%',
-              textAlign: 'center',
-              backgroundColor: 'transparent',
-              color: 'var(--tita-text)',
-              border: 'none',
-              fontSize: 'var(--tita-text-base)',
-              fontWeight: 'var(--tita-weight-bold)',
-              fontFamily: 'var(--tita-font-display)',
-              fontVariantNumeric: 'tabular-nums',
-              padding: '0 2px',
-              outline: 'none',
-            }}
-          />
-          <button
-            type="button"
-            onClick={() => {
-              const current = repsDraft.current() ?? 0;
-              const next = current + 1;
-              repsDraft.set(next);
-            }}
-            disabled={disabled}
-            aria-label="Aumentar repetições"
-            data-testid={`stepper-reps-plus-${setNumber}`}
-            style={{
-              width: '32px',
-              minWidth: '32px',
-              height: '100%',
-              backgroundColor: 'transparent',
-              border: 'none',
-              color: 'var(--tita-text-muted)',
-              cursor: disabled ? 'not-allowed' : 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: '20px',
-              fontWeight: 'bold',
-              userSelect: 'none',
-              padding: 0,
-            }}
-          >
-            +
-          </button>
-        </div>
-
-        {/* Complete Checkbox Button (48x48px touch target) */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <button
-            type="button"
-            role="checkbox"
-            aria-checked={isDone}
-            data-testid={`complete-set-btn-${setNumber}`}
-            disabled={disabled || repsDraft.invalid || weightDraft.invalid}
-            onClick={onToggleComplete}
-            aria-label={
-              isDone ? `Desmarcar série ${setNumber}` : `Marcar série ${setNumber} como concluída`
-            }
-            style={{
-              width: '48px',
-              height: '44px',
-              minWidth: '48px',
-              minHeight: '44px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: isDone ? 'var(--tita-accent)' : 'var(--tita-surface-2)',
-              color: isDone ? 'var(--tita-primary-contrast)' : 'var(--tita-text-muted)',
-              border: `1.5px solid ${isDone ? 'var(--tita-accent)' : 'var(--tita-border-strong)'}`,
-              borderRadius: 'var(--tita-radius-sm)',
-              cursor: disabled ? 'not-allowed' : 'pointer',
-              transition: 'border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease',
-              boxShadow: isDone ? '0 2px 8px rgba(16, 185, 129, 0.25)' : 'none',
-            }}
-          >
-            {isDone ? (
-              <span style={{ fontSize: '20px', fontWeight: 'bold', lineHeight: 1 }}>✓</span>
-            ) : (
-              <span style={{ fontSize: '14px', color: 'var(--tita-text-subtle)', lineHeight: 1 }}>
-                ✓
-              </span>
-            )}
-          </button>
-        </div>
+          <CheckIcon size={24} strokeWidth={2.6} />
+        </button>
       </div>
 
-      {/* Advanced Details Expander / Sub-Row */}
-      {(repsDraft.invalid || weightDraft.invalid) && (
-        <p
-          role="status"
-          style={{ margin: 0, color: 'var(--tita-text-muted)', fontSize: 'var(--tita-text-xs)' }}
-        >
-          Série pendente. Informe um valor válido; o último valor salvo foi mantido.
+      {(invalid || (missing && amount === undefined)) && (
+        <p role="status" className="tita-set-row__message">
+          {invalid
+            ? 'Valor inválido. O último número salvo foi mantido.'
+            : timed
+              ? 'Falta o tempo da série.'
+              : 'Faltam as repetições.'}
         </p>
       )}
-      {hasAdvancedFieldsEnabled && (
-        <div style={{ marginTop: '2px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <button
-              type="button"
-              onClick={() => setIsExpanded((prev) => !prev)}
-              aria-expanded={isExpanded}
-              aria-label={`Campos avançados da série ${setNumber}`}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: 'var(--tita-accent)',
-                fontSize: '11px',
-                cursor: 'pointer',
-                padding: '4px 8px',
-                minHeight: '36px',
-                borderRadius: 'var(--tita-radius-sm)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '4px',
-              }}
-            >
-              <PlayIcon
-                aria-hidden="true"
-                size={14}
-                style={{ transform: isExpanded ? 'rotate(90deg)' : undefined }}
-              />
-              <span>{isExpanded ? 'Menos detalhes' : 'Detalhes avançados (RPE, RIR...)'}</span>
-              {(rpe !== undefined || rir !== undefined || tempo || notes) && (
-                <span
-                  style={{
-                    backgroundColor: 'var(--tita-surface-2)',
-                    padding: '1px 4px',
-                    borderRadius: '4px',
-                    fontSize: '10px',
-                    color: 'var(--tita-text-muted)',
-                  }}
-                >
-                  {rpe !== undefined ? `RPE ${rpe}` : ''}
-                  {rir !== undefined ? ` ${rir} RIR` : ''}
-                  {tempo ? ` ${tempo}` : ''}
-                </span>
-              )}
-            </button>
-          </div>
-
+      {visibleExtras.length > 0 && (
+        <div className="tita-set-row__extras">
+          <button
+            type="button"
+            className="tita-link"
+            onClick={() => setIsExpanded(!isExpanded)}
+            aria-expanded={isExpanded}
+            aria-label={`Campos avançados da série ${setNumber}`}
+          >
+            {isExpanded
+              ? 'Fechar detalhes'
+              : [rpe !== undefined && `RPE ${rpe}`, rir !== undefined && `RIR ${rir}`, tempo, notes]
+                  .filter(Boolean)
+                  .join(', ') || 'Mais detalhes'}
+          </button>
           {isExpanded && (
             <div
-              style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                gap: 'var(--tita-space-2)',
-                padding: 'var(--tita-space-2)',
-                marginTop: '4px',
-                backgroundColor: 'var(--tita-surface)',
-                borderRadius: 'var(--tita-radius-sm)',
-                border: '1px dashed var(--tita-border)',
-                fontSize: '12px',
-              }}
+              className="tita-set-row__fields"
               data-testid={`advanced-fields-container-${setNumber}`}
             >
-              {showRpe && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                  <label
-                    htmlFor={`rpe-${setNumber}`}
-                    style={{ color: 'var(--tita-text-muted)', fontSize: '10px' }}
-                  >
-                    RPE (1-10)
-                  </label>
+              {visibleExtras.map(([, id, label, placeholder, value, change]) => (
+                <label key={id} data-wide={id === 'notes' || undefined}>
+                  {label}
                   <input
-                    id={`rpe-${setNumber}`}
-                    type="number"
-                    step="0.5"
-                    min="1"
-                    max="10"
-                    placeholder="8.0"
-                    value={rpe !== undefined ? rpe : ''}
+                    type={id === 'notes' || id === 'tempo' ? 'text' : 'number'}
+                    inputMode={id === 'notes' || id === 'tempo' ? 'text' : 'decimal'}
+                    step={id === 'rpe' ? 0.5 : 1}
+                    min={id === 'rpe' ? 1 : 0}
+                    placeholder={placeholder}
+                    value={value ?? ''}
                     disabled={disabled}
-                    onChange={(e) => {
-                      const val = e.target.value.trim();
-                      onRpeChange(val === '' ? undefined : Number(val));
-                    }}
-                    style={{
-                      width: '60px',
-                      padding: '4px',
-                      textAlign: 'center',
-                      borderRadius: 'var(--tita-radius-sm)',
-                      border: '1px solid var(--tita-border)',
-                      backgroundColor: 'var(--tita-surface-2)',
-                      color: 'var(--tita-text)',
-                    }}
+                    onChange={(event) => change(event.target.value)}
                   />
-                </div>
-              )}
-
-              {showRir && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                  <label
-                    htmlFor={`rir-${setNumber}`}
-                    style={{ color: 'var(--tita-text-muted)', fontSize: '10px' }}
-                  >
-                    RIR (0-10)
-                  </label>
-                  <input
-                    id={`rir-${setNumber}`}
-                    type="number"
-                    step="1"
-                    min="0"
-                    max="10"
-                    placeholder="2"
-                    value={rir !== undefined ? rir : ''}
-                    disabled={disabled}
-                    onChange={(e) => {
-                      const val = e.target.value.trim();
-                      onRirChange(val === '' ? undefined : Number(val));
-                    }}
-                    style={{
-                      width: '60px',
-                      padding: '4px',
-                      textAlign: 'center',
-                      borderRadius: 'var(--tita-radius-sm)',
-                      border: '1px solid var(--tita-border)',
-                      backgroundColor: 'var(--tita-surface-2)',
-                      color: 'var(--tita-text)',
-                    }}
-                  />
-                </div>
-              )}
-
-              {showTempo && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                  <label
-                    htmlFor={`tempo-${setNumber}`}
-                    style={{ color: 'var(--tita-text-muted)', fontSize: '10px' }}
-                  >
-                    Tempo (ex: 3-1-1-0)
-                  </label>
-                  <input
-                    id={`tempo-${setNumber}`}
-                    type="text"
-                    placeholder="3-1-1-0"
-                    value={tempo ?? ''}
-                    disabled={disabled}
-                    onChange={(e) => onTempoChange(e.target.value.trim() || undefined)}
-                    style={{
-                      width: '80px',
-                      padding: '4px',
-                      textAlign: 'center',
-                      borderRadius: 'var(--tita-radius-sm)',
-                      border: '1px solid var(--tita-border)',
-                      backgroundColor: 'var(--tita-surface-2)',
-                      color: 'var(--tita-text)',
-                    }}
-                  />
-                </div>
-              )}
-
-              {showDuration && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                  <label
-                    htmlFor={`dur-${setNumber}`}
-                    style={{ color: 'var(--tita-text-muted)', fontSize: '10px' }}
-                  >
-                    Duração (s)
-                  </label>
-                  <input
-                    id={`dur-${setNumber}`}
-                    type="number"
-                    min="0"
-                    placeholder="45"
-                    value={durationSeconds !== undefined ? durationSeconds : ''}
-                    disabled={disabled}
-                    onChange={(e) => {
-                      const val = e.target.value.trim();
-                      onDurationChange(val === '' ? undefined : Number(val));
-                    }}
-                    style={{
-                      width: '65px',
-                      padding: '4px',
-                      textAlign: 'center',
-                      borderRadius: 'var(--tita-radius-sm)',
-                      border: '1px solid var(--tita-border)',
-                      backgroundColor: 'var(--tita-surface-2)',
-                      color: 'var(--tita-text)',
-                    }}
-                  />
-                </div>
-              )}
-
-              {showDistance && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                  <label
-                    htmlFor={`dist-${setNumber}`}
-                    style={{ color: 'var(--tita-text-muted)', fontSize: '10px' }}
-                  >
-                    Distância (m)
-                  </label>
-                  <input
-                    id={`dist-${setNumber}`}
-                    type="number"
-                    min="0"
-                    placeholder="50"
-                    value={distanceMeters !== undefined ? distanceMeters : ''}
-                    disabled={disabled}
-                    onChange={(e) => {
-                      const val = e.target.value.trim();
-                      onDistanceChange(val === '' ? undefined : Number(val));
-                    }}
-                    style={{
-                      width: '65px',
-                      padding: '4px',
-                      textAlign: 'center',
-                      borderRadius: 'var(--tita-radius-sm)',
-                      border: '1px solid var(--tita-border)',
-                      backgroundColor: 'var(--tita-surface-2)',
-                      color: 'var(--tita-text)',
-                    }}
-                  />
-                </div>
-              )}
-
-              {showNotes && (
-                <div
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '2px',
-                    flex: '1 1 100%',
-                  }}
-                >
-                  <label
-                    htmlFor={`notes-${setNumber}`}
-                    style={{ color: 'var(--tita-text-muted)', fontSize: '10px' }}
-                  >
-                    Notas da série
-                  </label>
-                  <input
-                    id={`notes-${setNumber}`}
-                    type="text"
-                    placeholder="ex: pausa no peito, pegada fechada..."
-                    value={notes ?? ''}
-                    disabled={disabled}
-                    onChange={(e) => onNotesChange(e.target.value || undefined)}
-                    style={{
-                      width: '100%',
-                      padding: '4px 8px',
-                      borderRadius: 'var(--tita-radius-sm)',
-                      border: '1px solid var(--tita-border)',
-                      backgroundColor: 'var(--tita-surface-2)',
-                      color: 'var(--tita-text)',
-                    }}
-                  />
-                </div>
-              )}
+                </label>
+              ))}
             </div>
           )}
         </div>

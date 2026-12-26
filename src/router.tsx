@@ -1,6 +1,7 @@
 import React, { Suspense, lazy } from 'react';
-import { createBrowserRouter, type RouteObject } from 'react-router-dom';
+import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-dom';
 import { AppShell } from './ui/layout/AppShell.js';
+import { opensInApp } from './platform/app-entry.js';
 import { LoadingFallback } from './ui/components/LoadingFallback.js';
 
 // Route-level code splitting via dynamic imports (Task 15.2)
@@ -25,9 +26,6 @@ const ProgressView = lazy(() =>
 const SettingsView = lazy(() =>
   import('./features/settings/SettingsView.js').then((m) => ({ default: m.SettingsView })),
 );
-const LegacyView = lazy(() =>
-  import('./features/legacy/LegacyView.js').then((m) => ({ default: m.LegacyView })),
-);
 const OnboardingView = lazy(() =>
   import('./features/onboarding/OnboardingView.js').then((m) => ({ default: m.OnboardingView })),
 );
@@ -44,77 +42,29 @@ const withSuspense = (Component: React.ComponentType, message?: string): React.R
   </Suspense>
 );
 
-/**
- * Pre-fetches secondary route modules in the background to ensure they are
- * cached by the Service Worker for offline readiness (REQ-8).
- */
-export const prefetchRoutes = (): void => {
-  if (typeof window === 'undefined') return;
-  import('./features/routines/RoutinesView.js').catch(() => {});
-  import('./features/library/LibraryView.js').catch(() => {});
-  import('./features/history/HistoryView.js').catch(() => {});
-  import('./features/progress/ProgressView.js').catch(() => {});
-  import('./features/settings/SettingsView.js').catch(() => {});
-  import('./features/year/YearView.js').catch(() => {});
-  import('./features/year/PlanView.js').catch(() => {});
-};
+const startsInApp = opensInApp();
 
 export const routeConfig: RouteObject[] = [
+  // O site de apresentação tem o próprio layout, sem a navegação do app.
+  ...(startsInApp ? [] : [{ path: '/', element: withSuspense(PublicHome) }]),
+  { path: '/home', element: withSuspense(PublicHome) },
   {
     path: '/',
     element: <AppShell />,
     children: [
-      {
-        index: true,
-        element:
-          typeof window !== 'undefined' &&
-          (window.location.pathname.startsWith('/app') ||
-            window.location.pathname.startsWith('/v2'))
-            ? withSuspense(WorkoutView, 'Carregando treino...')
-            : withSuspense(PublicHome),
-      },
-      {
-        path: 'home',
-        element: withSuspense(PublicHome),
-      },
-      {
-        path: 'routines',
-        element: withSuspense(RoutinesView, 'Carregando rotinas...'),
-      },
-      {
-        path: 'library',
-        element: withSuspense(LibraryView, 'Carregando exercícios...'),
-      },
-      {
-        path: 'history',
-        element: withSuspense(HistoryView, 'Carregando histórico...'),
-      },
-      {
-        path: 'progress',
-        element: withSuspense(ProgressView, 'Carregando progresso...'),
-      },
-      {
-        path: 'plan',
-        element: withSuspense(PlanView, 'Carregando plano...'),
-      },
-      {
-        path: 'settings',
-        element: withSuspense(SettingsView, 'Carregando ajustes...'),
-      },
-      {
-        path: 'legacy',
-        element: withSuspense(LegacyView, 'Carregando versão anterior...'),
-      },
+      { index: true, element: withSuspense(WorkoutView, 'Carregando treino...') },
+      { path: 'routines', element: withSuspense(RoutinesView, 'Carregando rotinas...') },
+      { path: 'library', element: withSuspense(LibraryView, 'Carregando exercícios...') },
+      { path: 'history', element: withSuspense(HistoryView, 'Carregando histórico...') },
+      { path: 'progress', element: withSuspense(ProgressView, 'Carregando progresso...') },
+      { path: 'plan', element: withSuspense(PlanView, 'Carregando plano...') },
+      { path: 'settings', element: withSuspense(SettingsView, 'Carregando ajustes...') },
+      // A página da versão antiga só apontava para cá, onde está a migração.
+      { path: 'legacy', element: <Navigate to="/settings" replace /> },
     ],
   },
-  {
-    path: '/year',
-    element: withSuspense(YearView, 'Somando seus treinos...'),
-  },
-  {
-    path: '/onboarding',
-    element: withSuspense(OnboardingView, 'Carregando inicialização...'),
-  },
+  { path: '/year', element: withSuspense(YearView, 'Somando seus treinos...') },
+  { path: '/onboarding', element: withSuspense(OnboardingView, 'Abrindo o Titã...') },
 ];
 
 const getBasename = (): string => {

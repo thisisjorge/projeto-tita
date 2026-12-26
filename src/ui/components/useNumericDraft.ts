@@ -44,7 +44,10 @@ export function useNumericDraft(
         }
       },
       onBlur: (event: React.FocusEvent<HTMLInputElement>) => {
-        if (parse(event.currentTarget.value) === undefined) {
+        const text = event.currentTarget.value;
+        // Campo que já estava vazio pode continuar vazio.
+        const untouched = text.trim() === '' && latest.current === undefined;
+        if (!untouched && parse(text) === undefined) {
           setInvalid(true);
           onInvalidCommit?.();
           // Retain the saved number and make the unfinished edit explicit.

@@ -1,0 +1,257 @@
+.tita-shell {
+  display: flex;
+  min-height: 100dvh;
+  background: var(--tita-bg);
+}
+.tita-shell__column {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.tita-shell main {
+  flex: 1;
+  width: 100%;
+  max-width: calc(var(--tita-content-max-width) - 200px);
+  margin: 0 auto;
+  padding: 16px 16px calc(var(--tita-nav-height-mobile) + env(safe-area-inset-bottom, 0px) + 28px);
+  outline: none;
+}
+.tita-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--tita-text);
+  text-decoration: none;
+}
+.tita-top-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: calc(56px + env(safe-area-inset-top, 0px));
+  padding: env(safe-area-inset-top, 0px) 8px 0 16px;
+}
+.tita-sidebar {
+  display: none;
+}
+.tita-icon-button {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--tita-radius-md);
+  background: none;
+  color: var(--tita-text-muted);
+  cursor: pointer;
+}
+.tita-icon-button:hover {
+  background: var(--tita-surface-2);
+  color: var(--tita-text);
+}
+.tita-offline {
+  margin: 0 16px;
+  padding: 10px 14px;
+  border-radius: var(--tita-radius-md);
+  background: var(--tita-warning-bg);
+  color: var(--tita-warning);
+  font-size: 15px;
+}
+.tita-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--tita-radius-md);
+  background: none;
+  color: var(--tita-text-muted);
+  font-size: 16px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.tita-nav-item:hover {
+  color: var(--tita-text);
+  background: var(--tita-surface);
+}
+.tita-nav-item[aria-current='page'] {
+  background: var(--tita-surface-2);
+  color: var(--tita-text);
+  font-weight: 600;
+}
+.tita-bottom-nav {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  height: calc(var(--tita-nav-height-mobile) + env(safe-area-inset-bottom, 0px));
+  padding: 0 4px env(safe-area-inset-bottom, 0px);
+  border-top: 1px solid var(--tita-border);
+  background: var(--tita-surface);
+}
+.tita-bottom-nav > button,
+.tita-bottom-nav__more > button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  height: var(--tita-nav-height-mobile);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--tita-text-muted);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.tita-bottom-nav button[aria-current='page'] {
+  color: var(--tita-text);
+  font-weight: 700;
+}
+.tita-bottom-nav button[aria-current='page'] svg {
+  stroke-width: 2.4;
+}
+.tita-bottom-nav__more {
+  position: relative;
+}
+.tita-bottom-nav__menu {
+  position: absolute;
+  right: 4px;
+  bottom: calc(100% + 8px);
+  width: 220px;
+  padding: 8px;
+  border: 1px solid var(--tita-border);
+  border-radius: var(--tita-radius-lg);
+  background: var(--tita-surface);
+  box-shadow: var(--tita-shadow-md);
+}
+.tita-button:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+.tita-spinner {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@media (min-width: 769px) {
+  .tita-top-header,
+  .tita-bottom-nav {
+    display: none;
+  }
+  .tita-shell main {
+    padding: 28px 28px 48px;
+  }
+  .tita-sidebar {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    flex-shrink: 0;
+    align-self: flex-start;
+    width: var(--tita-nav-width-rail);
+    height: 100dvh;
+    padding: 16px 14px;
+    overflow-y: auto;
+    border-right: 1px solid var(--tita-border);
+  }
+  .tita-sidebar nav {
+    display: grid;
+    gap: 4px;
+  }
+  .tita-sidebar .tita-brand {
+    padding-left: 10px;
+  }
+  .tita-sidebar .nav-label {
+    display: none;
+  }
+  .tita-sidebar__foot {
+    margin-top: auto;
+  }
+  .tita-nav-item {
+    justify-content: center;
+  }
+}
+@media (min-width: 1025px) {
+  .tita-shell main {
+    padding: 36px 40px 64px;
+  }
+  .tita-sidebar {
+    width: var(--tita-nav-width-desktop);
+  }
+  .tita-sidebar .nav-label {
+    display: inline;
+  }
+  .tita-nav-item {
+    justify-content: flex-start;
+  }
+}
+
+/* Janela: no celular, ficha e escolha ocupam a tela toda, com a ação sempre à mão. */
+.tita-exercise-sheet .tita-dialog,
+.tita-picker .tita-dialog {
+  max-width: 1000px !important;
+}
+.tita-picker .tita-dialog {
+  max-width: 640px !important;
+  height: min(90dvh, 850px);
+}
+.tita-exercise-sheet .tita-dialog,
+.tita-picker .tita-dialog {
+  padding-bottom: 0 !important;
+}
+.tita-exercise-sheet .tita-dialog > div:last-child,
+.tita-picker .tita-dialog > div:last-child {
+  position: sticky;
+  bottom: 0;
+  z-index: 6;
+  flex-wrap: wrap;
+  margin-top: auto;
+  padding: 12px 0 max(16px, env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--tita-border);
+  background: var(--tita-surface);
+}
+@media (max-width: 768px) {
+  .tita-exercise-sheet.tita-dialog-backdrop,
+  .tita-picker.tita-dialog-backdrop {
+    padding: 0 !important;
+  }
+  .tita-exercise-sheet .tita-dialog,
+  .tita-picker .tita-dialog {
+    height: 100dvh;
+    max-height: 100dvh !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    padding-top: max(12px, env(safe-area-inset-top, 0px)) !important;
+  }
+  .tita-exercise-sheet .tita-dialog > div:last-child > .tita-button,
+  .tita-picker .tita-dialog > div:last-child > .tita-button {
+    flex: 1 1 auto;
+  }
+}
+
+/* Treino em andamento: a barra do treino ocupa o lugar da navegação no celular. */
+@media (max-width: 768px) {
+  body[data-tita-focus-mode='true'] .tita-bottom-nav,
+  body[data-tita-focus-mode='true'] .tita-top-header {
+    display: none;
+  }
+  body[data-tita-focus-mode='true'] .tita-shell main {
+    padding-top: calc(12px + env(safe-area-inset-top, 0px));
+  }
+}

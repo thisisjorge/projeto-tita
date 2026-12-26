@@ -18,12 +18,16 @@ const MUSCLE_OPTIONS = [
   'Costas',
   'Ombros',
   'Quadríceps',
-  'Posteriores',
+  'Posteriores de coxa',
   'Glúteos',
   'Bíceps',
   'Tríceps',
   'Panturrilhas',
   'Abdômen',
+  'Trapézio',
+  'Lombar',
+  'Antebraços',
+  'Adutores',
 ];
 
 const EQUIPMENT_OPTIONS = [
@@ -34,6 +38,10 @@ const EQUIPMENT_OPTIONS = [
   'Peso Corporal',
   'Kettlebell',
   'Elástico',
+  'Smith',
+  'Barra W',
+  'Barra fixa',
+  'Fita de suspensão',
   'Outro',
 ];
 
@@ -86,7 +94,7 @@ export const CreateCustomExerciseDialog: React.FC<CreateCustomExerciseDialogProp
   const [name, setName] = useState('');
   const [primaryMuscle, setPrimaryMuscle] = useState('Peito');
   const [equipment, setEquipment] = useState('Barra');
-  const [category, setCategory] = useState('Hipertrofia');
+  const [category, setCategory] = useState('Força');
   const [instructionsText, setInstructionsText] = useState('');
   const [defaultRestSeconds, setDefaultRestSeconds] = useState(90);
   const [increment, setIncrement] = useState(2.0);
@@ -106,7 +114,7 @@ export const CreateCustomExerciseDialog: React.FC<CreateCustomExerciseDialogProp
       setName('');
       setPrimaryMuscle('Peito');
       setEquipment('Barra');
-      setCategory('Hipertrofia');
+      setCategory('Força');
       setInstructionsText('');
       setDefaultRestSeconds(90);
       setIncrement(2.0);
@@ -142,7 +150,7 @@ export const CreateCustomExerciseDialog: React.FC<CreateCustomExerciseDialogProp
           primaryMuscle,
           equipment,
           category,
-          instructions: instructions.length > 0 ? instructions : ['Execução personalizada.'],
+          instructions,
           defaultRestSeconds,
           increment,
         });
@@ -153,7 +161,7 @@ export const CreateCustomExerciseDialog: React.FC<CreateCustomExerciseDialogProp
           primaryMuscle,
           equipment,
           category,
-          instructions: instructions.length > 0 ? instructions : ['Execução personalizada.'],
+          instructions,
           defaultRestSeconds,
           increment,
         });
@@ -171,18 +179,14 @@ export const CreateCustomExerciseDialog: React.FC<CreateCustomExerciseDialogProp
       className="tita-custom-exercise-dialog"
       isOpen={isOpen}
       onClose={onClose}
-      title={editingExercise ? 'Editar Exercício' : 'Criar Exercício Personalizado'}
+      title={editingExercise ? 'Editar exercício' : 'Criar exercício'}
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
             Cancelar
           </Button>
           <Button variant="primary" onClick={handleSubmit} disabled={isSubmitting || !name.trim()}>
-            {isSubmitting
-              ? 'Salvando...'
-              : editingExercise
-                ? 'Salvar Alterações'
-                : 'Criar Exercício'}
+            {isSubmitting ? 'Salvando...' : editingExercise ? 'Salvar' : 'Criar exercício'}
           </Button>
         </>
       }
@@ -202,7 +206,7 @@ export const CreateCustomExerciseDialog: React.FC<CreateCustomExerciseDialogProp
           <div
             style={{
               padding: 'var(--tita-space-2) var(--tita-space-3)',
-              backgroundColor: 'rgba(239, 68, 68, 0.1)',
+              backgroundColor: 'var(--tita-error-bg)',
               color: 'var(--tita-error)',
               borderRadius: 'var(--tita-radius-sm)',
               fontSize: 'var(--tita-text-sm)',
@@ -214,7 +218,7 @@ export const CreateCustomExerciseDialog: React.FC<CreateCustomExerciseDialogProp
         )}
 
         <Field
-          label="Nome do Exercício *"
+          label="Nome"
           placeholder="Ex: Supino Spoto com Halteres"
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -230,7 +234,7 @@ export const CreateCustomExerciseDialog: React.FC<CreateCustomExerciseDialogProp
                 color: 'var(--tita-text)',
               }}
             >
-              Músculo Principal *
+              Músculo principal
             </label>
             <select
               id="muscle-select"
@@ -238,6 +242,7 @@ export const CreateCustomExerciseDialog: React.FC<CreateCustomExerciseDialogProp
               onChange={(e) => setPrimaryMuscle(e.target.value)}
               style={selectStyle}
             >
+              {!MUSCLE_OPTIONS.includes(primaryMuscle) && <option>{primaryMuscle}</option>}
               {MUSCLE_OPTIONS.map((m) => (
                 <option key={m} value={m}>
                   {m}
@@ -255,7 +260,7 @@ export const CreateCustomExerciseDialog: React.FC<CreateCustomExerciseDialogProp
                 color: 'var(--tita-text)',
               }}
             >
-              Equipamento *
+              Equipamento
             </label>
             <select
               id="equipment-select"
@@ -263,6 +268,7 @@ export const CreateCustomExerciseDialog: React.FC<CreateCustomExerciseDialogProp
               onChange={(e) => setEquipment(e.target.value)}
               style={selectStyle}
             >
+              {!EQUIPMENT_OPTIONS.includes(equipment) && <option>{equipment}</option>}
               {EQUIPMENT_OPTIONS.map((eq) => (
                 <option key={eq} value={eq}>
                   {eq}
@@ -274,7 +280,7 @@ export const CreateCustomExerciseDialog: React.FC<CreateCustomExerciseDialogProp
 
         <div className="tita-custom-exercise-grid" style={twoColumnGridStyle}>
           <Field
-            label="Descanso Padrão (segundos)"
+            label="Descanso (segundos)"
             type="number"
             inputMode="numeric"
             min={10}
@@ -282,7 +288,7 @@ export const CreateCustomExerciseDialog: React.FC<CreateCustomExerciseDialogProp
             onChange={(e) => setDefaultRestSeconds(Math.max(10, parseInt(e.target.value) || 90))}
           />
           <Field
-            label="Incremento Mínimo (kg)"
+            label="Aumento de carga (kg)"
             type="number"
             inputMode="decimal"
             min={0.5}
@@ -308,14 +314,14 @@ export const CreateCustomExerciseDialog: React.FC<CreateCustomExerciseDialogProp
               color: 'var(--tita-text)',
             }}
           >
-            Instruções e Dicas Técnicas (uma por linha):
+            Anotações de execução, uma por linha
           </label>
           <textarea
             id="instructions-textarea"
             rows={3}
             value={instructionsText}
             onChange={(e) => setInstructionsText(e.target.value)}
-            placeholder="1. Posição inicial dos pés&#10;2. Pegada e alinhamento&#10;3. Cadência de descida"
+            placeholder="Ex.: banco no segundo furo"
             style={{
               width: '100%',
               maxWidth: '100%',

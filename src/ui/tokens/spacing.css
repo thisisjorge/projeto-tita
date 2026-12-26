@@ -12,9 +12,10 @@
   --tita-space-16: 4rem; /* 64px */
 
   --tita-radius-xs: 4px;
-  --tita-radius-sm: 6px;
+  --tita-radius-sm: 8px;
   --tita-radius-md: 10px;
   --tita-radius-lg: 14px;
+  --tita-radius-pill: 10px;
   --tita-radius-xl: 20px;
   --tita-radius-full: 9999px;
 
@@ -25,7 +26,8 @@
   --tita-nav-height-mobile: 64px;
   --tita-hud-height-mobile: 72px;
   --tita-nav-width-rail: 80px;
-  --tita-nav-width-desktop: 240px;
+  --tita-nav-width-desktop: 224px;
   --tita-content-max-width: 1440px;
-  --tita-workstation-max-width: 1600px;
+  --tita-workstation-max-width: 1280px;
+  --tita-max-width-content: 1280px;
 }

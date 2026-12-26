@@ -3,6 +3,7 @@
 @import './spacing.css';
 @import './animations.css';
 @import './rc-polish.css';
+@import './shell.css';
 
 /* Global Box Sizing and Reset */
 *,
@@ -74,12 +75,15 @@ input[type='number'] {
 }
 
 a {
-  color: var(--tita-primary);
-  text-decoration: none;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
-a:hover {
-  text-decoration: underline;
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* Utilities for screen reader only text */
@@ -108,12 +112,12 @@ a:hover {
   font-size: var(--tita-text-sm);
   border-radius: var(--tita-radius-sm);
   text-decoration: none;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--tita-shadow-md);
 }
 
 .tita-skip-link:focus,
 .tita-skip-link:focus-visible {
   top: 1rem;
-  outline: 3px solid #ffffff;
+  outline: 3px solid var(--tita-border-focus);
   outline-offset: 2px;
 }

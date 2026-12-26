@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useId } from 'react';
 import { Button } from './Button.js';
+import { CrossIcon } from './icons.js';
 
 export interface DialogProps {
   isOpen: boolean;
@@ -135,8 +136,7 @@ export const Dialog: React.FC<DialogProps> = ({
         alignItems: 'center',
         justifyContent: 'center',
         padding: 'var(--tita-space-4)',
-        backgroundColor: 'rgba(0, 0, 0, 0.75)',
-        backdropFilter: 'blur(2px)',
+        backgroundColor: 'var(--tita-backdrop)',
         overflowY: 'auto',
       }}
       className={`tita-dialog-backdrop ${className}`.trim()}
@@ -160,7 +160,7 @@ export const Dialog: React.FC<DialogProps> = ({
           display: 'flex',
           flexDirection: 'column',
           gap: 'var(--tita-space-4)',
-          boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5)',
+          boxShadow: 'var(--tita-shadow-md)',
           outline: 'none',
         }}
       >
@@ -208,7 +208,7 @@ export const Dialog: React.FC<DialogProps> = ({
               borderRadius: 'var(--tita-radius-sm)',
             }}
           >
-            ✕
+            <CrossIcon size={20} />
           </button>
         </div>
 

@@ -1,9 +1,10 @@
 import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { EllipsisIcon } from './icons.js';
 
 export function AnchoredMenu({
   label,
-  trigger = '⋯',
+  trigger = <EllipsisIcon size={22} />,
   className = '',
   children,
   listbox = false,
