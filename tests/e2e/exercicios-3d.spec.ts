@@ -27,11 +27,41 @@ test('percorrer a lista não baixa 3D; abrir um exercício baixa só o dele', as
   await page.waitForTimeout(500);
   expect(Buffer.compare(antes, await quadro())).not.toBe(0);
 
-  await expect(page.getByRole('region', { name: 'Músculos trabalhados' })).toContainText('%');
-  const erros = page.getByRole('region', { name: 'Erros comuns' });
-  await erros.getByRole('button').first().click();
-  await expect(erros.getByRole('group', { name: 'Comparar execução' })).toBeVisible();
+  const musculos = page.getByRole('region', { name: 'Músculos trabalhados' });
+  await expect(musculos).toContainText('Principal');
+  await expect(musculos).not.toContainText('%');
 });
+
+for (const [width, height] of [
+  [390, 844],
+  [360, 640],
+] as const) {
+  test(`erros comuns: modelo, Errado e Certo ficam à vista em ${width}x${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/app/library');
+    await page.getByTestId(`exercise-card-${SUPINO}`).click();
+    await expect(palco(page)).toHaveAttribute('data-status', 'ready', { timeout: 20_000 });
+
+    const lista = page.getByRole('region', { name: 'Erros comuns' }).getByRole('button');
+    await expect(lista).toHaveCount(6);
+    await expect(lista.first()).toContainText('Os cotovelos abrem demais');
+    for (const erro of [lista.first(), lista.last()]) {
+      await erro.scrollIntoViewIfNeeded();
+      await erro.click();
+      await expect(palco(page)).toBeInViewport({ ratio: 0.95 });
+      await expect(erro).toBeInViewport({ ratio: 0.95 });
+      const errado = palco(page).getByRole('button', { name: 'Errado' });
+      const certo = palco(page).getByRole('button', { name: 'Certo' });
+      await expect(errado).toHaveAttribute('aria-pressed', 'true');
+      await certo.click();
+      await expect(certo).toHaveAttribute('aria-pressed', 'true');
+      await expect(errado).toHaveAttribute('aria-pressed', 'false');
+      await expect(palco(page)).toBeInViewport({ ratio: 0.95 });
+    }
+  });
+}
 
 test('a escolha entre homem e mulher vale para as fotos e fica no aparelho', async ({ page }) => {
   await page.goto('/app/library');

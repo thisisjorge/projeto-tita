@@ -121,6 +121,7 @@ test.describe('Seu ano de treino e plano do ano', () => {
     await page.getByRole('button', { name: /Seu ano de treino|Ver meu ano/ }).click();
     const step = (n: number) => expect(page.getByText(`${n} de 7`)).toBeVisible();
     await step(1);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await page.keyboard.press('ArrowRight');
     await step(2);
     await page.mouse.click(300, 120);

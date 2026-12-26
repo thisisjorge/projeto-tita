@@ -30,6 +30,12 @@ node scripts/exercicios-3d/preparar-midia.mjs   # pasta de mídia pronta para pu
 
 A pasta de mídia sai com `_headers`, licença e página inicial. É um site estático comum.
 
+## Erros comuns
+
+O modelo fica preso no topo da ficha, com os botões Errado e Certo sobre ele. Os textos estão em `src/exercise-3d/mistakes.ts`, por movimento, e foram escritos comparando o certo e o errado de cada modelo. O pacote só traz o nome da região, então os exercícios que ainda não têm texto próprio mostram uma frase geral.
+
+O pacote dá um número por músculo, relativo ao mais usado. Como não é uma porcentagem do esforço, a tela mostra só Principal ou Ajuda, e esconde quem tem zero.
+
 ## Carregamento
 
 - A lista só mostra miniaturas. No computador, parar o mouse sobre um exercício dá vida a ele.

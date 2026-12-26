@@ -46,6 +46,22 @@ test('monta na hora, recarrega no meio, termina e aparece no histórico e nas ca
   ).toBeVisible();
 });
 
+test('dois toques seguidos no + contam dois, sem esperar a gravação', async ({ page }) => {
+  await treinoLivre(page);
+  const linha = page.getByTestId('set-row-1');
+  const reps = linha.getByLabel('Repetições série 1', { exact: true });
+  await reps.fill('8');
+  await reps.blur();
+  await linha.getByRole('button', { name: 'Aumentar repetições' }).evaluate((mais) => {
+    (mais as HTMLButtonElement).click();
+    (mais as HTMLButtonElement).click();
+  });
+  await expect(reps).toHaveValue('10');
+  await page.waitForTimeout(300);
+  await page.reload();
+  await expect(reps).toHaveValue('10');
+});
+
 test('apagar para digitar de novo não perde nem estraga o que estava salvo', async ({ page }) => {
   await treinoLivre(page);
   const linha = page.getByTestId('set-row-1');

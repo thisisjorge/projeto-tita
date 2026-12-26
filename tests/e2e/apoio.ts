@@ -60,7 +60,19 @@ export async function fazerSerie(page: Page) {
     await campo.fill('10');
     await campo.blur();
   }
-  await serie.locator('[data-testid^="complete-set-btn"]').click();
+  const botao = await serie.locator('[data-testid^="complete-set-btn"]').elementHandle();
+  await botao!.click();
+  // Espera a marca aparecer. Terminado o exercício, a série some da tela.
+  await expect
+    .poll(() =>
+      botao!.evaluate(
+        (el) =>
+          !el.isConnected ||
+          (el as HTMLInputElement).ariaChecked === 'true' ||
+          (el as HTMLInputElement).checked,
+      ),
+    )
+    .toBeTruthy();
 }
 
 export const SUPINO = '00000000-0000-4000-8000-000000000001';

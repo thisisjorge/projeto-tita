@@ -89,7 +89,7 @@ export const YearView: React.FC = () => {
 
   const go = useCallback(
     (step: number) =>
-      setIndex((current) => Math.min(scenes.length - 1, Math.max(0, current + step))),
+      setIndex((current) => Math.max(0, Math.min(scenes.length - 1, current + step))),
     [scenes.length],
   );
 

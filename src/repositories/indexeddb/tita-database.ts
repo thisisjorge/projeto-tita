@@ -226,11 +226,12 @@ export class IndexedDBTitaDatabase implements TitaDatabase {
     return new Promise<T>((resolve, reject) => {
       let callbackResult: T;
       let callbackDone = false;
+      let committed = false;
 
+      // O WebKit pode avisar o fim da transação antes de o callback terminar. Vale quem chegar por último.
       idbTx.oncomplete = () => {
-        if (callbackDone) {
-          resolve(callbackResult);
-        }
+        committed = true;
+        if (callbackDone) resolve(callbackResult);
       };
 
       idbTx.onerror = () => {
@@ -245,10 +246,7 @@ export class IndexedDBTitaDatabase implements TitaDatabase {
         .then((result) => {
           callbackResult = result;
           callbackDone = true;
-          // If transaction is already complete (or synchronous in mocks), resolve
-          if (idbTx.error === null && !('commit' in idbTx)) {
-            // normal IDB auto-commits
-          }
+          if (committed) resolve(callbackResult);
         })
         .catch((err) => {
           try {

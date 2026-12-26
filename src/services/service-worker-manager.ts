@@ -123,7 +123,7 @@ export class ServiceWorkerManager {
       this.registration = reg;
 
       // Check if a worker is already waiting from a previous session
-      if (reg.waiting) {
+      if (reg.waiting && this.navigatorContainer.controller) {
         this.waitingWorker = reg.waiting;
         await this.handleUpdateFound(reg.waiting);
       }
@@ -146,6 +146,12 @@ export class ServiceWorkerManager {
       let hadController = Boolean(this.navigatorContainer.controller);
       this.boundControllerChangeHandler = () => {
         if (hadController) this.onReload();
+        else if (this.isUpdateAvailable && !this.registration?.waiting) {
+          // Era a primeira instalação, não uma versão nova.
+          this.isUpdateAvailable = false;
+          this.waitingWorker = null;
+          this.emitState();
+        }
         hadController = true;
       };
       this.navigatorContainer.addEventListener(

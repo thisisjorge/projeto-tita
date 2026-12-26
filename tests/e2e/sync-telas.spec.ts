@@ -40,6 +40,7 @@ async function treinar(page: Page) {
     .locator('.tita-home__routines button, [data-testid="start-today-routine-button"]')
     .first()
     .click();
+  await expect(page.getByTestId('active-workout-session')).toBeVisible();
   const nome = (await page.getByRole('heading', { level: 1 }).textContent())!;
   const feitas = page.getByTestId('completed-sets-counter');
   const pular = page.getByRole('button', { name: 'Pular descanso' });

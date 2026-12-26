@@ -86,7 +86,7 @@
 }
 .tita-3d__muscles button {
   display: grid;
-  grid-template-columns: minmax(130px, 38%) 1fr 44px;
+  grid-template-columns: minmax(130px, 38%) 1fr 64px;
   align-items: center;
   gap: 12px;
   min-height: 44px;
@@ -118,18 +118,93 @@
   background: var(--tita-muscle);
 }
 .tita-3d__mistakes {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+}
+.tita-3d__mistakes button {
+  display: grid;
+  gap: 4px;
+  padding: 12px 8px;
+  margin-inline: -8px;
+  scroll-margin: min(42dvh, 520px) 0 84px;
+  border: 0;
+  border-radius: var(--tita-radius-sm);
+  background: none;
+  color: var(--tita-text);
+  text-align: left;
+  font-size: 15px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.tita-3d__mistakes button:disabled {
+  cursor: default;
+}
+.tita-3d__mistakes button[aria-pressed='true'] {
+  background: var(--tita-surface-2);
+}
+.tita-3d__mistakes strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+.tita-3d__mistakes span {
+  display: grid;
+  grid-template-columns: 16px 1fr;
   gap: 8px;
 }
+.tita-3d__mistakes svg {
+  margin-top: 3px;
+}
+.tita-3d__mistakes .tita-3d__wrong svg {
+  color: var(--tita-wrong);
+}
+.tita-3d__mistakes .tita-3d__right svg {
+  color: var(--tita-right);
+}
+/* O modelo fica preso no topo enquanto a pessoa lê músculos e erros. */
+.tita-3d[data-details] .tita-3d__stage {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  max-height: min(42dvh, 520px);
+  background: var(--tita-surface);
+  box-shadow:
+    -8px 0 var(--tita-surface),
+    8px 0 var(--tita-surface),
+    -8px -24px var(--tita-surface),
+    8px -24px var(--tita-surface);
+}
 .tita-3d__compare {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 8px;
   display: flex;
-  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  pointer-events: none;
+}
+.tita-3d__compare button {
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
-  margin-top: 12px;
-  font-size: 14px;
-  color: var(--tita-text-muted);
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--tita-border-strong);
+  border-radius: var(--tita-radius-md);
+  background: var(--tita-surface);
+  color: var(--tita-text);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.tita-3d__compare .tita-3d__wrong[aria-pressed='true'] {
+  border-color: #b3261e;
+  background: #b3261e;
+  color: #fff;
+}
+.tita-3d__compare .tita-3d__right[aria-pressed='true'] {
+  border-color: #1b7a43;
+  background: #1b7a43;
+  color: #fff;
 }
 .tita-chip {
   min-height: 44px;
@@ -181,7 +256,6 @@
 }
 .tita-3d__muscles button > span:last-child {
   text-align: right;
-  font-variant-numeric: tabular-nums;
   color: var(--tita-text-muted);
 }
 .tita-live-thumb {

@@ -5,6 +5,7 @@
 ### Exercícios em 3D
 
 - 739 exercícios, 728 com modelo 3D que gira, tem câmera lenta, acende os músculos e mostra os erros comuns no corpo. Homem ou mulher, com a escolha guardada no aparelho.
+- Erros comuns com o que está errado e como corrigir, e o modelo sempre à vista para comparar Errado e Certo.
 - O que já foi aberto em 3D funciona sem internet. Sem rede ou sem WebGL aparece a imagem.
 - Busca sem acento, com tolerância a erro de digitação, e filtros por músculo, tipo e equipamento.
 
@@ -25,6 +26,12 @@
 ### Aparência
 
 - Página de entrada, cor e símbolo novos, telas que aproveitam a largura do computador, temas claro e escuro revistos.
+
+### Corrigido
+
+- Uma gravação podia ficar sem resposta quando o navegador avisava o fim da transação antes da hora.
+- Num aparelho lento, o número antigo reaparecia por um instante e dois toques seguidos no + contavam como um.
+- O aviso de versão nova não aparece mais na primeira visita.
 
 ### Saiu
 

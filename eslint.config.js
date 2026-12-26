@@ -65,6 +65,8 @@ export default [
       '.agents/**',
       'test-results/**',
       'scripts/**',
+      '.wrangler/**',
+      '.qa/**',
     ],
   },
 ];

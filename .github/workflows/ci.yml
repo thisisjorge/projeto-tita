@@ -1,4 +1,4 @@
-name: CI: Release Quality Matrix
+name: CI (Release Quality Matrix)
 
 on:
   workflow_call:

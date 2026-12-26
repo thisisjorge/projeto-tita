@@ -2,7 +2,7 @@ import { DETALHES, ERROS, PARTES } from '../data/detalhes-3d.js';
 
 export interface MuscleShare {
   readonly name: string;
-  /** Participação no movimento, de 0 a 100. */
+  /** Uso em relação ao músculo mais usado, de 0 a 100. */
   readonly share: number;
 }
 export interface CommonMistake {

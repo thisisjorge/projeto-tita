@@ -1,13 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { PauseIcon, PlayIcon } from '../ui/components/icons.js';
+import { CheckIcon, CrossIcon, PauseIcon, PlayIcon } from '../ui/components/icons.js';
 import { BodyToggle } from './BodyToggle.js';
 import { motionDetails, type CommonMistake } from './details.js';
 import { ExerciseThumb, useBody } from './ExerciseThumb.js';
+import { mistakeText } from './mistakes.js';
 import { MEDIA_BASE, motionOf, shownVariation } from './media.js';
 import { fetch3D } from './store.js';
 import type { ExercisePlayer, Library } from './player/index.js';
 
 let library: Library | null = null;
+
+/** O número do pacote é relativo ao músculo mais usado, não uma porcentagem do esforço. */
+const MAIN_SHARE = 70;
 
 type Status = 'loading' | 'ready' | 'offline' | 'error' | 'unsupported';
 
@@ -156,12 +160,34 @@ export function Exercise3D({
       {status === 'loading' && !stageOnly && (
         <span className="tita-3d__loading">Carregando 3D</span>
       )}
+      {mistake && (
+        <div className="tita-3d__compare" role="group" aria-label={`Comparar: ${mistake.label}`}>
+          <button
+            type="button"
+            className="tita-3d__wrong"
+            aria-pressed={wrong}
+            onClick={() => show(mistake, true)}
+          >
+            <CrossIcon size={18} />
+            Errado
+          </button>
+          <button
+            type="button"
+            className="tita-3d__right"
+            aria-pressed={!wrong}
+            onClick={() => show(mistake, false)}
+          >
+            <CheckIcon size={18} />
+            Certo
+          </button>
+        </div>
+      )}
     </div>
   );
   if (stageOnly) return stage;
 
   return (
-    <div className="tita-3d">
+    <div className="tita-3d" data-details={details || undefined}>
       {stage}
       <div className="tita-3d__controls">
         {ready && (
@@ -209,53 +235,64 @@ export function Exercise3D({
         <section className="tita-3d__section" aria-label="Músculos trabalhados">
           <h3>Músculos trabalhados</h3>
           <div className="tita-3d__muscles">
-            {info.muscles.map((item, index) => (
-              <button
-                key={item.name}
-                type="button"
-                disabled={!ready}
-                aria-pressed={muscle === index + 1}
-                onClick={() => highlight(muscle === index + 1 ? 0 : index + 1)}
-              >
-                <span>{item.name}</span>
-                <span className="tita-3d__bar" aria-hidden="true">
-                  <i style={{ width: `${Math.max(4, item.share)}%` }} />
-                </span>
-                <span>{Math.round(item.share)}%</span>
-              </button>
-            ))}
+            {info.muscles.map((item, index) =>
+              item.share > 0 ? (
+                <button
+                  key={item.name}
+                  type="button"
+                  disabled={!ready}
+                  aria-pressed={muscle === index + 1}
+                  onClick={() => highlight(muscle === index + 1 ? 0 : index + 1)}
+                >
+                  <span>{item.name}</span>
+                  <span className="tita-3d__bar" aria-hidden="true">
+                    <i style={{ width: `${Math.max(4, item.share)}%` }} />
+                  </span>
+                  <span>{item.share >= MAIN_SHARE ? 'Principal' : 'Ajuda'}</span>
+                </button>
+              ) : null,
+            )}
           </div>
         </section>
       )}
-      {details && ready && info.mistakes.length > 0 && (
+      {details && info.mistakes.length > 0 && (
         <section className="tita-3d__section" aria-label="Erros comuns">
           <h3>Erros comuns</h3>
+          {ready && <p className="tita-3d__note">Toque em um erro para ver no modelo.</p>}
           <div className="tita-3d__mistakes">
-            {info.mistakes.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className="tita-chip"
-                aria-pressed={mistake?.id === item.id}
-                onClick={() => show(mistake?.id === item.id ? null : item)}
-              >
-                {item.label}
-              </button>
-            ))}
+            {info.mistakes.map((item) => {
+              const text = mistakeText(motion, item);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  disabled={!ready}
+                  aria-pressed={mistake?.id === item.id}
+                  onClick={(event) => {
+                    show(mistake?.id === item.id ? null : item);
+                    // Sai de trás do modelo, que fica preso no topo.
+                    event.currentTarget.scrollIntoView({ block: 'nearest' });
+                  }}
+                >
+                  <strong>{item.label}</strong>
+                  {text.fix ? (
+                    <>
+                      <span className="tita-3d__wrong">
+                        <CrossIcon size={16} />
+                        {text.wrong}
+                      </span>
+                      <span className="tita-3d__right">
+                        <CheckIcon size={16} />
+                        {text.fix}
+                      </span>
+                    </>
+                  ) : (
+                    text.wrong
+                  )}
+                </button>
+              );
+            })}
           </div>
-          {mistake && (
-            <div className="tita-3d__compare">
-              <div className="tita-segmented" role="group" aria-label="Comparar execução">
-                <button type="button" aria-pressed={wrong} onClick={() => show(mistake, true)}>
-                  Errado
-                </button>
-                <button type="button" aria-pressed={!wrong} onClick={() => show(mistake, false)}>
-                  Certo
-                </button>
-              </div>
-              <span>Veja a diferença no modelo.</span>
-            </div>
-          )}
         </section>
       )}
     </div>

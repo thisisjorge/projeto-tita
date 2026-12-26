@@ -40,6 +40,8 @@
   --tita-success-bg: rgba(242, 178, 51, 0.13);
   --tita-warning: #ffb58a;
   --tita-warning-bg: rgba(240, 132, 74, 0.16);
+  --tita-wrong: #ff7a70;
+  --tita-right: #5fce8c;
   --tita-error: #ff9c94;
   --tita-error-bg: rgba(222, 58, 46, 0.2);
   --tita-danger: #ff9c94;
@@ -81,6 +83,8 @@
   --tita-success-bg: rgba(242, 178, 51, 0.26);
   --tita-warning: #8a3a08;
   --tita-warning-bg: rgba(224, 110, 44, 0.16);
+  --tita-wrong: #b3261e;
+  --tita-right: #1b7a43;
   --tita-error: #a3221a;
   --tita-error-bg: rgba(206, 46, 36, 0.1);
   --tita-danger: #a3221a;
