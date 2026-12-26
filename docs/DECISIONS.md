@@ -1,14 +1,20 @@
-# Projeto Titã — Decision Log
+# Projeto Titã: Decision Log
+
+## 2026-12-26: versão 2, exercícios em 3D e contas
+
+**Decisão:** trocar os GIFs pelos modelos 3D, com a mídia pesada fora do repositório; tirar a IA com chave própria, as revisões e o assistente de escolha; aceitar conta por convite como opção.
+
+**Motivo:** o app precisava ser rápido de usar no meio do treino. O que saiu não mudava o treino de ninguém e nada gravado foi perdido. A lista completa está em [RECURSOS.md](RECURSOS.md). As decisões abaixo ficam como registro da época; onde houver conflito, vale esta.
 
 As decisões abaixo registram o contexto de suas datas. Para o estado publicado da V1, consulte o [README](../README.md) e as [notas de lançamento](V1_RELEASE.md).
 
-## 2026-09-19 — RC: optional BYOK and local exercise substitution
+## 2026-09-19: RC: optional BYOK and local exercise substitution
 
 **Decision:** Implement OpenAI-compatible (NVIDIA NIM preset) and native Gemini adapters, session-only keys, explicit preview/consent and validated informational analyses. Smart Substitution uses deterministic local ranking; an optional 4.5-second Fast Judge reorders only those candidates, sharing the principal configuration by default. Substitution preserves completed sets and records events in the final snapshot.
 
-**Scope:** [BYOK and current threat model](BYOK.md). No chatbot, silent progression changes, Auto Free provider or persistent key vault. The conceptual roadmap remains separate from implemented behavior.
+**Scope:** BYOK and its threat model at the time. No chatbot, silent progression changes, Auto Free provider or persistent key vault. The conceptual roadmap remains separate from implemented behavior.
 
-## 2026-09-17 — Keep the name Projeto Titã
+## 2026-09-17: Keep the name Projeto Titã
 
 **Decision:** Public product name remains **Projeto Titã / Titã**.
 
@@ -16,7 +22,7 @@ As decisões abaixo registram o contexto de suas datas. Para o estado publicado 
 
 ---
 
-## 2026-09-17 — Local-first architecture
+## 2026-09-17: Local-first architecture
 
 **Decision:** Core product reads/writes local data first.
 
@@ -24,7 +30,7 @@ As decisões abaixo registram o contexto de suas datas. Para o estado publicado 
 
 ---
 
-## 2026-09-17 — Cloud sync is optional
+## 2026-09-17: Cloud sync is optional
 
 **Decision:** Cross-device sync exists, but users do not need it.
 
@@ -32,7 +38,7 @@ As decisões abaixo registram o contexto de suas datas. Para o estado publicado 
 
 ---
 
-## 2026-09-17 — Web is a full client
+## 2026-09-17: Web is a full client
 
 **Decision:** Web/PWA should support full workout/product workflows.
 
@@ -40,7 +46,7 @@ As decisões abaixo registram o contexto de suas datas. Para o estado publicado 
 
 ---
 
-## 2026-09-17 — AI is optional and BYOK
+## 2026-09-17: AI is optional and BYOK
 
 **Decision:** AI is disabled by default. Users connect their own provider/API key.
 
@@ -48,7 +54,7 @@ As decisões abaixo registram o contexto de suas datas. Para o estado publicado 
 
 ---
 
-## 2026-09-17 — Deterministic analytics before AI
+## 2026-09-17: Deterministic analytics before AI
 
 **Decision:** Weekly/monthly analytics and core metrics must exist without AI.
 
@@ -56,7 +62,7 @@ As decisões abaixo registram o contexto de suas datas. Para o estado publicado 
 
 ---
 
-## 2026-09-17 — AI read-only-first
+## 2026-09-17: AI read-only-first
 
 **Decision:** Initial AI tooling may query training data but should not directly write training changes.
 
@@ -64,7 +70,7 @@ As decisões abaixo registram o contexto de suas datas. Para o estado publicado 
 
 ---
 
-## 2026-09-17 — Import/export is a core feature
+## 2026-09-17: Import/export is a core feature
 
 **Decision:** JSON/ZIP backup and restore remain first-class features.
 
@@ -72,7 +78,7 @@ As decisões abaixo registram o contexto de suas datas. Para o estado publicado 
 
 ---
 
-## 2026-09-17 — Exercise media provider abstraction
+## 2026-09-17: Exercise media provider abstraction
 
 **Decision:** Media is accessed through `ExerciseMediaProvider`.
 
@@ -80,7 +86,7 @@ As decisões abaixo registram o contexto de suas datas. Para o estado publicado 
 
 ---
 
-## 2026-09-17 — Do not automatically copy openGym assets
+## 2026-09-17: Do not automatically copy openGym assets
 
 **Decision:** openGym can be used as a product benchmark, not as an automatic source of media/code/assets.
 
@@ -88,7 +94,7 @@ As decisões abaixo registram o contexto de suas datas. Para o estado publicado 
 
 ---
 
-## 2026-09-17 — Candidate media providers
+## 2026-09-17: Candidate media providers
 
 **Decision:** Evaluate `@bryllim/workout-guide` and RepDB before implementation.
 
@@ -96,7 +102,7 @@ As decisões abaixo registram o contexto de suas datas. Para o estado publicado 
 
 ---
 
-## 2026-09-17 — Advanced training must stay optional
+## 2026-09-17: Advanced training must stay optional
 
 **Decision:** RPE/RIR, tempo, mesocycles, advanced set types, and progression strategies must be opt-in.
 
@@ -104,7 +110,7 @@ As decisões abaixo registram o contexto de suas datas. Para o estado publicado 
 
 ---
 
-## 2026-09-17 — Program discovery should work without AI
+## 2026-09-17: Program discovery should work without AI
 
 **Decision:** The discovery wizard is deterministic first.
 
@@ -112,7 +118,7 @@ As decisões abaixo registram o contexto de suas datas. Para o estado publicado 
 
 ---
 
-## 2026-09-17 — User owns template copies
+## 2026-09-17: User owns template copies
 
 **Decision:** Selecting a template creates a user-owned editable program.
 
@@ -120,7 +126,7 @@ As decisões abaixo registram o contexto de suas datas. Para o estado publicado 
 
 ---
 
-## 2026-09-17 — Completed workouts should be reliable snapshots
+## 2026-09-17: Completed workouts should be reliable snapshots
 
 **Decision:** Completed workout sessions should behave as effectively immutable historical snapshots, with corrections/revisions handled explicitly.
 
@@ -128,7 +134,7 @@ As decisões abaixo registram o contexto de suas datas. Para o estado publicado 
 
 ---
 
-## 2026-09-17 — Core V1 includes templates but not discovery
+## 2026-09-17: Core V1 includes templates but not discovery
 
 **Decision:** Program templates (built-in structures) are Core V1. The deterministic Program Discovery Engine (wizard) is Advanced V1.
 
@@ -136,7 +142,7 @@ As decisões abaixo registram o contexto de suas datas. Para o estado publicado 
 
 ---
 
-## 2026-09-17 — React + TypeScript + Vite (supersedes Vanilla JS decision)
+## 2026-09-17: React + TypeScript + Vite (supersedes Vanilla JS decision)
 
 **Decision:** Adopt React + TypeScript + Vite as the frontend stack. Migrate incrementally via strangler pattern, not big-bang rewrite.
 
@@ -144,7 +150,7 @@ As decisões abaixo registram o contexto de suas datas. Para o estado publicado 
 
 ---
 
-## 2026-09-17 — Lightweight local journal for recovery and audit
+## 2026-09-17: Lightweight local journal for recovery and audit
 
 **Decision:** A lightweight journal exists in the local core for recovery and basic audit. It is not a full sync oplog.
 
@@ -152,7 +158,7 @@ As decisões abaixo registram o contexto de suas datas. Para o estado publicado 
 
 ---
 
-## 2026-09-17 — Proportional property-based testing (~8-10)
+## 2026-09-17: Proportional property-based testing (~8-10)
 
 **Decision:** Limit property-based tests to ~8-10 covering critical data paths: migration round-trip, import/export round-trip, backup grammar, timer deadline math, finalization idempotency, set completion uniqueness, history ordering, and progress engine determinism.
 
@@ -160,7 +166,7 @@ As decisões abaixo registram o contexto de suas datas. Para o estado publicado 
 
 ---
 
-## 2026-09-17 — Sanitize personal content with neutral replacements
+## 2026-09-17: Sanitize personal content with neutral replacements
 
 **Decision:** Replace hardcoded personal content (names, health data, plans, branding) with neutral generic content. Existing user data in localStorage is never deleted or altered by sanitization.
 
@@ -168,7 +174,7 @@ As decisões abaixo registram o contexto de suas datas. Para o estado publicado 
 
 ---
 
-## 2026-09-17 — Implementation priority: OSS blockers → domain → functional tracker → polish
+## 2026-09-17: Implementation priority: OSS blockers → domain → functional tracker → polish
 
 **Decision:** Implementation order is: (1) OSS blockers (sanitization, lockfile, LICENSE), (2) domain model and IndexedDB migration, (3) functional tracker (active workout, routines, history), (4) visual polish and advanced features.
 
@@ -176,7 +182,7 @@ As decisões abaixo registram o contexto de suas datas. Para o estado publicado 
 
 ---
 
-## 2026-09-17 — Auto Free AI is experimental; no permanence guarantee
+## 2026-09-17: Auto Free AI is experimental; no permanence guarantee
 
 **Decision:** AIProviderRegistry may offer an "Auto Free (Experimental)" option that selects a currently available free-tier provider. This is not guaranteed to persist. Free tier unavailable → graceful fallback to BYOK prompt.
 
@@ -184,7 +190,7 @@ As decisões abaixo registram o contexto de suas datas. Para o estado publicado 
 
 ---
 
-## 2026-09-17 — Titã Nutrition is V2 candidate, modular and optional
+## 2026-09-17: Titã Nutrition is V2 candidate, modular and optional
 
 **Decision:** Nutrition is a future optional module. Not part of Core V1 or V1.x. Must not transform the tracker into a mandatory diet app. NutritionIntelligence uses AIProvider abstraction, not a provider-specific service.
 
@@ -192,7 +198,7 @@ As decisões abaixo registram o contexto de suas datas. Para o estado publicado 
 
 ---
 
-## 2026-09-17 — Design Research gate before visual implementation
+## 2026-09-17: Design Research gate before visual implementation
 
 **Decision:** Before implementing the design system or app shell, produce the archived internal design research documenting sources, patterns observed, patterns rejected, Titã design principles, and a reference matrix by flow. Also produce `docs/DESIGN_SYSTEM.md` before heavy visual implementation.
 
@@ -200,7 +206,7 @@ As decisões abaixo registram o contexto de suas datas. Para o estado publicado 
 
 ---
 
-## 2026-09-18 — Progressive disclosure for advanced workout tracking
+## 2026-09-18: Progressive disclosure for advanced workout tracking
 
 **Decision:** Advanced set fields (RPE, RIR, tempo, rest target/actual, set type, notes, duration, distance) and superset grouping tools are progressively disclosed: disabled by default, configured via Settings (`AdvancedTrackingSettings`), and condensed into a lightweight collapsible sub-row (`+ Detalhes`) in the workout logger.
 
@@ -208,7 +214,7 @@ As decisões abaixo registram o contexto de suas datas. Para o estado publicado 
 
 ---
 
-## 2026-09-18 — Deterministic, user-approved progression strategy engine (Zero AI)
+## 2026-09-18: Deterministic, user-approved progression strategy engine (Zero AI)
 
 **Decision:** The progression system implements 9 pluggable mathematical strategies (MANUAL, LINEAR, DOUBLE, DYNAMIC_DOUBLE, REP_GOAL, PERCENTAGE, RPE_RIR, TOP_SET_BACKOFF, CUSTOM) that evaluate purely against local historical workout sessions and rules. Recommendations are strictly suggestions requiring explicit user confirmation ("Aplicar", "Editar", or "Ignorar") and never mutate programs or active workouts automatically. No LLM or cloud API is utilized.
 
@@ -216,7 +222,7 @@ As decisões abaixo registram o contexto de suas datas. Para o estado publicado 
 
 ---
 
-## 2026-09-18 — Resilient platform adapters with zero-runtime degradation
+## 2026-09-18: Resilient platform adapters with zero-runtime degradation
 
 **Decision:** Capacitor plugins (`@capacitor/app`, `@capacitor/haptics`, `@capacitor/local-notifications`, `@capacitor/share`) are wrapped in resilient platform adapters (`src/platform/`) that detect runtime capabilities and degrade gracefully to Web APIs (Web Audio API chime, `navigator.vibrate`, Web Share / file download, `visibilitychange` lifecycle math) without failing or requiring network.
 
@@ -224,7 +230,7 @@ As decisões abaixo registram o contexto de suas datas. Para o estado publicado 
 
 ---
 
-## 2026-09-18 — Absolute deadline-based mobile lifecycle restoration (Zero drift)
+## 2026-09-18: Absolute deadline-based mobile lifecycle restoration (Zero drift)
 
 **Decision:** Timer and active workout lifecycle on mobile devices restores state by evaluating absolute UTC deadlines (`deadlineAt`) against `Date.now()` upon app resumption (`appStateChange` / `visibilitychange`), rather than relying on background JS interval ticks.
 
@@ -232,7 +238,7 @@ As decisões abaixo registram o contexto de suas datas. Para o estado publicado 
 
 ---
 
-## 2026-09-18 — WCAG 2.2 AA Accessibility, Modal Focus Trapping, and Milestone Live Announcers
+## 2026-09-18: WCAG 2.2 AA Accessibility, Modal Focus Trapping, and Milestone Live Announcers
 
 **Decision:** All UI interfaces conform to WCAG 2.2 Level AA and WCAG2Mobile guidelines. Key architectural tenets:
 1. Modal focus trapping and restoration: `<Dialog />` and `<BottomSheet />` trap `Tab` navigation within their boundaries and restore focus to trigger elements upon close.
@@ -245,7 +251,7 @@ As decisões abaixo registram o contexto de suas datas. Para o estado publicado 
 
 ---
 
-## 2026-09-18 — Performance Architecture, Route Splitting, and Responsive Constraints (Phase 13 / M-08)
+## 2026-09-18: Performance Architecture, Route Splitting, and Responsive Constraints (Phase 13 / M-08)
 
 **Decision:** The application enforces strict performance budgets and responsive layout invariants:
 1. **Route-Level Code Splitting:** All primary views (`WorkoutView`, `RoutinesView`, `LibraryView`, `HistoryView`, `ProgressView`, `SettingsView`, `LegacyView`, `OnboardingView`) are dynamically loaded via `React.lazy` and wrapped in `<Suspense fallback={<LoadingFallback />}>`. The entry shell bundle is reduced to ~26 kB (7.45 kB gzip), and `vendor-react` is isolated for long-term browser caching.
@@ -257,7 +263,7 @@ As decisões abaixo registram o contexto de suas datas. Para o estado publicado 
 
 ---
 
-## 2026-09-18 — Release Verification Architecture, Unified CI Matrix, and QA Playbook (Phase 14 / ADR-016)
+## 2026-09-18: Release Verification Architecture, Unified CI Matrix, and QA Playbook (Phase 14 / ADR-016)
 
 **Decision:** To make all product and release claims strictly enforceable, reproducible, and verifiable across diverse platforms without false assurances or simulated successes:
 1. **Unified CI/QA Gate:** All quality verification is consolidated into a single reproducible pipeline (`npm run test:ci` / `npm run qa:matrix`), executing static analysis (ESLint), code style compliance (Prettier), strict type safety (TypeScript), in-memory domain/PBT/integration tests (Vitest, 217 tests), production artifact generation (Vite), and full-journey browser automation (Playwright, 32 tests across 11 suites).
@@ -269,7 +275,7 @@ As decisões abaixo registram o contexto de suas datas. Para o estado publicado 
 
 ---
 
-## 2026-09-18 — Open Source Governance, Program Sharing Format, and Publication-Ready Baseline (Phase 15 / ADR-017)
+## 2026-09-18: Open Source Governance, Program Sharing Format, and Publication-Ready Baseline (Phase 15 / ADR-017)
 
 **Decision:** To prepare Projeto Titã for open-source stewardship while strictly safeguarding private dogfooding and QA verification prior to public release:
 1. **Private Dogfooding State:** The repository remains strictly **private**. No public release is published and no GitHub visibility change is triggered until mobile gym dogfooding, physical device QA, and explicit user authorization are completed.
@@ -280,7 +286,7 @@ As decisões abaixo registram o contexto de suas datas. Para o estado publicado 
 
 **Reason:** Preparing for an open-source release requires rigorous governance, clear legal and contribution boundaries, and zero information leakage. Keeping the project private during final dogfooding ensures real-world workout testing without premature exposure, while the portable program format enables lifters to share training routines securely without compromising personal data.
 
-## 2026-09-20 — Ajude-me e fechamento local do RC
+## 2026-09-20: Ajude-me e fechamento local do RC
 
 **Decision:** Implementar a última feature autorizada pelo usuário: ajuda contextual local-first, com perguntas curtas, preview e envio ao modelo principal quando necessário. Reutilizar os providers e a sessão BYOK existentes. Sem novo provider, backend, chat persistente ou alteração automática de treinos.
 

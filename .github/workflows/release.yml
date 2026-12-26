@@ -31,7 +31,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if compgen -G 'release-assets/*-debug.apk' > /dev/null; then
-            gh release create "$GITHUB_REF_NAME" release-assets/* --verify-tag --prerelease --title "Projeto Titã $GITHUB_REF_NAME (Android debug)" --notes "APK de teste. Assinatura estável pendente; consulte CHANGELOG.md e docs/V1_RELEASE.md."
+            gh release create "$GITHUB_REF_NAME" release-assets/* --verify-tag --prerelease --title "Projeto Titã $GITHUB_REF_NAME (Android debug)" --notes "APK de teste. Assinatura estável pendente; consulte CHANGELOG.md."
           else
             gh release create "$GITHUB_REF_NAME" release-assets/* --verify-tag --title "Projeto Titã $GITHUB_REF_NAME" --generate-notes
           fi

@@ -1,4 +1,4 @@
-# Projeto Titã — Training Model
+# Projeto Titã: Training Model
 
 ## Design goal
 

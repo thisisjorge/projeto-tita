@@ -1,10 +1,34 @@
 # Changelog
 
-## Não lançado
+## 2.0.0
 
+### Exercícios em 3D
+
+- 739 exercícios, 728 com modelo 3D que gira, tem câmera lenta, acende os músculos e mostra os erros comuns no corpo. Homem ou mulher, com a escolha guardada no aparelho.
+- O que já foi aberto em 3D funciona sem internet. Sem rede ou sem WebGL aparece a imagem.
+- Busca sem acento, com tolerância a erro de digitação, e filtros por músculo, tipo e equipamento.
+
+### Treino
+
+- Tela de treino refeita: uma série em destaque, carga anterior pronta, conjugado, drop set e cluster conduzidos passo a passo, descanso na barra de baixo.
+- A carga anotada numa série passa para as seguintes. Depois da última série não há mais descanso.
+- Treino por link ou arquivo, com prévia e aviso quando ele já está no app.
+
+### Constância e conta
+
+- Tela de constância: dias feitos, dias planejados e semanas cumpridas.
+- Conta opcional, por convite, para ter o mesmo treino em todos os aparelhos e ver os dias da dupla, sem as cargas.
 - Adiciona "Seu ano de treino": cenas de tela cheia com treinos, constância, peso levantado, recordes de carga e exercício mais feito, com cartaz em PNG para salvar ou compartilhar.
 - Adiciona o plano do ano: meta de treinos e de cargas calculada do histórico, com acompanhamento na tela de treino. O plano entra no backup e na restauração.
 - Android: o compartilhamento de arquivos passa a aceitar imagens.
+
+### Aparência
+
+- Página de entrada, cor e símbolo novos, telas que aproveitam a largura do computador, temas claro e escuro revistos.
+
+### Saiu
+
+- Assistente de IA com chave própria, assistente de escolha em seis passos, revisões semanal e mensal, alertas de platô e animações em GIF. A lista completa está em [docs/RECURSOS.md](docs/RECURSOS.md). Nenhum dado gravado foi apagado.
 
 ## 1.0.3
 
@@ -29,7 +53,7 @@
 
 A anotação 2.0.0 abaixo é preservada como histórico do desenvolvimento. Não existe tag publicada correspondente; a versão do pacote e das plataformas para a primeira release é 1.0.0.
 
-# Changelog — Projeto Titã
+# Changelog: Projeto Titã
 
 Todas as mudanças relevantes deste projeto são documentadas neste arquivo.
 
@@ -37,7 +61,7 @@ O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
-## [2.0.0] — 2026-09-18
+## [2.0.0]: 2026-09-18
 
 ### Adicionado
 - **Arquitetura Local-First & Offline-First:** Persistência em IndexedDB isolada por repositórios tipados, funcionando 100% sem servidor ou login obrigatório.

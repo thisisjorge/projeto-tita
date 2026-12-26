@@ -1,4 +1,4 @@
-# Projeto Titã — Local-First Architecture
+# Projeto Titã: Local-First Architecture
 
 ## Core principle
 
@@ -16,10 +16,6 @@ Local Database
 → SyncAdapter
 → Remote Sync Provider
 
-Analytics Engine
-→ AIProvider
-→ External or Local Model
-
 ## Proposed logical layers
 
 ### Presentation
@@ -35,7 +31,6 @@ Analytics Engine
 - Routine Engine
 - Program Engine
 - Progress Engine
-- Program Discovery Engine
 - Backup/Import Engine
 - Migration Engine
 
@@ -54,12 +49,6 @@ Repository interfaces such as:
 
 - SyncAdapter
 - provider-specific implementation
-
-### Optional AI
-
-- AIProvider
-- local query/read-only tools
-- structured analytics payloads
 
 ### Exercise media
 

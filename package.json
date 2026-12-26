@@ -1,9 +1,9 @@
 {
   "name": "projeto-tita",
-  "version": "1.0.3",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "Workout tracker local-first/offline-first com Web/PWA, Capacitor e IA opcional via BYOK.",
+  "description": "Caderno de treino que funciona sem internet, com exercícios em 3D.",
   "scripts": {
     "test": "vitest run",
     "dev": "vite",
@@ -31,6 +31,7 @@
     "@capacitor/local-notifications": "^8.3.1",
     "@capacitor/share": "^8.0.2",
     "@fontsource/barlow": "^6.0.0",
+    "@fontsource/barlow-condensed": "^5.3.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "react-router-dom": "^7.18.4",
@@ -43,7 +44,6 @@
     "@capacitor/cli": "^8.4.1",
     "@capacitor/core": "^8.4.1",
     "@eslint/js": "^10.0.1",
-    "@fontsource/barlow-condensed": "^5.3.0",
     "@playwright/test": "^1.63.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",

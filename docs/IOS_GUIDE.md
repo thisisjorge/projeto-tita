@@ -1,4 +1,4 @@
-# Guia de Configuração e Release — iOS (Projeto Titã)
+# Guia de Configuração e Release: iOS (Projeto Titã)
 
 Este documento orienta a equipe e colaboradores sobre a configuração, compilação, assinatura e publicação do aplicativo **Projeto Titã** para a plataforma iOS via Capacitor (REQ-12, Task 12.2).
 

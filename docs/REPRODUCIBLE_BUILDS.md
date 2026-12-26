@@ -1,10 +1,10 @@
-# Reproducible Builds — Projeto Titã (Android & iOS)
+# Reproducible Builds: Projeto Titã (Android & iOS)
 
 Este documento define os insumos e versões de ferramentas estritamente fixadas para garantir compilações reprodutíveis e determinísticas das plataformas móveis do Projeto Titã (REQ-12, Task 12.4).
 
 ---
 
-## 1. Matriz de Versões — Android
+## 1. Matriz de Versões: Android
 
 | Componente | Versão Fixada | Arquivo de Configuração |
 |---|---|---|
@@ -31,7 +31,7 @@ Este documento define os insumos e versões de ferramentas estritamente fixadas 
 
 ---
 
-## 2. Matriz de Versões — iOS
+## 2. Matriz de Versões: iOS
 
 | Componente | Versão Fixada | Arquivo de Configuração |
 |---|---|---|

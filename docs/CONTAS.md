@@ -9,49 +9,13 @@ continua sendo a fonte do que aparece na tela.
 
 ## Colocar no ar
 
-### 1. Mudanças em arquivos que já existem
+### 1. No código
 
-`src/services/db-provider.ts`: abrir o banco de quem está usando o aparelho.
+Já está ligado: `src/services/db-provider.ts` abre o banco de quem usa o aparelho,
+`src/main.tsx` inicia a sincronização e as telas ficam em `src/features/account/`. Nenhum arquivo do
+app deve criar `new IndexedDBTitaDatabase()` direto: seria o banco da pessoa errada.
 
-```diff
--import { IndexedDBTitaDatabase } from '../repositories/indexeddb/tita-database.js';
-+import type { IndexedDBTitaDatabase } from '../repositories/indexeddb/tita-database.js';
-+import { criarBancoDoApp } from '../sync/banco.js';
-@@
--    instance = new IndexedDBTitaDatabase();
-+    instance = criarBancoDoApp();
-```
-
-`src/main.tsx`: ligar a sincronização, antes de `ReactDOM.createRoot`.
-
-```diff
-+import { iniciarSync } from './sync/index.js';
-@@
- applyTheme(readTheme());
-+iniciarSync();
-```
-
-`src/features/onboarding/OnboardingView.tsx`, em `handleMigrateLegacy`: hoje abre `tita-db` direto.
-Sem a troca, a migração de uma pessoa pode cair no banco de outra.
-
-```diff
--      const db = new IndexedDBTitaDatabase();
-+      const db = getAppDatabase();
-```
-
-Nenhum outro arquivo do app deve criar `new IndexedDBTitaDatabase()`.
-
-`tsconfig.json`: incluir `"functions/**/*"` em `include`. Os testes já puxam esses arquivos para o
-typecheck; isto só garante que um arquivo novo sem teste também passe por ele.
-
-`.gitignore`: acrescentar `.wrangler/`, que o `wrangler pages dev` cria.
-
-Não mudam: `package.json` (nenhuma dependência nova), `sw.js` (já deixa `/api/` fora do cache),
-`_headers` (as respostas da API trazem os próprios cabeçalhos) e configuração do wrangler (o projeto
-não precisa de uma; o banco é ligado no painel).
-
-Também revise textos do app, do README e do SECURITY.md que digam que os dados nunca saem do
-aparelho. Agora isso vale para quem usa sem conta.
+A conta não aparece no app nativo, onde `/api` não existe.
 
 ### 2. Banco
 
@@ -277,7 +241,8 @@ A regra está em `src/sync/constancia.ts` e roda igual no aparelho e no servidor
   dia contam um. Treino em outro dia da mesma semana vale.
 - A sequência é de semanas cumpridas. Dia de descanso não quebra, e semana sem nada planejado não
   soma nem quebra. A semana em andamento só entra depois de cumprida.
-- Na primeira semana de todas, só contam os dias a partir do primeiro treino.
+- Na primeira semana de todas, só contam os dias a partir do primeiro treino. O calendário também não
+  marca como pendentes os dias anteriores a ele.
 - Os dias planejados vêm dos dias das rotinas, sem as opcionais, ou do que a pessoa escolher. Mudança
   vale da segunda-feira daquela semana em diante, sem reescrever o passado.
 - O dia é o do início do treino, no fuso guardado quando o plano foi criado.
@@ -303,6 +268,7 @@ npx vitest run tests/unit/sync tests/integration/sync
 npm i --no-save wrangler && node tests/e2e/sync-rodar.mjs
 ```
 
-O segundo compila o app com as mudanças do item 1, sobe `wrangler pages dev` com um D1 local
-descartável e usa navegadores separados. Precisa do Chrome. No `npm run test:e2e` comum, esse teste é
-pulado.
+O segundo compila o app, sobe `wrangler pages dev` com um D1 local
+descartável e usa navegadores separados: `sync-contas.spec.ts` testa o motor e `sync-telas.spec.ts`
+passa pelas telas, com dois aparelhos de uma pessoa e um da outra. Precisa do Chrome. No `npm run test:e2e` comum, esses testes são
+pulados.

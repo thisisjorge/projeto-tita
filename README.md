@@ -1,54 +1,52 @@
-# Projeto Titã — Local-First Workout & Strength Tracker
+# Titã
 
-[![Live App](https://img.shields.io/badge/Live-tita.jorgetavares.dev-cebbef?style=flat-square&logo=vercel&logoColor=18181b)](https://tita.jorgetavares.dev)
-[![Release v1.0.3](https://img.shields.io/badge/Release-v1.0.3-2ea44f?style=flat-square)](https://github.com/thisisjorge/projeto-tita/releases/tag/v1.0.3)
-[![TypeScript](https://img.shields.io/badge/TypeScript-React_PWA-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+Caderno de treino para usar na academia, no celular ou no computador. Abre no navegador, instala como app e funciona sem internet.
 
-**Train, log, and track strength progression — even completely offline.** Projeto Titã is a local-first/offline-first workout tracker for **Web/PWA** and **Android/iOS (Capacitor)** with 217 exercises, routine management, progression analytics, JSON backup/export, and optional BYOK AI assistance.
+[Abrir o Titã](https://tita.jorgetavares.dev)
 
-- **Live Web / PWA:** [tita.jorgetavares.dev](https://tita.jorgetavares.dev)
-- **Android Debug APK:** [Projeto-Tita-v1.0.3-debug.apk](https://github.com/thisisjorge/projeto-tita/releases/download/v1.0.3/Projeto-Tita-v1.0.3-debug.apk)
-- **Portfolio Showcase:** [jorgetavares.dev/portfolio](https://jorgetavares.dev/portfolio)
+| Treino do dia | Série com queda de carga |
+| :---: | :---: |
+| ![Treino do dia com a lista de exercícios](public/entrada/treino-dark.webp) | ![Registro de uma série com queda de carga](public/entrada/drop-dark.webp) |
 
----
+## O que ele faz
 
-## Screenshots
+- **Treino do dia em um toque.** Carga e repetições da última vez já vêm preenchidas. Tem conjugado, drop set, cluster, aquecimento, série até a falha e descanso contado pelo relógio.
+- **739 exercícios em português, 728 com modelo 3D.** Dá para girar, ver em câmera lenta, acender cada músculo e comparar o certo com o erro comum. O que já foi aberto funciona sem internet.
+- **Treino por link ou arquivo.** Quem recebe vê o treino antes de guardar. O link carrega tudo depois do `#`, então o conteúdo não passa pelo servidor.
+- **Constância.** Dias feitos, dias planejados e semanas cumpridas. Duas pessoas podem ver os dias uma da outra, sem as cargas.
+- **Conta opcional.** Sem conta, tudo fica no aparelho. Com conta, criada por convite, os treinos ficam iguais em todos os aparelhos.
+- **Backup em arquivo.** Sai e volta em JSON, com ou sem conta.
 
-![Progress dashboard in Projeto Titã](public/showcase/v1/02-progresso-dark.png)
+## Como foi feito
 
-| Active Workout | Animated Exercise Detail | Session Summary |
-| :---: | :---: | :---: |
-| ![Logging sets and loads](public/showcase/v1/04-treino-em-andamento-dark.png) | ![Exercise detail with animation](public/showcase/v1/03-exercicio-animado-dark.png) | ![Completed workout summary](public/showcase/v1/05-resumo-do-treino-dark.png) |
+- React, TypeScript, Vite, React Router e Zod.
+- IndexedDB como fonte do que aparece na tela; service worker para abrir sem rede.
+- Three.js separado do resto: só é baixado quando um modelo 3D aparece.
+- Contas em Cloudflare Pages Functions com D1. Detalhes em [docs/CONTAS.md](docs/CONTAS.md).
+- Android e iOS com Capacitor, a partir do mesmo código. O iOS não foi testado em aparelho.
+- Vitest, Playwright e axe.
 
----
+Os arquivos 3D somam cerca de 450 MB e ficam fora do repositório, num endereço próprio. Veja [docs/EXERCICIOS_3D.md](docs/EXERCICIOS_3D.md).
 
-## Frontend Architecture & Engineering Decisions
-
-- **Local-First Persistence:** All workouts, routines, and history live in client-side **IndexedDB** with full JSON import/export — zero mandatory account wall and instant reads/writes during gym sessions.
-- **Typed Domain & Validation:** Strict **TypeScript** models validated at runtime with **Zod** schemas to guarantee data integrity across offline storage, backups, and optional BYOK AI endpoints.
-- **Cross-Platform PWA + Native Bridge:** Built with **React + Vite** and packaged via **Capacitor** (`@capacitor/haptics`, `@capacitor/local-notifications`, `@capacitor/share`) for tactile feedback and rest timers on mobile.
-- **Quality & Accessibility:** Automated unit tests (**Vitest**) and end-to-end + WCAG accessibility checks (**Playwright** + `@axe-core/playwright`).
-
----
-
-## Tech Stack
-
-- **Frontend:** React, TypeScript, Vite, React Router, Zod
-- **Offline & Mobile:** IndexedDB, PWA (Service Worker), Capacitor (Android / iOS)
-- **Testing:** Vitest, Playwright, Axe-core
-
----
-
-## Running Locally
+## Rodar
 
 ```bash
 npm install
 npm run dev
 ```
 
-Run tests and production build:
-
 ```bash
-npm test
-npm run build
+npm run test:ci                    # lint, formato, tipos, unidade, build e ponta a ponta
+node tests/e2e/sync-rodar.mjs      # contas, com um servidor local descartável (precisa do wrangler)
 ```
+
+## Documentos
+
+- [Recursos: o que ficou e o que saiu](docs/RECURSOS.md)
+- [Contas, sincronização e constância](docs/CONTAS.md)
+- [Exercícios em 3D](docs/EXERCICIOS_3D.md)
+- [Semana, catálogo e recebimento de arquivos](docs/WEEKDAY_CATALOG_SHARING.md)
+- [Segurança](SECURITY.md)
+- [Licenças de terceiros](THIRD_PARTY_NOTICES.md)
+
+Código sob licença [MIT](LICENSE).

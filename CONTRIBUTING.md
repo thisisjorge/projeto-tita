@@ -1,4 +1,4 @@
-# Guia de Contribuição — Projeto Titã
+# Guia de Contribuição: Projeto Titã
 
 Obrigado pelo seu interesse em contribuir com o **Projeto Titã**! Este documento orienta como colaborar com o projeto mantendo a integridade técnica, a privacidade dos usuários e a filosofia do produto.
 
@@ -10,8 +10,7 @@ Antes de propor qualquer alteração arquitetural, visual ou funcional, leia ate
 
 - **Tracker de treino em primeiro lugar:** Durante a sessão de treino na academia, velocidade de registro, clareza visual e ergonomia para uso com uma mão superam elementos puramente decorativos.
 - **Local-first e Offline-first:** O aplicativo funciona 100% no dispositivo (IndexedDB como fonte da verdade). Nenhum recurso essencial pode exigir conta de usuário ou conexão à internet.
-- **Sincronização em nuvem opcional:** A sincronização existe para conveniência cross-device, mas o cliente local é soberano e independente.
-- **IA opcional e desativada por padrão (BYOK):** Quando habilitada, funciona no modelo *Bring Your Own Key*. A IA pode sugerir análises, mas **nunca** altera treinos, rotinas ou dados silenciosamente.
+- **Conta opcional:** a sincronização existe por conveniência. O banco do aparelho é a fonte do que aparece na tela.
 - **Soberania dos dados:** O usuário é dono absoluto dos seus dados. Exportação e importação determinísticas em JSON aberto (com verificação de integridade) são cidadãos de primeira classe.
 - **Clean-room e originalidade:** Não copie código, ativos, marcas ou datasets de projetos de referência ou comerciais. Respeite licenças e atribuições de terceiros.
 
@@ -35,7 +34,7 @@ Antes de propor qualquer alteração arquitetural, visual ou funcional, leia ate
 npm ci
 
 # 3. Inicie o servidor de desenvolvimento da Web (Vite)
-npm run dev:web
+npm run dev
 ```
 
 A aplicação estará disponível em `http://localhost:5173`.
@@ -48,7 +47,7 @@ Toda contribuição deve passar por todos os quality gates automatizados antes d
 
 | Comando | Descrição |
 | :--- | :--- |
-| `npm run dev:web` | Inicia o frontend Vite com hot reload |
+| `npm run dev` | Inicia o frontend Vite com hot reload |
 | `npm run build` | Compila TypeScript e gera bundle de produção |
 | `npm run typecheck` | Executa verificação estática de tipos (`tsc --noEmit`) |
 | `npm run lint` | Executa análise estática com ESLint |
@@ -62,7 +61,7 @@ Toda contribuição deve passar por todos os quality gates automatizados antes d
 
 ## 4. Padrões de Código e Convenções
 
-- **Linguagem:** TypeScript estrito (`strict: true`), React moderno e Vanilla CSS com Design Tokens (`src/ui/tokens.css`).
+- **Linguagem:** TypeScript estrito (`strict: true`), React moderno e Vanilla CSS com Design Tokens (`src/ui/tokens/`).
 - **Arquitetura em Camadas:**
   - `src/domain/`: Modelos de domínio, entidades imutáveis e enums puros (sem dependência de frameworks).
   - `src/repositories/`: Camada de persistência IndexedDB isolada por interfaces.
@@ -77,7 +76,7 @@ Toda contribuição deve passar por todos os quality gates automatizados antes d
 
 ## 5. Processo de Pull Request
 
-1. Crie uma branch a partir de `master`: `git checkout -b feature/minha-melhoria`.
+1. Crie uma branch a partir de `main`: `git checkout -b feature/minha-melhoria`.
 2. Implemente a mudança mantendo testes automatizados correspondentes.
 3. Certifique-se de que `npm run test:ci` passa com 100% de sucesso.
 4. Abra o Pull Request detalhando o problema resolvido, o teste manual executado e o impacto nos princípios do projeto.

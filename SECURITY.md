@@ -1,19 +1,28 @@
-# Segurança — Projeto Titã
+# Segurança
 
-## Escopo da V1
+## Onde ficam os dados
 
-A Web/PWA está publicada. O APK anexado à v1.0.0 usa assinatura debug e serve apenas para teste; iOS não foi validado em dispositivo físico. A V1 não oferece sincronização entre dispositivos nem backend para dados de treino.
+**Sem conta**, treinos, rotinas e histórico ficam só no IndexedDB do aparelho. O app não envia nada. Limpar os dados do navegador apaga tudo, por isso existe o backup em Ajustes.
 
-Treinos e rotinas ficam no IndexedDB local. Isso não equivale a criptografia ou proteção contra alguém com acesso ao dispositivo. Limpar os dados do navegador pode apagá-los. Backups contêm dados pessoais de treino: guarde e compartilhe com cuidado.
+**Com conta**, os mesmos registros também vão para o servidor do Titã (Cloudflare Pages Functions e D1), para ficarem iguais nos outros aparelhos da pessoa. Quem opera o servidor tem acesso técnico a eles: não há criptografia de ponta a ponta. Quem está no mesmo grupo vê os dias, o nome e a duração dos treinos, nunca as cargas, e cada pessoa pode desligar isso em Ajustes.
 
-## IA opcional / BYOK
+O app nativo não usa conta: lá os dados ficam no aparelho.
 
-A IA começa desativada. Chaves informadas pelo usuário ficam somente na memória da aba, não em IndexedDB, localStorage, backup ou bundle. Recarregar ou desativar remove a configuração. O app mostra uma prévia e exige confirmação antes de enviar dados ao provedor escolhido.
+- A senha é derivada no aparelho e o servidor guarda só um hash. A sessão fica num cookie `HttpOnly`, `Secure` e `SameSite=Strict`.
+- Convites valem uma vez, com prazo, e o servidor guarda só o hash do código.
+- Tentativas de senha têm limite. Detalhes em [docs/CONTAS.md](docs/CONTAS.md).
 
-As chamadas usam HTTPS e omitem cookies. O frontend não é um cofre: extensões comprometidas, XSS ou acesso ao processo do navegador podem expor uma chave em uso. O provedor aplica seus próprios custos, limites e política de retenção. Respostas de IA são informativas e não alteram o treino automaticamente. Veja [BYOK e privacidade](docs/BYOK.md).
+IndexedDB não protege contra quem tem acesso ao aparelho desbloqueado. Backups contêm dados pessoais de treino: guarde com cuidado.
+
+## O que sai do aparelho
+
+- Os modelos 3D são baixados de um endereço próprio quando um exercício é aberto. Esse servidor recebe o nome do arquivo pedido e o endereço IP, como em qualquer download.
+- Um treino compartilhado por link viaja depois do `#`, parte que o navegador não envia ao servidor. Quem tem o link vê o treino. Links e arquivos recebidos são validados e mostrados antes de qualquer gravação.
+
+Não há anúncios nem rastreamento.
 
 ## Relatar uma vulnerabilidade
 
-Não publique chaves, backups, dados pessoais nem detalhes de exploração em issues. Use o canal privado da aba Security quando disponível; caso contrário, solicite um canal privado ao mantenedor pelo perfil do GitHub sem divulgar os detalhes em público.
+Não publique dados pessoais, backups nem detalhes de exploração em issues. Use o canal privado da aba Security; se não estiver disponível, peça um pelo perfil do mantenedor no GitHub, sem os detalhes.
 
-Informe versão ou commit, plataforma, passos de reprodução com dados sintéticos e impacto observado. Não envie credenciais reais.
+Informe a versão ou o commit, a plataforma, os passos com dados inventados e o impacto.

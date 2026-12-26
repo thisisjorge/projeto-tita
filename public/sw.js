@@ -9,7 +9,7 @@
  *    (src/exercise-3d/store.ts), porque o app Android não tem service worker.
  */
 
-const RELEASE_ID = 'v1.0.3';
+const RELEASE_ID = 'v2.0.0';
 const SHELL_CACHE = `tita-shell-${RELEASE_ID}`;
 // As miniaturas sobrevivem às atualizações do shell.
 const MEDIA_CACHE = 'tita-miniaturas-v1';

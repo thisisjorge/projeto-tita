@@ -184,8 +184,8 @@ export class DoubleProgressionStrategy implements ProgressionStrategy {
           exerciseId: context.exerciseId,
           strategyType: this.type,
           title: 'Double Progression (Revisar Carga)',
-          summary: `Revisar recuperação e considerar ${reducedWeight}kg (redução de cerca de 5%)`,
-          evidence: `Repetições totais caíram em duas sessões consecutivas: ${totals[2]} → ${totals[1]} → ${totals[0]}.`,
+          summary: `Revisar recuperação e considerar ${reducedWeight} kg (redução de cerca de 5%)`,
+          evidence: `Repetições totais caíram em duas sessões consecutivas: ${totals[2]}, ${totals[1]} e ${totals[0]}.`,
           suggestedSets: Array.from({ length: setsCount }, (_, i) => ({
             setNumber: i + 1,
             weight: reducedWeight,
