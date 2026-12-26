@@ -1,6 +1,7 @@
 import type { EntityId, ISODateTimeString } from '../domain/common/types.js';
 import { generateId } from '../domain/common/id.js';
 import type { Routine, RoutineExercise, RoutineGroup } from '../domain/entities/routine.js';
+import { techniqueOf, type SetTechnique } from '../domain/entities/set-technique.js';
 import type { SetTemplate } from '../domain/entities/set-template.js';
 import { SetType } from '../domain/enums/set-type.js';
 import type { ProgressionStrategyType } from '../domain/enums/progression-strategy-type.js';
@@ -10,7 +11,7 @@ import type { TitaDatabase } from '../repositories/interfaces/database.interface
 import { IdbRoutineRepository } from '../repositories/indexeddb/idb-routine-repository.js';
 import { getAppDatabase } from './db-provider.js';
 
-export interface SetTemplateInput {
+export interface SetTemplateInput extends SetTechnique {
   type?: SetType;
   targetLoad?: number;
   targetReps?: number;
@@ -29,6 +30,7 @@ export interface RoutineExerciseInput {
   restSeconds?: number;
   notes?: string;
   progressionStrategy?: ProgressionStrategyType;
+  alternativeIds?: readonly EntityId[];
   sets?: SetTemplateInput[];
 }
 
@@ -113,6 +115,7 @@ export class RoutineService {
         targetDurationSeconds: s.targetDurationSeconds,
         restSeconds: s.restSeconds ?? slotInput.restSeconds ?? 90,
         notes: s.notes,
+        ...techniqueOf(s),
       }));
 
       return {
@@ -122,6 +125,7 @@ export class RoutineService {
         sets: formattedSets,
         restSeconds: slotInput.restSeconds ?? 90,
         notes: slotInput.notes,
+        alternativeIds: slotInput.alternativeIds,
         progressionStrategy: slotInput.progressionStrategy ?? input.defaultProgressionStrategy,
       };
     });
@@ -184,6 +188,7 @@ export class RoutineService {
           targetDurationSeconds: s.targetDurationSeconds,
           restSeconds: s.restSeconds ?? slotInput.restSeconds ?? 90,
           notes: s.notes,
+          ...techniqueOf(s),
         }));
 
         return {
@@ -193,6 +198,7 @@ export class RoutineService {
           sets: formattedSets,
           restSeconds: slotInput.restSeconds ?? 90,
           notes: slotInput.notes,
+          alternativeIds: slotInput.alternativeIds,
           progressionStrategy:
             slotInput.progressionStrategy !== undefined
               ? slotInput.progressionStrategy

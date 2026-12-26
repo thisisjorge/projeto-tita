@@ -24,6 +24,8 @@ export interface Program extends BaseEntity {
   readonly mesocycles?: readonly Mesocycle[];
   /** Ordered list of training weeks */
   readonly weeks: readonly ProgramWeek[];
+  /** Identifica o conteúdo importado, para avisar quando o mesmo treino chega de novo */
+  readonly importFingerprint?: string;
   /** Whether this program is currently active for the lifter */
   readonly active: boolean;
 }

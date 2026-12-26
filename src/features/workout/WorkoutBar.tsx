@@ -12,6 +12,7 @@ export function WorkoutBar({
   timerPaused,
   remaining,
   restTotal,
+  restLabel = 'Descanso',
   announcement,
   onAdd,
   onToggleTimer,
@@ -24,6 +25,7 @@ export function WorkoutBar({
   timerPaused: boolean;
   remaining: number;
   restTotal: number;
+  restLabel?: string;
   announcement: string;
   onAdd: (seconds: number) => void;
   onToggleTimer: () => void;
@@ -57,7 +59,7 @@ export function WorkoutBar({
             aria-label={timerPaused ? 'Continuar descanso' : 'Pausar descanso'}
           >
             <strong>{clock(remaining)}</strong>
-            <span>{timerPaused ? 'Pausado' : 'Descanso'}</span>
+            <span>{timerPaused ? 'Pausado' : restLabel}</span>
           </button>
           <button
             type="button"

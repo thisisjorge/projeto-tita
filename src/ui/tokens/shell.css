@@ -92,14 +92,13 @@
   inset: auto 0 0;
   z-index: 30;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   height: calc(var(--tita-nav-height-mobile) + env(safe-area-inset-bottom, 0px));
   padding: 0 4px env(safe-area-inset-bottom, 0px);
   border-top: 1px solid var(--tita-border);
   background: var(--tita-surface);
 }
-.tita-bottom-nav > button,
-.tita-bottom-nav__more > button {
+.tita-bottom-nav > button {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -122,19 +121,8 @@
 .tita-bottom-nav button[aria-current='page'] svg {
   stroke-width: 2.4;
 }
-.tita-bottom-nav__more {
-  position: relative;
-}
-.tita-bottom-nav__menu {
-  position: absolute;
-  right: 4px;
-  bottom: calc(100% + 8px);
-  width: 220px;
-  padding: 8px;
-  border: 1px solid var(--tita-border);
-  border-radius: var(--tita-radius-lg);
-  background: var(--tita-surface);
-  box-shadow: var(--tita-shadow-md);
+.tita-top-header__tools {
+  display: flex;
 }
 .tita-button:hover:not(:disabled) {
   filter: brightness(1.06);
@@ -254,4 +242,111 @@
   body[data-tita-focus-mode='true'] .tita-shell main {
     padding-top: calc(12px + env(safe-area-inset-top, 0px));
   }
+}
+
+/* Peças usadas em mais de uma tela. */
+.tita-stack {
+  display: grid;
+  gap: 24px;
+  max-width: 960px;
+}
+.tita-stack > * {
+  min-width: 0;
+}
+.tita-stack h2 {
+  font-size: 22px;
+  line-height: 1.2;
+}
+.tita-muted {
+  color: var(--tita-text-muted);
+}
+.tita-segmented[role='navigation'] {
+  justify-self: start;
+}
+.tita-chart p {
+  color: var(--tita-text-muted);
+}
+.tita-chart p strong {
+  font-family: var(--tita-font-display);
+  font-size: 26px;
+  color: var(--tita-text);
+}
+.tita-chart svg {
+  display: block;
+  max-width: 100%;
+  touch-action: pan-y;
+}
+.tita-chart line {
+  stroke: var(--tita-border);
+}
+.tita-chart text {
+  font-size: 14px;
+  fill: var(--tita-text-muted);
+}
+.tita-chart path {
+  fill: none;
+  stroke: var(--tita-text);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.tita-chart circle {
+  fill: var(--tita-text);
+}
+.tita-chart .tita-chart__active {
+  fill: var(--tita-muscle);
+  stroke: var(--tita-bg);
+  stroke-width: 2;
+}
+
+/* Vazio e aviso. */
+.tita-empty-state {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  max-width: 56ch;
+  padding-block: 12px;
+}
+.tita-empty-state h2 {
+  font-size: 22px;
+}
+.tita-empty-state p {
+  color: var(--tita-text-muted);
+}
+.tita-status-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 10px 10px 16px;
+  border-radius: var(--tita-radius-md);
+  background: var(--tita-info-bg);
+  color: var(--tita-text);
+}
+.tita-status-banner[data-variant='warning'] {
+  background: var(--tita-warning-bg);
+}
+.tita-status-banner[data-variant='error'] {
+  background: var(--tita-error-bg);
+}
+.tita-status-banner[data-variant='success'] {
+  background: var(--tita-success-bg);
+}
+.tita-status-banner > div {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+}
+.tita-status-banner > div strong {
+  display: block;
+}
+.tita-status-banner > button:not(.tita-icon-button) {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
 }

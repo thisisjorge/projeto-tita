@@ -6,21 +6,13 @@ import { StatusBanner } from '../components/StatusBanner.js';
 import { getAppDatabase } from '../../services/db-provider.js';
 import { IdbActiveWorkoutRepository } from '../../repositories/indexeddb/idb-workout-repository.js';
 import { prefetchRouteChunks } from '../../services/route-prefetcher.js';
-import { opensInApp } from '../../platform/app-entry.js';
-import {
-  onNativeIncomingJson,
-  hasNativeIncomingJson,
-  isAndroidApk,
-} from '../../platform/native-incoming-json.js';
+import { ImportProvider } from '../../features/import/ImportProvider.js';
 import {
   DumbbellIcon,
   ClipboardIcon,
   BookIcon,
   CalendarIcon,
-  ChartIcon,
-  MoreIcon,
   SettingsIcon,
-  TrophyIcon,
   SunIcon,
   MoonIcon,
   TitaBrandMonogram,
@@ -37,46 +29,20 @@ const MAIN: readonly NavItem[] = [
   { path: '/', label: 'Treino', icon: DumbbellIcon },
   { path: '/routines', label: 'Rotinas', icon: ClipboardIcon },
   { path: '/library', label: 'Exercícios', icon: BookIcon },
-  { path: '/progress', label: 'Progresso', icon: ChartIcon },
+  { path: '/consistency', label: 'Constância', icon: CalendarIcon },
 ];
-const MORE: readonly NavItem[] = [
-  { path: '/history', label: 'Histórico', icon: CalendarIcon },
-  { path: '/plan', label: 'Plano do ano', icon: TrophyIcon },
-  { path: '/settings', label: 'Ajustes', icon: SettingsIcon },
-];
+const SETTINGS: NavItem = { path: '/settings', label: 'Ajustes', icon: SettingsIcon };
+/** Telas que ficam dentro de Constância. */
+const WITHIN_CONSISTENCY = ['/consistency', '/progress', '/history', '/plan', '/year'];
 
 export const AppShell: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const [theme, setTheme] = useState(readTheme);
-  const [moreOpen, setMoreOpen] = useState(false);
   const [pwaState, setPwaState] = useState<PwaState>(serviceWorkerManager.getState());
   const [isOnline, setIsOnline] = useState(
     typeof navigator !== 'undefined' ? navigator.onLine : true,
   );
-
-  useEffect(() => {
-    if (!isAndroidApk()) return;
-    let live = true;
-    const received = () => {
-      if (!live) return;
-      navigate('/routines');
-      window.dispatchEvent(new Event('tita-native-json-received'));
-    };
-    let listener: { remove: () => Promise<void> } | null = null;
-    void onNativeIncomingJson(received).then((handle) => {
-      if (!live) void handle?.remove();
-      else listener = handle;
-    });
-    // Cold starts can receive the intent before the WebView registers the listener.
-    void hasNativeIncomingJson().then((present) => {
-      if (present) received();
-    });
-    return () => {
-      live = false;
-      void listener?.remove();
-    };
-  }, [navigate]);
 
   useEffect(() => {
     // Non-blocking prefetch of secondary route chunks for offline PWA readiness
@@ -112,18 +78,11 @@ export const AppShell: React.FC = () => {
   }, []);
 
   useEffect(() => applyTheme(theme), [theme]);
-  useEffect(() => setMoreOpen(false), [location.pathname]);
 
-  const goTo = (path: string) => {
-    setMoreOpen(false);
-    if (!opensInApp()) {
-      window.location.assign(`/app${path === '/' ? '' : path}`);
-      return;
-    }
-    navigate(path);
-  };
   const isActive = (path: string) =>
-    location.pathname === path || (path === '/plan' && location.pathname === '/year');
+    path === '/consistency'
+      ? WITHIN_CONSISTENCY.includes(location.pathname)
+      : location.pathname === path;
 
   const item = ({ path, label, icon: Icon }: NavItem, className?: string) => (
     <button
@@ -133,7 +92,7 @@ export const AppShell: React.FC = () => {
       aria-label={label}
       title={className ? label : undefined}
       aria-current={isActive(path) ? 'page' : undefined}
-      onClick={() => goTo(path)}
+      onClick={() => navigate(path)}
     >
       <Icon size={22} />
       <span className="nav-label">{label}</span>
@@ -166,9 +125,12 @@ export const AppShell: React.FC = () => {
           <span className="nav-label">Titã</span>
         </span>
         <nav aria-label="Navegação principal">
-          {[...MAIN, ...MORE].map((entry) => item(entry, 'tita-nav-item'))}
+          {MAIN.map((entry) => item(entry, 'tita-nav-item'))}
         </nav>
-        <div className="tita-sidebar__foot">{themeButton('tita-nav-item', true)}</div>
+        <div className="tita-sidebar__foot">
+          {item(SETTINGS, 'tita-nav-item')}
+          {themeButton('tita-nav-item', true)}
+        </div>
       </aside>
 
       <div className="tita-shell__column">
@@ -177,7 +139,19 @@ export const AppShell: React.FC = () => {
             <TitaBrandMonogram size={26} />
             Titã
           </span>
-          {themeButton('tita-icon-button')}
+          <span className="tita-top-header__tools">
+            {themeButton('tita-icon-button')}
+            <button
+              type="button"
+              className="tita-icon-button"
+              aria-label="Ajustes"
+              title="Ajustes"
+              aria-current={isActive('/settings') ? 'page' : undefined}
+              onClick={() => navigate('/settings')}
+            >
+              <SettingsIcon size={22} />
+            </button>
+          </span>
         </header>
 
         {!isOnline && (
@@ -208,32 +182,13 @@ export const AppShell: React.FC = () => {
               />
             </div>
           )}
-          <Outlet />
+          <ImportProvider>
+            <Outlet />
+          </ImportProvider>
         </main>
 
         <nav aria-label="Navegação inferior" className="tita-bottom-nav">
           {MAIN.map((entry) => item(entry))}
-          <div className="tita-bottom-nav__more">
-            {moreOpen && (
-              <div id="tita-mobile-more-menu" className="tita-bottom-nav__menu">
-                {MORE.map((entry) => item(entry, 'tita-nav-item'))}
-              </div>
-            )}
-            <button
-              type="button"
-              onClick={() => setMoreOpen((open) => !open)}
-              onKeyDown={(event) => {
-                if (event.key === 'Escape') setMoreOpen(false);
-              }}
-              aria-label="Mais destinos"
-              aria-expanded={moreOpen}
-              aria-controls="tita-mobile-more-menu"
-              aria-current={MORE.some((entry) => isActive(entry.path)) ? 'page' : undefined}
-            >
-              <MoreIcon size={22} />
-              <span>Mais</span>
-            </button>
-          </div>
         </nav>
       </div>
     </div>

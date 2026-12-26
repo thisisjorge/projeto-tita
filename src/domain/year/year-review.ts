@@ -1,7 +1,10 @@
 import type { EntityId } from '../common/types.js';
 import type { WorkoutSnapshot } from '../entities/workout-snapshot.js';
 import type { MuscleVolumeDistribution } from '../analytics/types.js';
-import { ReviewEngine, type MuscleLookupFn } from '../analytics/review-engine.js';
+import {
+  computeMuscleDistribution,
+  type MuscleLookupFn,
+} from '../analytics/muscle-distribution.js';
 import { isWorkingSet } from '../enums/set-type.js';
 import { dayNumber, dayParts, weekdayIndex, yearCalendar } from './calendar.js';
 
@@ -310,7 +313,7 @@ export function buildYearReview(
           loads: favorite[1].loads,
         }
       : null,
-    muscles: ReviewEngine.computeMuscleDistribution(
+    muscles: computeMuscleDistribution(
       inYear.map(({ snapshot }) => ({ ...snapshot, exercises: snapshot.exercises ?? [] })),
       options.muscleLookup,
     ).filter(({ muscle, sets }) => sets > 0 && muscle !== 'Geral' && muscle !== 'General'),

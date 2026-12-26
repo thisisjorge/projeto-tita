@@ -1,0 +1,16 @@
+.tita-account,
+.tita-account form {
+  display: grid;
+  gap: 14px;
+  max-width: 440px;
+}
+.tita-account small {
+  display: block;
+  font-size: 15px;
+  color: var(--tita-text-muted);
+}
+.tita-account__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

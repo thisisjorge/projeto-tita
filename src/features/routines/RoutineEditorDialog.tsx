@@ -1,6 +1,10 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import type { Routine, RoutineExercise } from '../../domain/entities/routine.js';
+import type { Routine, RoutineGroup } from '../../domain/entities/routine.js';
 import type { Exercise } from '../../domain/entities/exercise.js';
+import { techniqueOf, type SetTechnique } from '../../domain/entities/set-technique.js';
+import { generateId } from '../../domain/common/id.js';
+import { GroupType } from '../../domain/enums/group-type.js';
+import { formatGoal } from '../../ui/set-format.js';
 import { SetType } from '../../domain/enums/set-type.js';
 import { ProgressionStrategyType } from '../../domain/enums/progression-strategy-type.js';
 import { RoutineService } from '../../services/routine-service.js';
@@ -21,7 +25,7 @@ interface RoutineEditorDialogProps {
   routineService: RoutineService;
 }
 
-interface EditableSet {
+interface EditableSet extends SetTechnique {
   type: SetType;
   targetLoad?: number;
   targetReps?: number;
@@ -40,64 +44,68 @@ interface EditableSlot {
   restSeconds: number;
   notes?: string;
   progressionStrategy?: ProgressionStrategyType;
+  alternativeIds?: readonly string[];
+  /** Feito em seguida ao próximo, sem descanso entre os dois. */
+  joinsNext?: boolean;
   sets: EditableSet[];
 }
 
 const SET_TYPES: readonly SetType[] = [
   SetType.NORMAL,
   SetType.WARMUP,
+  SetType.FAILURE,
+  SetType.DROP_SET,
+  SetType.CLUSTER,
   SetType.TOP_SET,
   SetType.BACKOFF,
-  SetType.DROP_SET,
 ];
 
-const STRATEGY_OPTIONS: { value: ProgressionStrategyType; label: string; desc: string }[] = [
-  {
-    value: ProgressionStrategyType.DOUBLE_PROGRESSION,
-    label: 'Dupla progressão',
-    desc: 'Aumenta repetições até o topo da faixa; ao bater o teto em todas as séries, sobe a carga.',
-  },
-  {
-    value: ProgressionStrategyType.LINEAR_PROGRESSION,
-    label: 'Progressão linear',
-    desc: 'Adiciona um incremento fixo de carga a cada treino completo com sucesso.',
-  },
-  {
-    value: ProgressionStrategyType.DYNAMIC_DOUBLE_PROGRESSION,
-    label: 'Dupla progressão dinâmica',
-    desc: 'Cada série progride de forma independente ao atingir o teto de repetições.',
-  },
-  {
-    value: ProgressionStrategyType.REP_GOAL,
-    label: 'Meta de repetições',
-    desc: 'Sobe a carga ao atingir a soma global estipulada de repetições em todas as séries.',
-  },
-  {
-    value: ProgressionStrategyType.PERCENTAGE_BASED,
-    label: 'Percentual de 1RM',
-    desc: 'Calcula cargas relativas a partir da estimativa de 1RM do praticante.',
-  },
-  {
-    value: ProgressionStrategyType.RPE_RIR_BASED,
-    label: 'Autorregulação por RIR',
-    desc: 'Sugere ajustes de carga conforme a percepção de esforço e repetições de reserva.',
-  },
-  {
-    value: ProgressionStrategyType.TOP_SET_BACKOFF,
-    label: 'Top Set + Back-off',
-    desc: 'Uma série pesada de intensidade máxima seguida de séries de suporte com carga reduzida.',
-  },
-  {
-    value: ProgressionStrategyType.MANUAL,
-    label: 'Manual',
-    desc: 'O praticante define todas as cargas sem sugestões automáticas do sistema.',
-  },
-  {
-    value: ProgressionStrategyType.CUSTOM,
-    label: 'Personalizada',
-    desc: 'Regra específica do programa do praticante.',
-  },
-];
+/** Séries sem número combinado. */
+const TO_FAILURE: readonly SetType[] = [SetType.FAILURE, SetType.AMRAP];
+
+/** Trocar o tipo traz o que ele precisa e tira o que não faz mais sentido. */
+function withType(set: EditableSet, type: SetType): EditableSet {
+  const { drops, cluster, ...rest } = set;
+  return {
+    ...rest,
+    type,
+    targetReps: TO_FAILURE.includes(type) ? undefined : (set.targetReps ?? 10),
+    ...(type === SetType.DROP_SET ? { drops: drops?.length ? drops : [{}, {}] } : {}),
+    // A última série até a falha também pode ter quedas.
+    ...(type === SetType.FAILURE && drops?.length ? { drops } : {}),
+    ...(type === SetType.CLUSTER
+      ? { cluster: cluster ?? { blocks: 4, reps: 5, restSeconds: 10 } }
+      : {}),
+  };
+}
+
+/** Exercícios encadeados viram um grupo só. Um grupo que já existia mantém descanso e tipo. */
+function buildGroups(
+  slots: readonly EditableSlot[],
+  existing: readonly RoutineGroup[],
+): RoutineGroup[] {
+  const groups: RoutineGroup[] = [];
+  for (let start = 0; start < slots.length; start++) {
+    let end = start;
+    while (slots[end]!.joinsNext && end < slots.length - 1) end++;
+    if (end === start) continue;
+    const members = slots.slice(start, end + 1).map(({ id }) => id);
+    const before = existing.find(({ exerciseSlotIds }) =>
+      exerciseSlotIds.some((id) => members.includes(id)),
+    );
+    groups.push({
+      id: before?.id ?? generateId('group'),
+      type:
+        before?.exerciseSlotIds.length === members.length
+          ? before.type
+          : ([GroupType.SUPERSET, GroupType.TRI_SET][members.length - 2] ?? GroupType.GIANT_SET),
+      exerciseSlotIds: members,
+      restAfterSeconds: before?.restAfterSeconds ?? slots[end]!.restSeconds,
+    });
+    start = end;
+  }
+  return groups;
+}
 
 export const RoutineEditorDialog: React.FC<RoutineEditorDialogProps> = ({
   isOpen,
@@ -171,16 +179,23 @@ export const RoutineEditorDialog: React.FC<RoutineEditorDialogProps> = ({
           primaryMuscle: foundEx?.primaryMuscle,
           restSeconds: slot.restSeconds ?? 90,
           notes: slot.notes,
+          alternativeIds: slot.alternativeIds,
+          joinsNext: routineToEdit.groups?.some(({ exerciseSlotIds }) => {
+            const position = exerciseSlotIds.indexOf(slot.id);
+            return position >= 0 && position < exerciseSlotIds.length - 1;
+          }),
           progressionStrategy: slot.progressionStrategy ?? routineToEdit.defaultProgressionStrategy,
           sets: slot.sets.map((s) => ({
             type: s.type,
             targetLoad: s.targetLoad,
-            targetReps: s.targetReps ?? s.minReps ?? 10,
+            targetReps:
+              s.targetReps ?? (TO_FAILURE.includes(s.type) || s.cluster ? undefined : s.minReps),
             minReps: s.minReps,
             maxReps: s.maxReps,
             targetRir: s.targetRir,
             restSeconds: s.restSeconds ?? slot.restSeconds ?? 90,
             notes: s.notes,
+            ...techniqueOf(s),
           })),
         };
       });
@@ -213,8 +228,8 @@ export const RoutineEditorDialog: React.FC<RoutineEditorDialogProps> = ({
   const handlePick = (chosen: Exercise[]) => {
     setSlots((current) => [
       ...current,
-      ...chosen.map((exercise, index) => ({
-        id: `temp_${Date.now()}_${index}`,
+      ...chosen.map((exercise) => ({
+        id: generateId('slot'),
         exerciseId: exercise.id,
         exerciseName: exercise.name,
         primaryMuscle: exercise.primaryMuscle,
@@ -259,10 +274,11 @@ export const RoutineEditorDialog: React.FC<RoutineEditorDialogProps> = ({
       const newSet: EditableSet = {
         type: lastSet ? lastSet.type : SetType.NORMAL,
         targetLoad: lastSet?.targetLoad,
-        targetReps: lastSet?.targetReps ?? 10,
+        targetReps: lastSet ? lastSet.targetReps : 10,
         minReps: lastSet?.minReps,
         maxReps: lastSet?.maxReps,
         targetRir: lastSet?.targetRir,
+        ...(lastSet ? techniqueOf(lastSet) : {}),
         restSeconds: lastSet?.restSeconds ?? slot.restSeconds,
       };
 
@@ -326,6 +342,7 @@ export const RoutineEditorDialog: React.FC<RoutineEditorDialogProps> = ({
         restSeconds: s.restSeconds,
         notes: s.notes,
         progressionStrategy: s.progressionStrategy ?? defaultProgressionStrategy,
+        alternativeIds: s.alternativeIds,
         sets: s.sets.map((st) => ({
           type: st.type,
           targetLoad: st.targetLoad,
@@ -335,8 +352,10 @@ export const RoutineEditorDialog: React.FC<RoutineEditorDialogProps> = ({
           targetRir: st.targetRir,
           restSeconds: st.restSeconds,
           notes: st.notes,
+          ...techniqueOf(st),
         })),
       }));
+      const groups = buildGroups(slots, routineToEdit?.groups ?? []);
 
       if (routineToEdit) {
         await routineService.updateRoutine(routineToEdit.id, {
@@ -346,6 +365,7 @@ export const RoutineEditorDialog: React.FC<RoutineEditorDialogProps> = ({
           notes: notes.trim(),
           defaultProgressionStrategy,
           exercises: exerciseInputs,
+          groups,
         });
       } else {
         await routineService.createRoutine({
@@ -355,6 +375,7 @@ export const RoutineEditorDialog: React.FC<RoutineEditorDialogProps> = ({
           notes: notes.trim(),
           defaultProgressionStrategy,
           exercises: exerciseInputs,
+          groups,
         });
       }
 
@@ -369,7 +390,7 @@ export const RoutineEditorDialog: React.FC<RoutineEditorDialogProps> = ({
 
   const returnToPickerTrigger = useRef(false);
 
-  const setAll = (index: number, field: 'minReps' | 'maxReps' | 'targetRir', text: string) =>
+  const setAll = (index: number, field: 'minReps' | 'maxReps' | 'holdSeconds', text: string) =>
     setSlots((current) =>
       current.map((slot, i) =>
         i === index
@@ -469,73 +490,148 @@ export const RoutineEditorDialog: React.FC<RoutineEditorDialogProps> = ({
                         {index < slots.length - 1 && (
                           <button onClick={() => handleMoveSlot(index, 'down')}>Descer</button>
                         )}
+                        {index < slots.length - 1 && (
+                          <button
+                            onClick={() =>
+                              setSlots((current) =>
+                                current.map((item, i) =>
+                                  i === index ? { ...item, joinsNext: !item.joinsNext } : item,
+                                ),
+                              )
+                            }
+                          >
+                            {slot.joinsNext ? 'Separar do próximo' : 'Conjugar com o próximo'}
+                          </button>
+                        )}
                         <button onClick={() => handleRemoveSlot(index)}>Tirar da rotina</button>
                       </AnchoredMenu>
                     </div>
                     {slot.sets.map((set, setIndex) => (
-                      <div key={setIndex} className="tita-editor__set">
-                        <span>{setIndex + 1}</span>
-                        <label>
-                          <input
-                            type="number"
-                            inputMode="decimal"
-                            min="0"
-                            step="any"
-                            aria-label={`Carga da série ${setIndex + 1} de ${slot.exerciseName}`}
-                            value={set.targetLoad ?? ''}
+                      <React.Fragment key={setIndex}>
+                        <div className="tita-editor__set">
+                          <span>{setIndex + 1}</span>
+                          <label>
+                            <input
+                              type="number"
+                              inputMode="decimal"
+                              min="0"
+                              step="any"
+                              aria-label={`Carga da série ${setIndex + 1} de ${slot.exerciseName}`}
+                              value={set.targetLoad ?? ''}
+                              onChange={(e) =>
+                                handleUpdateSet(index, setIndex, {
+                                  targetLoad: e.target.value ? Number(e.target.value) : undefined,
+                                })
+                              }
+                            />
+                            kg
+                          </label>
+                          <label>
+                            <input
+                              type="number"
+                              inputMode="numeric"
+                              min="0"
+                              aria-label={`${timed ? 'Segundos' : 'Repetições'} da série ${setIndex + 1} de ${slot.exerciseName}`}
+                              value={set.targetReps ?? ''}
+                              disabled={TO_FAILURE.includes(set.type) || Boolean(set.cluster)}
+                              placeholder={TO_FAILURE.includes(set.type) ? 'falha' : undefined}
+                              onChange={(e) =>
+                                handleUpdateSet(index, setIndex, {
+                                  targetReps: e.target.value ? Number(e.target.value) : undefined,
+                                })
+                              }
+                            />
+                            {timed ? 's' : 'reps'}
+                          </label>
+                          <select
+                            value={set.type}
+                            aria-label={`Tipo da série ${setIndex + 1}`}
                             onChange={(e) =>
                               handleUpdateSet(index, setIndex, {
-                                targetLoad: e.target.value ? Number(e.target.value) : undefined,
+                                drops: undefined,
+                                cluster: undefined,
+                                ...withType(set, e.target.value as SetType),
                               })
                             }
-                          />
-                          kg
-                        </label>
-                        <label>
-                          <input
-                            type="number"
-                            inputMode="numeric"
-                            min="0"
-                            aria-label={`${timed ? 'Segundos' : 'Repetições'} da série ${setIndex + 1} de ${slot.exerciseName}`}
-                            value={set.targetReps ?? ''}
-                            onChange={(e) =>
-                              handleUpdateSet(index, setIndex, {
-                                targetReps: e.target.value ? Number(e.target.value) : undefined,
-                              })
-                            }
-                          />
-                          {timed ? 's' : 'reps'}
-                        </label>
-                        <select
-                          value={set.type}
-                          aria-label={`Tipo da série ${setIndex + 1}`}
-                          onChange={(e) =>
-                            handleUpdateSet(index, setIndex, { type: e.target.value as SetType })
-                          }
-                        >
-                          {SET_TYPES.map((type) => (
-                            <option key={type} value={type}>
-                              {SET_TYPE_LABELS[type]}
-                            </option>
-                          ))}
-                          {!SET_TYPES.includes(set.type) && (
-                            <option value={set.type}>{SET_TYPE_LABELS[set.type]}</option>
-                          )}
-                        </select>
-                        {slot.sets.length > 1 ? (
-                          <button
-                            type="button"
-                            className="tita-icon-button"
-                            aria-label={`Remover série ${setIndex + 1} de ${slot.exerciseName}`}
-                            onClick={() => handleRemoveSetFromSlot(index, setIndex)}
                           >
-                            <CrossIcon size={18} />
-                          </button>
-                        ) : (
-                          <span />
+                            {SET_TYPES.map((type) => (
+                              <option key={type} value={type}>
+                                {SET_TYPE_LABELS[type]}
+                              </option>
+                            ))}
+                            {!SET_TYPES.includes(set.type) && (
+                              <option value={set.type}>{SET_TYPE_LABELS[set.type]}</option>
+                            )}
+                          </select>
+                          {slot.sets.length > 1 ? (
+                            <button
+                              type="button"
+                              className="tita-icon-button"
+                              aria-label={`Remover série ${setIndex + 1} de ${slot.exerciseName}`}
+                              onClick={() => handleRemoveSetFromSlot(index, setIndex)}
+                            >
+                              <CrossIcon size={18} />
+                            </button>
+                          ) : (
+                            <span />
+                          )}
+                        </div>
+                        {(set.drops || set.cluster) && (
+                          <div className="tita-editor__technique">
+                            {set.drops && (
+                              <label>
+                                Quedas de carga
+                                <select
+                                  value={set.drops.length}
+                                  onChange={(event) =>
+                                    handleUpdateSet(index, setIndex, {
+                                      drops: Array.from(
+                                        { length: Number(event.target.value) },
+                                        (_, i) => set.drops?.[i] ?? {},
+                                      ),
+                                    })
+                                  }
+                                >
+                                  {[1, 2, 3, 4].map((count) => (
+                                    <option key={count}>{count}</option>
+                                  ))}
+                                </select>
+                              </label>
+                            )}
+                            {set.cluster &&
+                              (
+                                [
+                                  ['blocks', 'Blocos'],
+                                  ['reps', 'Reps por bloco'],
+                                  ['restSeconds', 'Pausa (s)'],
+                                ] as const
+                              ).map(([field, label]) => (
+                                <label key={field}>
+                                  {label}
+                                  <input
+                                    type="number"
+                                    inputMode="numeric"
+                                    min="1"
+                                    value={set.cluster![field] || ''}
+                                    onChange={(event) =>
+                                      handleUpdateSet(index, setIndex, {
+                                        cluster: {
+                                          ...set.cluster!,
+                                          [field]: Number(event.target.value),
+                                        },
+                                      })
+                                    }
+                                  />
+                                </label>
+                              ))}
+                            {set.drops && <p>{formatGoal(set)}</p>}
+                          </div>
                         )}
-                      </div>
+                      </React.Fragment>
                     ))}
+                    {slot.joinsNext && index < slots.length - 1 && (
+                      <p className="tita-editor__joined">Conjugado com o próximo, sem descanso.</p>
+                    )}
                     <div className="tita-editor__slot-actions">
                       <Button
                         variant="ghost"
@@ -551,7 +647,7 @@ export const RoutineEditorDialog: React.FC<RoutineEditorDialogProps> = ({
                             [
                               ['minReps', 'Mínimo de reps', 100],
                               ['maxReps', 'Máximo de reps', 100],
-                              ['targetRir', 'RIR alvo', 5],
+                              ['holdSeconds', 'Segurar na contração (s)', 60],
                             ] as const
                           ).map(([field, label, max]) => (
                             <label key={field}>
@@ -610,25 +706,6 @@ export const RoutineEditorDialog: React.FC<RoutineEditorDialogProps> = ({
               Adicionar exercícios
             </Button>
           </section>
-
-          <div className="tita-editor__field">
-            <label htmlFor="routine-progression-strategy">Como subir a carga</label>
-            <select
-              id="routine-progression-strategy"
-              data-testid="routine-progression-strategy-select"
-              value={defaultProgressionStrategy}
-              onChange={(e) =>
-                setDefaultProgressionStrategy(e.target.value as ProgressionStrategyType)
-              }
-            >
-              {STRATEGY_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-            <p>{STRATEGY_OPTIONS.find((o) => o.value === defaultProgressionStrategy)?.desc}</p>
-          </div>
 
           <label className="tita-editor__check">
             <input

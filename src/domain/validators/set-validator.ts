@@ -128,6 +128,12 @@ export function validateExerciseSet(set: Partial<ExerciseSet>): ValidationResult
     }
   }
 
+  const amount = (value: unknown) =>
+    value === undefined || (typeof value === 'number' && Number.isFinite(value) && value >= 0);
+  if (set.drops?.some((drop) => !amount(drop.weight) || !amount(drop.reps))) {
+    errors.push('Set drops must have weight and reps >= 0');
+  }
+
   return {
     valid: errors.length === 0,
     errors,

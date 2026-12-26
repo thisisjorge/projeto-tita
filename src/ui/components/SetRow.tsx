@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { AnchoredMenu } from './AnchoredMenu.js';
+import { dropLoad, type SetCluster, type SetDrop } from '../../domain/entities/set-technique.js';
 import { SetType } from '../../domain/enums/set-type.js';
 import { useNumericDraft } from './useNumericDraft.js';
 import { CheckIcon } from './icons.js';
@@ -31,6 +32,16 @@ export interface SetRowProps {
   onTypeChange?: (type: SetType) => void;
   onToggleComplete?: () => void;
   onInvalidCommit?: () => void;
+  /** Nome curto à esquerda. No conjugado, é o exercício da vez. */
+  title?: string;
+  /** O combinado da ficha: "até a falha", "segure 2 s". */
+  goal?: string;
+  drops?: readonly SetDrop[];
+  onDropsChange?: (change: (drops: readonly SetDrop[]) => readonly SetDrop[]) => void;
+  cluster?: SetCluster;
+  onBlockDone?: () => void;
+  /** Repetições da última vez, usadas no primeiro toque em + quando o campo está vazio. */
+  previousReps?: number;
   previousPerformance?: string;
   targetPerformance?: string;
   weightStep?: number;
@@ -75,6 +86,7 @@ function NumberStepper({
   less,
   more,
   testId,
+  start,
 }: {
   draft: ReturnType<typeof useNumericDraft>;
   label: string;
@@ -85,9 +97,13 @@ function NumberStepper({
   less: string;
   more: string;
   testId: string;
+  start?: number;
 }) {
-  const bump = (direction: 1 | -1) =>
-    draft.set(Math.max(0, Math.round(((draft.current() ?? 0) + direction * step) * 100) / 100));
+  const bump = (direction: 1 | -1) => {
+    const current = draft.current();
+    if (current === undefined && start) return draft.set(start);
+    draft.set(Math.max(0, Math.round(((current ?? 0) + direction * step) * 100) / 100));
+  };
   return (
     <div className="tita-stepper">
       <button
@@ -125,6 +141,55 @@ function NumberStepper({
   );
 }
 
+/** Uma queda do drop set: carga e repetições próprias, sem botão de concluir. */
+function DropRow({
+  setNumber,
+  index,
+  drop,
+  weight,
+  step,
+  disabled,
+  onChange,
+}: {
+  setNumber: number;
+  index: number;
+  drop: SetDrop;
+  weight: number | undefined;
+  step: number;
+  disabled: boolean;
+  onChange: (updates: Partial<SetDrop>) => void;
+}) {
+  const name = `queda ${index + 1} da série ${setNumber}`;
+  const load = useNumericDraft(weight, (value) => onChange({ weight: value }), false);
+  const reps = useNumericDraft(drop.reps, (value) => onChange({ reps: value }), true);
+  return (
+    <div className="tita-set-row__drop" data-testid={`drop-${setNumber}-${index + 1}`}>
+      <span>{index + 1}ª queda</span>
+      <NumberStepper
+        draft={load}
+        label={`Carga da ${name}`}
+        unit="kg"
+        step={step}
+        decimal
+        disabled={disabled}
+        less="Diminuir carga"
+        more="Aumentar carga"
+        testId={`drop-weight-${setNumber}-${index + 1}`}
+      />
+      <NumberStepper
+        draft={reps}
+        label={`Repetições da ${name}`}
+        unit={drop.toFailure ? 'até a falha' : 'reps'}
+        step={1}
+        disabled={disabled}
+        less="Diminuir repetições"
+        more="Aumentar repetições"
+        testId={`drop-reps-${setNumber}-${index + 1}`}
+      />
+    </div>
+  );
+}
+
 export const SetRow: React.FC<SetRowProps> = ({
   setNumber,
   type = SetType.NORMAL,
@@ -150,6 +215,13 @@ export const SetRow: React.FC<SetRowProps> = ({
   onTypeChange = nothing,
   onToggleComplete = nothing,
   onInvalidCommit,
+  title,
+  goal,
+  drops = [],
+  onDropsChange = nothing,
+  cluster,
+  onBlockDone = nothing,
+  previousReps,
   previousPerformance,
   targetPerformance,
   weightStep = 2.5,
@@ -177,7 +249,10 @@ export const SetRow: React.FC<SetRowProps> = ({
     onInvalidCommit,
   );
   const [isExpanded, setIsExpanded] = useState(false);
-  const [missing, setMissing] = useState(false);
+  const [missing, setMissing] = useState<string | null>(null);
+  const [showDrops, setShowDrops] = useState(false);
+  const latestDrops = useRef(drops);
+  latestDrops.current = drops;
 
   const extras: readonly [
     boolean,
@@ -217,6 +292,30 @@ export const SetRow: React.FC<SetRowProps> = ({
   ];
   const visibleExtras = showAdvanced ? extras.filter(([visible]) => visible) : [];
   const amountName = timed ? 'Tempo' : 'Repetições';
+  const dropWeight = (drop: SetDrop) =>
+    drop.weight ?? (drop.loadFactor && weight ? dropLoad(weight, drop.loadFactor) : undefined);
+  const editDrop = (index: number, updates: Partial<SetDrop>) => {
+    const change = (list: readonly SetDrop[]) =>
+      list.map((drop, i) => (i === index ? { ...drop, ...updates } : drop));
+    latestDrops.current = change(latestDrops.current);
+    onDropsChange(change);
+  };
+  const complete = () => {
+    if (!completed && amountDraft.current() === undefined) {
+      setMissing(timed ? 'Falta o tempo da série.' : 'Faltam as repetições.');
+      return;
+    }
+    const open = latestDrops.current.findIndex((drop) => drop.reps === undefined);
+    if (!completed && open >= 0) {
+      setMissing(`Faltam as repetições da ${open + 1}ª queda.`);
+      return;
+    }
+    setMissing(null);
+    onToggleComplete();
+  };
+  const inBlocks = current && cluster !== undefined && !completed;
+  const withDrops = drops.length > 0 && (current || showDrops);
+  const blocksDone = cluster?.done ?? 0;
   const invalid = amountDraft.invalid || weightDraft.invalid;
 
   return (
@@ -227,26 +326,39 @@ export const SetRow: React.FC<SetRowProps> = ({
       data-done={completed || undefined}
     >
       <div className="tita-set-row__heading">
-        {onRemove ? (
+        {onRemove || onDropsChange !== nothing ? (
           <AnchoredMenu
             label={`Opções da série ${setNumber}`}
             className="tita-set-row__menu"
             trigger={<span className="tita-set-row__number">{setNumber}</span>}
           >
-            <button
-              type="button"
-              // Keep keyboard focus in the menu without cancelling WebKit's touch click.
-              onPointerDown={(event) => event.currentTarget.focus()}
-              onClick={onRemove}
-              disabled={disabled}
-              aria-label={`Remover série ${setNumber}`}
-            >
-              Excluir série {setNumber}
-            </button>
+            {!cluster && !timed && !completed && onDropsChange !== nothing && (
+              <button type="button" onClick={() => onDropsChange((list) => [...list, {}])}>
+                Adicionar queda de carga
+              </button>
+            )}
+            {drops.length > 0 && !completed && (
+              <button type="button" onClick={() => onDropsChange((list) => list.slice(0, -1))}>
+                Tirar a última queda
+              </button>
+            )}
+            {onRemove && (
+              <button
+                type="button"
+                // Keep keyboard focus in the menu without cancelling WebKit's touch click.
+                onPointerDown={(event) => event.currentTarget.focus()}
+                onClick={onRemove}
+                disabled={disabled}
+                aria-label={`Remover série ${setNumber}`}
+              >
+                Excluir série {setNumber}
+              </button>
+            )}
           </AnchoredMenu>
         ) : (
           <span className="tita-set-row__number">{setNumber}</span>
         )}
+        {title && <span className="tita-set-row__title">{title}</span>}
         <span className="tita-set-row__references">
           {previousPerformance ? (
             <span>
@@ -254,7 +366,7 @@ export const SetRow: React.FC<SetRowProps> = ({
               <strong>{previousPerformance}</strong>
             </span>
           ) : (
-            <span className="tita-set-row__hint">Sem registro anterior</span>
+            <span className="tita-set-row__hint">Primeira vez</span>
           )}
           {targetPerformance && current && (
             <span>
@@ -283,13 +395,14 @@ export const SetRow: React.FC<SetRowProps> = ({
             ))}
           </AnchoredMenu>
         ) : (
-          type !== SetType.NORMAL && (
-            <span className="tita-set-row__type">{SET_TYPE_LABELS[type]}</span>
-          )
+          type !== SetType.NORMAL &&
+          !goal && <span className="tita-set-row__type">{SET_TYPE_LABELS[type]}</span>
         )}
       </div>
 
-      <div className="tita-set-row__controls">
+      {goal && current && <p className="tita-set-row__goal">{goal}</p>}
+
+      <div className="tita-set-row__controls" data-split={withDrops || inBlocks || undefined}>
         <NumberStepper
           draft={weightDraft}
           label={`Carga série ${setNumber}`}
@@ -301,47 +414,97 @@ export const SetRow: React.FC<SetRowProps> = ({
           more="Aumentar carga"
           testId={`weight-${setNumber}`}
         />
-        <NumberStepper
-          draft={amountDraft}
-          label={`${amountName} série ${setNumber}`}
-          unit={timed === 'minutes' ? 'min' : timed ? 's' : 'reps'}
-          step={timed === 'seconds' ? 5 : 1}
-          decimal={timed === 'minutes'}
-          disabled={disabled}
-          less={timed ? 'Diminuir tempo' : 'Diminuir repetições'}
-          more={timed ? 'Aumentar tempo' : 'Aumentar repetições'}
-          testId={`reps-${setNumber}`}
-        />
-        <button
-          type="button"
-          role="checkbox"
-          className="tita-set-row__check"
-          aria-checked={completed}
-          data-testid={`complete-set-btn-${setNumber}`}
-          disabled={disabled || invalid}
-          onClick={() => {
-            if (!completed && amountDraft.current() === undefined) {
-              setMissing(true);
-              return;
+        {inBlocks ? (
+          <ol className="tita-set-row__blocks" aria-label="Blocos da série">
+            {Array.from({ length: cluster.blocks }, (_, index) => (
+              <li key={index} data-done={index < blocksDone || undefined}>
+                {cluster.reps}
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <NumberStepper
+            draft={amountDraft}
+            label={`${amountName} série ${setNumber}`}
+            unit={timed === 'minutes' ? 'min' : timed ? 's' : 'reps'}
+            step={timed === 'seconds' ? 5 : 1}
+            start={previousReps}
+            decimal={timed === 'minutes'}
+            disabled={disabled}
+            less={timed ? 'Diminuir tempo' : 'Diminuir repetições'}
+            more={timed ? 'Aumentar tempo' : 'Aumentar repetições'}
+            testId={`reps-${setNumber}`}
+          />
+        )}
+        {withDrops &&
+          drops.map((drop, index) => (
+            <DropRow
+              key={index}
+              setNumber={setNumber}
+              index={index}
+              drop={drop}
+              weight={dropWeight(drop)}
+              step={weightStep}
+              disabled={disabled}
+              onChange={(updates) => editDrop(index, updates)}
+            />
+          ))}
+        {inBlocks ? (
+          <button
+            type="button"
+            className="tita-set-row__check"
+            data-testid={`block-done-btn-${setNumber}`}
+            disabled={disabled || weightDraft.invalid}
+            onClick={onBlockDone}
+          >
+            Fiz o bloco {blocksDone + 1} de {cluster.blocks}
+          </button>
+        ) : (
+          <button
+            type="button"
+            role="checkbox"
+            className="tita-set-row__check"
+            aria-checked={completed}
+            data-testid={`complete-set-btn-${setNumber}`}
+            disabled={disabled || invalid}
+            onClick={complete}
+            aria-label={
+              completed
+                ? `Desmarcar série ${setNumber}`
+                : `Marcar série ${setNumber} como concluída`
             }
-            setMissing(false);
-            onToggleComplete();
-          }}
-          aria-label={
-            completed ? `Desmarcar série ${setNumber}` : `Marcar série ${setNumber} como concluída`
-          }
-        >
-          <CheckIcon size={24} strokeWidth={2.6} />
-        </button>
+          >
+            <CheckIcon size={24} strokeWidth={2.6} />
+            {withDrops && <span>{completed ? 'Série feita' : 'Fiz a série e as quedas'}</span>}
+          </button>
+        )}
       </div>
 
-      {(invalid || (missing && amount === undefined)) && (
+      {drops.length > 0 && !current && (
+        <button
+          type="button"
+          className="tita-link tita-set-row__drops-toggle"
+          aria-expanded={showDrops}
+          onClick={() => setShowDrops(!showDrops)}
+        >
+          {showDrops
+            ? 'Esconder quedas'
+            : `Quedas: ${drops
+                .map((drop) =>
+                  [
+                    dropWeight(drop) && `${dropWeight(drop)!.toLocaleString('pt-BR')} kg`,
+                    drop.reps ?? 'até a falha',
+                  ]
+                    .filter(Boolean)
+                    .join(' × '),
+                )
+                .join(', ')}`}
+        </button>
+      )}
+
+      {(invalid || (missing && !completed)) && (
         <p role="status" className="tita-set-row__message">
-          {invalid
-            ? 'Valor inválido. O último número salvo foi mantido.'
-            : timed
-              ? 'Falta o tempo da série.'
-              : 'Faltam as repetições.'}
+          {invalid ? 'Valor inválido. O último número salvo foi mantido.' : missing}
         </p>
       )}
       {visibleExtras.length > 0 && (

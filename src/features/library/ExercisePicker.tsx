@@ -129,8 +129,7 @@ export function ExercisePicker({
               <EmptyState
                 title={search ? `Nada com "${search}"` : 'Nenhum exercício aqui'}
                 description="Tente outro nome ou crie um exercício seu."
-                actionLabel="Criar exercício"
-                onAction={() => setCreating(true)}
+                action={{ label: 'Criar exercício', onClick: () => setCreating(true) }}
               />
             )}
           />

@@ -1,0 +1,72 @@
+.tita-progress ul {
+  list-style: none;
+}
+.tita-progress__list {
+  display: grid;
+  gap: 12px;
+}
+.tita-progress li {
+  border-top: 1px solid var(--tita-border);
+}
+.tita-progress li > button {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.tita-progress li > button strong {
+  display: block;
+  font-size: 16px;
+  line-height: 1.25;
+}
+.tita-progress li > button strong + span {
+  font-size: 15px;
+  color: var(--tita-text-muted);
+}
+.tita-progress__now {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tita-progress li > button .tita-progress__now strong {
+  font-family: var(--tita-font-display);
+  font-size: 22px;
+}
+.tita-progress li > button .tita-progress__now [data-up] {
+  color: var(--tita-accent);
+}
+.tita-progress__detail {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: 8px 0 20px;
+}
+.tita-progress__detail > .tita-segmented {
+  justify-self: start;
+}
+.tita-progress__detail small {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--tita-text-muted);
+}
+@media (min-width: 1025px) {
+  .tita-progress__columns {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    align-items: start;
+    gap: 40px;
+  }
+  .tita-progress__detail {
+    position: sticky;
+    top: 32px;
+  }
+  .tita-progress li > button[aria-expanded='true'] {
+    background: var(--tita-surface);
+  }
+}

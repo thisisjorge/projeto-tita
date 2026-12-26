@@ -1,0 +1,82 @@
+.tita-history ul,
+.tita-session ul,
+.tita-session ol {
+  list-style: none;
+}
+.tita-history section > ul {
+  margin-top: 8px;
+}
+.tita-history li {
+  border-top: 1px solid var(--tita-border);
+}
+.tita-history li button {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 72px;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.tita-history time {
+  display: grid;
+  justify-items: center;
+  font-size: 14px;
+  color: var(--tita-text-muted);
+}
+.tita-history time strong {
+  font-family: var(--tita-font-display);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--tita-text);
+}
+.tita-history time + span > strong {
+  display: block;
+  font-size: 17px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.tita-history time + span > span {
+  font-size: 15px;
+  color: var(--tita-text-muted);
+}
+.tita-history__thumbs {
+  display: none;
+}
+@media (min-width: 720px) {
+  .tita-history__thumbs {
+    display: grid;
+    grid-template-columns: repeat(3, 72px);
+    gap: 4px;
+  }
+}
+.tita-session {
+  display: grid;
+  gap: 18px;
+}
+.tita-session > ul > li {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 14px;
+  padding: 12px 0;
+  border-top: 1px solid var(--tita-border);
+}
+.tita-session h3 {
+  margin-bottom: 4px;
+  font-size: 17px;
+  line-height: 1.25;
+}
+.tita-session ol {
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.tita-session ol span {
+  display: block;
+  font-size: 15px;
+  color: var(--tita-text-muted);
+}

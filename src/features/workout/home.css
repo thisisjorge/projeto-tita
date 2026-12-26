@@ -19,15 +19,81 @@
 .tita-home p strong {
   color: var(--tita-text);
 }
+.tita-home__head {
+  display: grid;
+  gap: 14px;
+}
+.tita-home__week {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 15px;
+  text-align: left;
+  color: var(--tita-text-muted);
+  cursor: pointer;
+}
+.tita-home__done {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 72px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: var(--tita-radius-lg);
+  background: var(--tita-accent-bg);
+  color: var(--tita-accent);
+  text-align: left;
+  cursor: pointer;
+}
+.tita-home__done strong {
+  display: block;
+  font-size: 18px;
+  color: var(--tita-text);
+}
+.tita-home__done strong + span {
+  font-size: 15px;
+  color: var(--tita-text-muted);
+}
 .tita-home__today {
   display: grid;
   gap: 4px;
+  padding: 18px 16px 8px;
+  border-radius: var(--tita-radius-lg);
+  background: var(--tita-surface);
 }
 .tita-home__today h2 {
-  font-size: 28px;
+  font-size: 32px;
+  line-height: 1.05;
 }
 .tita-home__today .tita-button {
   justify-self: stretch;
+  margin-block: 12px 6px;
+}
+.tita-home__today ol {
+  list-style: none;
+}
+.tita-home__today li {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+}
+.tita-home__today li + li {
+  border-top: 1px solid var(--tita-border);
+}
+.tita-home__today li strong {
+  display: block;
+  font-size: 17px;
+  line-height: 1.25;
+}
+.tita-home__today li strong + span {
+  font-size: 15px;
+  color: var(--tita-text-muted);
 }
 /* Os corpos ficam em pé na página, sem moldura. */
 .tita-home__line-up {
@@ -72,34 +138,30 @@
   font-size: 15px;
   color: var(--tita-text-muted);
 }
-.tita-home__summary {
-  display: grid;
-  gap: 32px;
-}
-.tita-home__summary section > .tita-button {
-  margin-left: -12px;
-}
-.tita-home__summary .tita-facts {
-  margin: 12px 0 8px;
-}
 @media (min-width: 769px) {
   .tita-home {
     gap: 36px;
   }
-  .tita-home__today .tita-home__line-up,
-  .tita-home > .tita-home__line-up {
+  .tita-home__line-up {
     grid-template-columns: repeat(auto-fit, minmax(120px, 200px));
+  }
+  .tita-home__today {
+    padding: 28px;
   }
   .tita-home__today .tita-button {
     justify-self: start;
     min-width: 280px;
   }
+  .tita-home__today ol {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 32px;
+  }
+  .tita-home__today li:nth-child(2) {
+    border-top: 0;
+  }
   .tita-home__actions .tita-button {
     flex: 0 0 auto;
     min-width: 240px;
-  }
-  .tita-home__summary {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 48px;
   }
 }

@@ -2,20 +2,14 @@ import type { EntityId, ISODateTimeString } from '../domain/common/types.js';
 import type { WorkoutSnapshot } from '../domain/entities/workout-snapshot.js';
 import {
   ProgressEngine,
-  PlateauDetector,
-  ReviewEngine,
   type DateRangeFilter,
   type ExerciseProgressSummary,
   type GlobalProgressMetrics,
-  type MonthlyReview,
   type MonthlyWorkoutGroup,
   type PaginatedResult,
-  type PlateauReport,
-  type WeeklyReview,
 } from '../domain/analytics/index.js';
 import type { TitaDatabase } from '../repositories/interfaces/database.interface.js';
 import { IdbWorkoutSnapshotRepository } from '../repositories/indexeddb/idb-workout-repository.js';
-import { IdbExerciseRepository } from '../repositories/indexeddb/idb-exercise-repository.js';
 import { getAppDatabase } from './db-provider.js';
 
 export type TimeRangePreset = '1M' | '3M' | '6M' | '1Y' | 'ALL';
@@ -37,12 +31,10 @@ export interface HistoryQueryResult {
 export class HistoryService {
   private readonly db: TitaDatabase;
   private readonly snapshotRepo: IdbWorkoutSnapshotRepository;
-  private readonly exerciseRepo: IdbExerciseRepository;
 
   constructor(db: TitaDatabase = getAppDatabase()) {
     this.db = db;
     this.snapshotRepo = new IdbWorkoutSnapshotRepository(db);
-    this.exerciseRepo = new IdbExerciseRepository(db);
   }
 
   /**
@@ -133,69 +125,6 @@ export class HistoryService {
    */
   async deleteSnapshot(id: EntityId): Promise<void> {
     return this.snapshotRepo.delete(id);
-  }
-
-  /**
-   * Generates a deterministic Weekly Review for the specified week or latest workout.
-   */
-  async getWeeklyReview(targetWeekOrDate?: string | Date): Promise<WeeklyReview> {
-    const all = await this.snapshotRepo.getAll();
-    const muscleLookup = await this.getMuscleLookup();
-    return ReviewEngine.generateWeeklyReview(all, targetWeekOrDate, muscleLookup);
-  }
-
-  /**
-   * Generates a deterministic Monthly Review for the specified month or latest workout.
-   */
-  async getMonthlyReview(targetMonthOrDate?: string | Date): Promise<MonthlyReview> {
-    const all = await this.snapshotRepo.getAll();
-    const muscleLookup = await this.getMuscleLookup();
-    return ReviewEngine.generateMonthlyReview(all, targetMonthOrDate, muscleLookup);
-  }
-
-  /**
-   * Returns all available calendar weeks that contain at least one workout snapshot.
-   */
-  async getAvailableReviewWeeks(): Promise<
-    readonly { weekKey: string; weekLabel: string; startDate: string; endDate: string }[]
-  > {
-    const all = await this.snapshotRepo.getAll();
-    return ReviewEngine.getAvailableWeeks(all);
-  }
-
-  /**
-   * Returns all available calendar months that contain at least one workout snapshot.
-   */
-  async getAvailableReviewMonths(): Promise<readonly { monthKey: string; monthLabel: string }[]> {
-    const all = await this.snapshotRepo.getAll();
-    return ReviewEngine.getAvailableMonths(all);
-  }
-
-  /**
-   * Evaluates historical workouts to detect possible performance plateaus and volume anomalies.
-   */
-  async getPlateauReports(referenceDate?: Date | string): Promise<readonly PlateauReport[]> {
-    const all = await this.snapshotRepo.getAll();
-    return PlateauDetector.detectPlateausAndAnomalies(all, referenceDate);
-  }
-
-  /**
-   * Helper to build a muscle lookup from the exercise repository.
-   */
-  private async getMuscleLookup(): Promise<(id: EntityId, name?: string) => string | undefined> {
-    try {
-      const exercises = await this.exerciseRepo.getAll(true);
-      const map = new Map<string, string>();
-      for (const ex of exercises) {
-        map.set(ex.id, ex.primaryMuscle);
-        map.set(ex.name.toLowerCase(), ex.primaryMuscle);
-      }
-      return (id: EntityId, name?: string) => {
-        return map.get(id) || (name ? map.get(name.toLowerCase()) : undefined);
-      };
-    } catch {
-      return () => undefined;
-    }
   }
 
   /**

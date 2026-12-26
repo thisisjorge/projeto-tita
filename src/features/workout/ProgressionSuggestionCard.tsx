@@ -5,8 +5,6 @@ import type {
 } from '../../domain/progression/types.js';
 import { Button } from '../../ui/components/index.js';
 import { progressionText } from '../../ui/progression-labels.js';
-import { IntelligenceAction } from '../intelligence/IntelligenceAction.js';
-import { progressionSummary } from '../../intelligence/summaries.js';
 
 export interface ProgressionSuggestionCardProps {
   suggestion: ProgressionSuggestion;
@@ -98,11 +96,6 @@ export const ProgressionSuggestionCard: React.FC<ProgressionSuggestionCardProps>
         >
           Ignorar
         </Button>
-        <IntelligenceAction
-          key={suggestion.id}
-          label="Por que esta sugestão?"
-          getSummary={() => progressionSummary(suggestion)}
-        />
       </div>
     </div>
   );

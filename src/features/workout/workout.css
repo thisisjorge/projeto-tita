@@ -5,7 +5,7 @@
 }
 .tita-workout__main {
   display: grid;
-  gap: 28px;
+  gap: 12px;
   min-width: 0;
 }
 .tita-workout__main > * {
@@ -48,17 +48,79 @@
   box-shadow: var(--tita-shadow-md);
 }
 
-.tita-workout-exercise {
+.tita-block {
   display: grid;
   gap: 10px;
+  min-width: 0;
   scroll-margin-top: 16px;
 }
-.tita-workout-exercise > * {
+.tita-block > * {
   min-width: 0;
 }
-.tita-workout-exercise > header {
+.tita-block[data-open] {
+  padding-block: 4px 12px;
+}
+.tita-block__closed {
   display: grid;
-  grid-template-columns: 112px minmax(0, 1fr) 44px;
+  grid-template-columns: 76px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 14px 10px 10px;
+  border: 0;
+  border-radius: var(--tita-radius-lg);
+  background: var(--tita-surface);
+  text-align: left;
+  cursor: pointer;
+}
+.tita-block__closed strong {
+  display: block;
+  font-size: 17px;
+  line-height: 1.25;
+}
+.tita-block__closed strong + span {
+  font-size: 15px;
+  color: var(--tita-text-muted);
+}
+.tita-block__thumbs[data-pair] {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.tita-block__thumbs[data-pair] img {
+  width: 48px;
+  max-width: none;
+}
+.tita-block__count {
+  font-family: var(--tita-font-display);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--tita-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.tita-block[data-done] .tita-block__count {
+  color: var(--tita-accent);
+}
+.tita-block__group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+  font-size: 15px;
+  color: var(--tita-text-muted);
+}
+.tita-block__group strong {
+  font-size: 17px;
+  color: var(--tita-text);
+}
+.tita-block__sets {
+  display: grid;
+}
+.tita-block__add {
+  justify-self: start;
+}
+.tita-workout-exercise {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
 }
@@ -76,16 +138,22 @@
   font-weight: 700;
   line-height: 1.15;
 }
+.tita-workout-exercise h2 > span {
+  margin-right: 8px;
+  color: var(--tita-muscle-text);
+}
 .tita-workout-exercise__title p {
   margin-top: 2px;
   font-size: 15px;
+  line-height: 1.35;
   color: var(--tita-text-muted);
 }
-.tita-workout-exercise__sets {
-  display: grid;
+.tita-workout-exercise__title .tita-workout-exercise__notes {
+  color: var(--tita-text-secondary);
 }
-.tita-workout-exercise__add {
-  justify-self: start;
+.tita-workout-exercise__tools {
+  display: grid;
+  align-self: start;
 }
 .tita-workout-exercise__model {
   display: grid;
@@ -93,23 +161,6 @@
 }
 .tita-workout-exercise__model > .tita-button {
   justify-self: start;
-}
-.tita-workout-group {
-  display: grid;
-  gap: 24px;
-  padding: 16px 12px;
-  border-radius: var(--tita-radius-lg);
-  background: var(--tita-surface);
-}
-.tita-workout-group > header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.tita-workout-group > header p {
-  font-size: 15px;
-  color: var(--tita-text-muted);
 }
 
 /* Série: compacta quando já passou ou ainda não chegou, grande quando é a da vez. */
@@ -344,6 +395,85 @@
   }
 }
 
+.tita-set-row__title {
+  flex-shrink: 0;
+  margin-right: 8px;
+  font-family: var(--tita-font-display);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--tita-muscle-text);
+}
+.tita-set-row__goal {
+  padding-left: 10px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.tita-set-row__controls[data-split],
+.tita-set-row[data-current] .tita-set-row__controls[data-split] {
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+}
+.tita-set-row__controls[data-split] .tita-set-row__check,
+.tita-set-row[data-current] .tita-set-row__controls[data-split] .tita-set-row__check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  grid-column: 1 / -1;
+  width: 100%;
+  font-size: 18px;
+  font-weight: 700;
+}
+.tita-set-row[data-current] .tita-set-row__controls[data-split] .tita-set-row__check {
+  border-color: transparent;
+  background: var(--tita-primary);
+  color: var(--tita-primary-contrast);
+}
+.tita-set-row:has([data-split]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.tita-set-row__drop {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  gap: 2px 8px;
+}
+.tita-set-row__drop > span {
+  grid-column: 1 / -1;
+  padding-left: 10px;
+  font-size: 15px;
+  color: var(--tita-text-muted);
+}
+.tita-set-row__drops-toggle {
+  grid-column: 1 / -1;
+  padding-left: 10px;
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+  color: var(--tita-text-muted);
+}
+.tita-set-row__blocks {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 4px;
+  list-style: none;
+}
+.tita-set-row__blocks li {
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--tita-border-strong);
+  border-radius: var(--tita-radius-md);
+  font-family: var(--tita-font-display);
+  font-size: 22px;
+  font-weight: 700;
+}
+.tita-set-row__blocks li[data-done] {
+  border-color: var(--tita-accent);
+  background: var(--tita-accent);
+  color: var(--tita-bg);
+}
+
 /* Barra do treino */
 .tita-workout-bar {
   position: fixed;
@@ -544,8 +674,8 @@
   .tita-workout-bar__track {
     inset: 0 14px auto;
   }
-  .tita-workout-exercise > header {
-    grid-template-columns: 148px minmax(0, 1fr) 44px;
+  .tita-workout-exercise {
+    grid-template-columns: 148px minmax(0, 1fr) auto;
   }
   .tita-workout-exercise h2 {
     font-size: 24px;

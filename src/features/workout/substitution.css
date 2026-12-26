@@ -1,21 +1,36 @@
 .tita-substitution {
   display: grid;
-  gap: 12px;
+  gap: 24px;
 }
-.tita-substitution p {
-  font-size: 15px;
-  line-height: 1.5;
+.tita-substitution > *,
+.tita-substitution section {
+  min-width: 0;
+}
+.tita-substitution section {
+  display: grid;
+  gap: 8px;
+}
+.tita-substitution h3 {
+  font-size: 18px;
 }
 .tita-substitution__note {
+  font-size: 15px;
   color: var(--tita-text-muted);
 }
-.tita-substitution__reasons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.tita-substitution__list {
+.tita-substitution__equipment {
   display: grid;
+  gap: 4px;
+  font-size: 15px;
+  color: var(--tita-text-muted);
+}
+.tita-substitution__equipment select {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1px solid var(--tita-border-strong);
+  border-radius: var(--tita-radius-md);
+  background: var(--tita-bg);
+  color: var(--tita-text);
 }
 .tita-substitution__candidate {
   display: grid;
@@ -23,9 +38,9 @@
   align-items: center;
   gap: 12px;
   width: 100%;
-  padding: 8px;
-  border: 2px solid transparent;
-  border-radius: var(--tita-radius-md);
+  padding: 8px 0;
+  border: 0;
+  border-top: 1px solid var(--tita-border);
   background: none;
   text-align: left;
   cursor: pointer;
@@ -33,33 +48,15 @@
 .tita-substitution__candidate:hover {
   background: var(--tita-surface-2);
 }
-.tita-substitution__candidate[aria-pressed='true'] {
-  border-color: var(--tita-text);
-  background: var(--tita-surface-2);
-}
-.tita-substitution__candidate > span > span:not(.tita-exercise-summary) {
-  display: block;
-  font-size: 14px;
-  color: var(--tita-text-muted);
-}
-
 @media (max-width: 600px) {
-  .tita-substitution-sheet.tita-dialog-backdrop {
-    align-items: flex-end !important;
-    padding: 0 !important;
+  .tita-dialog-backdrop.tita-substitution-sheet {
+    align-items: flex-end;
+    padding: 0;
   }
   .tita-substitution-sheet .tita-dialog {
-    max-height: 92dvh !important;
-    padding: 20px 16px max(20px, env(safe-area-inset-bottom)) !important;
-    border-radius: 14px 14px 0 0 !important;
-  }
-  .tita-substitution-sheet .tita-dialog > div:last-child {
-    position: sticky;
-    bottom: -20px;
-    padding: 12px 0;
-    background: var(--tita-surface);
-  }
-  .tita-substitution-sheet .tita-dialog > div:last-child > button {
     width: 100%;
+    max-width: none;
+    max-height: 92dvh;
+    border-radius: 14px 14px 0 0;
   }
 }

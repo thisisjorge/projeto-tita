@@ -10,6 +10,7 @@ export const prefetchRouteChunks = async (): Promise<void> => {
   await Promise.allSettled([
     import('../features/routines/RoutinesView.js'),
     import('../features/library/LibraryView.js'),
+    import('../features/consistency/ConsistencyView.js'),
     import('../features/history/HistoryView.js'),
     import('../features/progress/ProgressView.js'),
     import('../features/settings/SettingsView.js'),

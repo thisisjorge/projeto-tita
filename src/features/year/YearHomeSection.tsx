@@ -7,8 +7,11 @@ import { YearBar } from './YearBar.js';
 import { plural } from './format.js';
 import './plan.css';
 
-/** Home block: the running plan all year, and the year in review around New Year. */
-export function YearHomeSection() {
+/**
+ * O plano do ano e, perto da virada, o resumo. Em Constância (`always`) as duas portas de entrada
+ * ficam abertas o ano todo.
+ */
+export function YearHomeSection({ always = false }: { always?: boolean }) {
   const navigate = useNavigate();
   const [state, setState] = useState<YearHomeState | null>(null);
 
@@ -24,8 +27,9 @@ export function YearHomeSection() {
     };
   }, []);
 
-  if (!state || (!state.review && !state.progress && !state.offerPlanYear)) return null;
+  if (!state) return null;
   const { review, progress, offerPlanYear } = state;
+  if (!always && !review && !progress && !offerPlanYear) return null;
 
   return (
     <div className="tita-year-home">
@@ -67,6 +71,21 @@ export function YearHomeSection() {
             >
               Ver plano
             </Button>
+          </div>
+        </section>
+      )}
+      {always && !review && (
+        <section>
+          <h2>O ano inteiro</h2>
+          <div className="tita-year-home__actions">
+            <Button variant="secondary" onClick={() => navigate('/year')}>
+              Seu ano de treino
+            </Button>
+            {!progress && !offerPlanYear && (
+              <Button variant="secondary" onClick={() => navigate('/plan')}>
+                Plano do ano
+              </Button>
+            )}
           </div>
         </section>
       )}

@@ -10,13 +10,15 @@ import { ExerciseSubstitutionDialog } from './ExerciseSubstitutionDialog.js';
 import { substitutionCatalogId } from '../../domain/workout/substitution.js';
 import { Button, Dialog, StatusBanner } from '../../ui/components/index.js';
 import { PlusIcon } from '../../ui/components/icons.js';
-import { formatDuration, formatSet } from '../../ui/set-format.js';
+import { formatSet } from '../../ui/set-format.js';
+import { isTimedExercise } from '../../exercise-3d/media.js';
 import { ExerciseThumb } from '../../exercise-3d/ExerciseThumb.js';
 import { ExercisePicker } from '../library/ExercisePicker.js';
 import { WorkoutBar } from './WorkoutBar.js';
-import { WorkoutExercise } from './WorkoutExercise.js';
+import { WorkoutBlock, type SetChange } from './WorkoutBlock.js';
+import { setsInOrder, workoutBlocks } from '../../domain/workout/exercise-group.js';
 import './workout.css';
-import type { ActiveWorkout, ActiveWorkoutExercise } from '../../domain/entities/active-workout.js';
+import type { ActiveWorkout } from '../../domain/entities/active-workout.js';
 import type { RestTimer } from '../../domain/entities/rest-timer.js';
 import type { WorkoutSnapshot } from '../../domain/entities/workout-snapshot.js';
 import type { ExerciseSet } from '../../domain/entities/exercise-set.js';
@@ -53,12 +55,7 @@ import {
   type AppState,
 } from '../../platform/index.js';
 
-const GROUP_LABELS: Record<GroupType, string> = {
-  [GroupType.SUPERSET]: 'Bi-set',
-  [GroupType.TRI_SET]: 'Tri-set',
-  [GroupType.GIANT_SET]: 'Série gigante',
-  [GroupType.CIRCUIT]: 'Circuito',
-};
+const PLAIN_SETS: readonly SetType[] = [SetType.NORMAL, SetType.TOP_SET, SetType.BACKOFF];
 
 export const WorkoutView: React.FC = () => {
   const [, startTransition] = useTransition();
@@ -150,13 +147,35 @@ export const WorkoutView: React.FC = () => {
   // Group Dialog states
   const [isGroupDialogOpen, setIsGroupDialogOpen] = useState(false);
   const [selectedGroupSlots, setSelectedGroupSlots] = useState<string[]>([]);
-  const [groupType, setGroupType] = useState<GroupType>(GroupType.SUPERSET);
   const [groupRestSeconds, setGroupRestSeconds] = useState<number>(60);
 
   // Dialog states
   const [isFinalizeDialogOpen, setIsFinalizeDialogOpen] = useState(false);
   const [isDiscardDialogOpen, setIsDiscardDialogOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
+  // Só o exercício da vez fica aberto; o que a pessoa abriu ou fechou à mão continua como ela deixou.
+  const [toggled, setToggled] = useState<Record<string, boolean>>({});
+  const scrolledTo = React.useRef<string | null>(null);
+
+  // Ao terminar uma série, a próxima vem para perto do polegar.
+  useEffect(() => {
+    if (!activeWorkout) {
+      scrolledTo.current = null;
+      return;
+    }
+    const next = workoutBlocks(activeWorkout)
+      .flatMap(({ slots }) => setsInOrder(slots))
+      .find(({ set }) => !set.completed)?.set.id;
+    const fresh = activeWorkout.exercises.every((slot) => slot.sets.every((s) => !s.completed));
+    if (!next || next === scrolledTo.current) return;
+    scrolledTo.current = next;
+    if (fresh) return;
+    const row = document.querySelector('.tita-block[data-open] .tita-set-row[data-current]');
+    row?.scrollIntoView({
+      block: 'center',
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    });
+  }, [activeWorkout]);
   const [completedSnapshot, setCompletedSnapshot] = useState<WorkoutSnapshot | null>(null);
   const finalizingRef = React.useRef(false);
   const editGeneration = React.useRef(0);
@@ -178,25 +197,37 @@ export const WorkoutView: React.FC = () => {
     const suggestions: Record<string, ProgressionSuggestion> = {};
     const history: Record<string, readonly ExerciseSet[]> = {};
     let updated = workout;
-    for (const ex of workout.exercises) {
-      const previous = await s.getPreviousExerciseSets(ex.exerciseId);
+    for (const [position, ex] of workout.exercises.entries()) {
+      const previous = await s.getPreviousExerciseSets(ex.exerciseId, {
+        routineId: workout.sourceRoutineId,
+        occurrence: workout.exercises
+          .slice(0, position)
+          .filter((other) => other.exerciseId === ex.exerciseId).length,
+      });
       if (!previous?.length) continue;
-      history[ex.exerciseId] = previous;
-      const suggestion = ProgressionEngine.evaluate(
-        {
-          exerciseId: ex.exerciseId,
-          exerciseName: ex.exerciseName,
-          plannedSets: ex.sets,
-          previousSets: previous,
-          earlierSessions: (await s.getRecentExerciseSessions(ex.exerciseId, 3)).slice(1),
-          incrementKg: (await exerciseLibService.getExerciseById(ex.exerciseId))?.increment,
-        },
-        undefined,
-        ex.progressionStrategy,
-      );
-      if (suggestion) suggestions[ex.exerciseId] = suggestion;
+      history[ex.id] = previous;
+      // Falha, quedas e blocos já dizem como progredir; a conta de carga só vale para série comum.
+      const plain =
+        !isTimedExercise(ex.exerciseId) &&
+        ex.sets.every((set) => PLAIN_SETS.includes(set.type) && !set.drops?.length && !set.cluster);
+      const suggestion =
+        plain &&
+        ProgressionEngine.evaluate(
+          {
+            exerciseId: ex.exerciseId,
+            exerciseName: ex.exerciseName,
+            plannedSets: ex.sets,
+            previousSets: previous,
+            earlierSessions: (await s.getRecentExerciseSessions(ex.exerciseId, 3)).slice(1),
+            incrementKg: (await exerciseLibService.getExerciseById(ex.exerciseId))?.increment,
+          },
+          undefined,
+          ex.progressionStrategy,
+        );
+      if (suggestion) suggestions[ex.id] = suggestion;
       // Exercício todo em branco começa com os números da última vez.
       if (
+        plain &&
         ex.sets.every((set) => !set.completed && set.weight === undefined && set.reps === undefined)
       ) {
         for (const [index, set] of ex.sets.entries()) {
@@ -357,7 +388,7 @@ export const WorkoutView: React.FC = () => {
     const exercises = await Promise.all(
       chosen.map(async (exercise, index) => {
         const previous = await service.getPreviousExerciseSets(exercise.id);
-        if (previous) setPreviousSetsMap((map) => ({ ...map, [exercise.id]: previous }));
+        if (previous) setPreviousSetsMap((map) => ({ ...map, [`slot-${index + 1}`]: previous }));
         return {
           id: `slot-${index + 1}`,
           exerciseId: exercise.id,
@@ -446,11 +477,7 @@ export const WorkoutView: React.FC = () => {
   };
 
   // Handler: Immediate Set Editing & Completion
-  const handleUpdateSet = async (
-    exerciseSlotId: string,
-    setId: string,
-    updates: Partial<ExerciseSet>,
-  ) => {
+  const handleUpdateSet = async (exerciseSlotId: string, setId: string, updates: SetChange) => {
     if (!service || !activeWorkout || finalizingRef.current) return;
     const generation = editGeneration.current;
 
@@ -462,13 +489,19 @@ export const WorkoutView: React.FC = () => {
       setErrorMessage(null);
       setSaveStatus('saved');
 
-      if (updates.completed) hapticsAdapter.impact('medium');
+      const saved = updated.exercises
+        .find((slot) => slot.id === exerciseSlotId)
+        ?.sets.find((set) => set.id === setId);
+      const wasDone = activeWorkout.exercises
+        .find((slot) => slot.id === exerciseSlotId)
+        ?.sets.find((set) => set.id === setId)?.completed;
+      if (saved?.completed && !wasDone) hapticsAdapter.impact('medium');
 
       // Refresh timer if triggered
       const activeTimer = await service.getActiveTimer();
       if (generation !== editGeneration.current) return;
+      setTimer(activeTimer);
       if (activeTimer) {
-        setTimer(activeTimer);
         if (isAndroidApk() && activeTimer.status === TimerStatus.RUNNING) {
           const native = await nativeTimerState();
           if (native && !native.notificationsAllowed)
@@ -504,13 +537,12 @@ export const WorkoutView: React.FC = () => {
 
   // Handler: Apply Progression Suggestion
   const handleApplySuggestion = async (
+    slotId: string,
     suggestion: ProgressionSuggestion,
     customSets?: readonly ProgressionSetSuggestion[],
   ) => {
     if (!service || !activeWorkout) return;
-    const exerciseSlot = activeWorkout.exercises.find(
-      (e) => e.exerciseId === suggestion.exerciseId,
-    );
+    const exerciseSlot = activeWorkout.exercises.find((e) => e.id === slotId);
     if (!exerciseSlot) return;
 
     const setsToApply = customSets ?? suggestion.suggestedSets;
@@ -535,7 +567,7 @@ export const WorkoutView: React.FC = () => {
       // Remove applied suggestion
       setProgressionSuggestions((prev) => {
         const next = { ...prev };
-        delete next[suggestion.exerciseId];
+        delete next[slotId];
         return next;
       });
       setSuccessNotice(
@@ -549,10 +581,10 @@ export const WorkoutView: React.FC = () => {
   };
 
   // Handler: Ignore Progression Suggestion
-  const handleIgnoreSuggestion = (exerciseId: string) => {
+  const handleIgnoreSuggestion = (slotId: string) => {
     setProgressionSuggestions((prev) => {
       const next = { ...prev };
-      delete next[exerciseId];
+      delete next[slotId];
       return next;
     });
   };
@@ -560,7 +592,6 @@ export const WorkoutView: React.FC = () => {
   // Handler: Open Group Dialog
   const handleOpenGroupDialog = (initialSlotId: string) => {
     setSelectedGroupSlots([initialSlotId]);
-    setGroupType(GroupType.SUPERSET);
     setGroupRestSeconds(60);
     setIsGroupDialogOpen(true);
   };
@@ -573,12 +604,16 @@ export const WorkoutView: React.FC = () => {
       const updated = await service.createExerciseGroup(
         activeWorkout.id,
         selectedGroupSlots,
-        groupType,
+        selectedGroupSlots.length === 2
+          ? GroupType.SUPERSET
+          : selectedGroupSlots.length === 3
+            ? GroupType.TRI_SET
+            : GroupType.GIANT_SET,
         groupRestSeconds,
       );
       setActiveWorkout(updated);
       setIsGroupDialogOpen(false);
-      setSuccessNotice('Exercícios agrupados.');
+      setSuccessNotice('Exercícios conjugados.');
       setSaveStatus('saved');
     } catch (err) {
       setErrorMessage(workoutErrorMessage(err));
@@ -593,7 +628,7 @@ export const WorkoutView: React.FC = () => {
     try {
       const updated = await service.removeExerciseGroup(activeWorkout.id, groupId);
       setActiveWorkout(updated);
-      setSuccessNotice('Grupo desfeito.');
+      setSuccessNotice('Conjugado desfeito.');
       setSaveStatus('saved');
     } catch (err) {
       setErrorMessage(workoutErrorMessage(err));
@@ -602,11 +637,12 @@ export const WorkoutView: React.FC = () => {
   };
 
   // Handler: Add set to exercise
-  const handleAddSet = async (exerciseSlotId: string) => {
+  const handleAddSet = async (slotIds: readonly string[]) => {
     if (!service || !activeWorkout) return;
     setSaveStatus('saving');
     try {
-      const updated = await service.addSet(activeWorkout.id, exerciseSlotId);
+      let updated = activeWorkout;
+      for (const slotId of slotIds) updated = await service.addSet(activeWorkout.id, slotId);
       setActiveWorkout(updated);
       setSaveStatus('saved');
     } catch (err) {
@@ -636,7 +672,6 @@ export const WorkoutView: React.FC = () => {
       let updated = activeWorkout;
       for (const exercise of chosen) {
         const previous = await service.getPreviousExerciseSets(exercise.id);
-        if (previous) setPreviousSetsMap((map) => ({ ...map, [exercise.id]: previous }));
         updated = await service.addExercise(activeWorkout.id, {
           exerciseId: exercise.id,
           exerciseName: exercise.name,
@@ -644,6 +679,8 @@ export const WorkoutView: React.FC = () => {
           initialSetsCount: 3,
           initialSets: plannedSets(previous),
         });
+        const slotId = updated.exercises.at(-1)!.id;
+        if (previous) setPreviousSetsMap((map) => ({ ...map, [slotId]: previous }));
       }
       setActiveWorkout(updated);
       setPickerOpen(false);
@@ -663,6 +700,20 @@ export const WorkoutView: React.FC = () => {
     } catch (err) {
       setErrorMessage(workoutErrorMessage(err));
     }
+  };
+
+  /** Cluster: marca o bloco e conta o descanso curto. No último, a série inteira está feita. */
+  const handleBlockDone = async (slotId: string, set: ExerciseSet) => {
+    if (!service || !activeWorkout || !set.cluster) return;
+    const { blocks, reps, restSeconds, done = 0 } = set.cluster;
+    const next = Math.min(blocks, done + 1);
+    await handleUpdateSet(slotId, set.id, (saved) => ({
+      cluster: { ...saved.cluster!, done: next },
+      ...(next === blocks
+        ? { completed: true, weight: saved.weight ?? 0, reps: blocks * reps }
+        : {}),
+    }));
+    if (next < blocks) setTimer(await service.startRestTimer(restSeconds, activeWorkout.id));
   };
 
   // Handler: Timer Controls
@@ -887,66 +938,14 @@ export const WorkoutView: React.FC = () => {
     0,
   );
   const totalSetsCount = activeWorkout.exercises.reduce((count, ex) => count + ex.sets.length, 0);
-  const groups = activeWorkout.groups ?? [];
   const catalogOf = (exerciseId: string) =>
     libraryExercises.find((exercise) => exercise.id === substitutionCatalogId(exerciseId));
 
-  const renderExercise = (slot: ActiveWorkoutExercise, isGrouped: boolean) => (
-    <WorkoutExercise
-      key={slot.id}
-      slot={slot}
-      isCardio={catalogOf(slot.exerciseId)?.category === 'Cardio'}
-      previousSets={previousSetsMap[slot.exerciseId]}
-      suggestion={progressionSuggestions[slot.exerciseId]}
-      settings={advancedSettings}
-      canSubstitute={
-        slot.sets.some((set) => !set.completed) && catalogOf(slot.exerciseId) !== undefined
-      }
-      canGroup={!isGrouped && activeWorkout.exercises.length > 1}
-      onUpdateSet={(setId, updates) => void handleUpdateSet(slot.id, setId, updates)}
-      onAddSet={() => void handleAddSet(slot.id)}
-      onRemoveSet={(setId) => void handleRemoveSet(slot.id, setId)}
-      onSubstitute={() => setSubstitutionSlotId(slot.id)}
-      onGroup={() => handleOpenGroupDialog(slot.id)}
-      onRemove={() => void handleRemoveExercise(slot.id)}
-      onApplySuggestion={handleApplySuggestion}
-      onIgnoreSuggestion={() => handleIgnoreSuggestion(slot.exerciseId)}
-    />
-  );
-
-  const renderedGroups = new Set<string>();
-  const exerciseList = activeWorkout.exercises.map((slot) => {
-    const group = groups.find((item) => item.exerciseSlotIds.includes(slot.id));
-    if (!group) return renderExercise(slot, false);
-    if (renderedGroups.has(group.id)) return null;
-    renderedGroups.add(group.id);
-    const slots = group.exerciseSlotIds
-      .map((id) => activeWorkout.exercises.find((item) => item.id === id))
-      .filter((item): item is ActiveWorkoutExercise => Boolean(item));
-    return (
-      <div
-        key={group.id}
-        className="tita-workout-group"
-        data-testid={`exercise-group-container-${group.id}`}
-      >
-        <header>
-          <div>
-            <strong data-testid={`group-badge-${group.id}`}>{GROUP_LABELS[group.type]}</strong>
-            <p>Descanso de {formatDuration(group.restAfterSeconds ?? 60)} depois da rodada</p>
-          </div>
-          <Button
-            variant="ghost"
-            onClick={() => handleRemoveGroup(group.id)}
-            aria-label="Desagrupar exercícios"
-            data-testid={`ungroup-btn-${group.id}`}
-          >
-            Desagrupar
-          </Button>
-        </header>
-        {slots.map((item) => renderExercise(item, true))}
-      </div>
-    );
-  });
+  const blocks = workoutBlocks(activeWorkout);
+  const currentSet = blocks
+    .flatMap(({ slots }) => setsInOrder(slots))
+    .find(({ set }) => !set.completed);
+  const blockProgress = currentSet?.set.cluster?.done ?? 0;
 
   const resting =
     timer?.status === TimerStatus.RUNNING ||
@@ -1030,7 +1029,46 @@ export const WorkoutView: React.FC = () => {
           />
         )}
 
-        {exerciseList}
+        {blocks.map(({ group, slots }) => {
+          const id = slots[0]!.id;
+          const isCurrent = slots.some((slot) => slot.id === currentSet?.slot.id);
+          return (
+            <WorkoutBlock
+              key={id}
+              slots={slots}
+              group={group}
+              open={toggled[id] ?? isCurrent}
+              currentSetId={
+                isCurrent
+                  ? currentSet?.set.id
+                  : setsInOrder(slots).find(({ set }) => !set.completed)?.set.id
+              }
+              isCardio={(exerciseId) => catalogOf(exerciseId)?.category === 'Cardio'}
+              previous={previousSetsMap}
+              suggestions={progressionSuggestions}
+              settings={advancedSettings}
+              canSubstitute={(slot) =>
+                slot.sets.some((set) => !set.completed) && catalogOf(slot.exerciseId) !== undefined
+              }
+              canGroup={activeWorkout.exercises.length > 1}
+              onToggle={() =>
+                setToggled((current) => ({ ...current, [id]: !(current[id] ?? isCurrent) }))
+              }
+              onUpdateSet={(slotId, setId, change) => void handleUpdateSet(slotId, setId, change)}
+              onBlockDone={(slotId, set) => void handleBlockDone(slotId, set)}
+              onAddSet={(slotIds) => void handleAddSet(slotIds)}
+              onRemoveSet={(slotId, setId) => void handleRemoveSet(slotId, setId)}
+              onSubstitute={setSubstitutionSlotId}
+              onGroup={handleOpenGroupDialog}
+              onUngroup={(groupId) => void handleRemoveGroup(groupId)}
+              onRemove={(slotId) => void handleRemoveExercise(slotId)}
+              onApplySuggestion={(slotId, suggestion, sets) =>
+                void handleApplySuggestion(slotId, suggestion, sets)
+              }
+              onIgnoreSuggestion={handleIgnoreSuggestion}
+            />
+          );
+        })}
 
         <div className="tita-workout__end">
           <Button
@@ -1051,6 +1089,7 @@ export const WorkoutView: React.FC = () => {
           timerPaused={timer?.status === TimerStatus.PAUSED}
           remaining={timerRemainingSeconds}
           restTotal={timer?.durationSeconds ?? 0}
+          restLabel={blockProgress > 0 ? 'Próximo bloco' : 'Descanso'}
           announcement={timerAnnouncement}
           onAdd={(seconds) => void handleAddTimerSeconds(seconds)}
           onToggleTimer={() => void handleToggleTimer()}
@@ -1100,16 +1139,17 @@ export const WorkoutView: React.FC = () => {
           catalog={libraryExercises}
           favorites={favoriteExerciseIds}
           onClose={() => setSubstitutionSlotId(null)}
-          onConfirm={async (replacementId, reason) => {
+          onConfirm={async (replacementId) => {
             if (!service) return;
             const updated = await service.substituteExercise(
               activeWorkout.id,
               substitutionSlotId,
               replacementId,
-              reason,
+              'alternative',
             );
             const previous = await service.getPreviousExerciseSets(replacementId);
-            if (previous) setPreviousSetsMap((map) => ({ ...map, [replacementId]: previous }));
+            const slotId = updated.substitutions!.at(-1)!.toSlotId;
+            if (previous) setPreviousSetsMap((map) => ({ ...map, [slotId]: previous }));
             setActiveWorkout(updated);
             setSubstitutionSlotId(null);
             setSuccessNotice('Exercício trocado. As séries já feitas continuam no treino.');
@@ -1142,7 +1182,7 @@ export const WorkoutView: React.FC = () => {
       <Dialog
         isOpen={isGroupDialogOpen}
         onClose={() => setIsGroupDialogOpen(false)}
-        title="Fazer exercícios juntos"
+        title="Conjugar exercícios"
         footer={
           <>
             <Button variant="secondary" onClick={() => setIsGroupDialogOpen(false)}>
@@ -1153,7 +1193,7 @@ export const WorkoutView: React.FC = () => {
               onClick={handleCreateGroup}
               data-testid="confirm-create-group-btn"
             >
-              Agrupar
+              Conjugar
             </Button>
           </>
         }
@@ -1177,21 +1217,7 @@ export const WorkoutView: React.FC = () => {
             ))}
           </div>
           <label className="tita-group-options__field">
-            Tipo
-            <select
-              value={groupType}
-              onChange={(event) => setGroupType(event.target.value as GroupType)}
-              data-testid="select-group-type"
-            >
-              {Object.entries(GROUP_LABELS).map(([id, label]) => (
-                <option key={id} value={id}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="tita-group-options__field">
-            Descanso depois da rodada, em segundos
+            Descanso depois da volta, em segundos
             <input
               type="number"
               inputMode="numeric"

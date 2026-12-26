@@ -88,8 +88,7 @@ export const LibraryView: React.FC = () => {
               <EmptyState
                 title={search ? `Nada com "${search}"` : 'Nenhum exercício aqui'}
                 description="Tente outro nome ou tire um filtro. Se ele não existir no catálogo, crie o seu."
-                actionLabel="Limpar filtros"
-                onAction={clear}
+                action={{ label: 'Limpar filtros', onClick: clear }}
               />
             )}
           />

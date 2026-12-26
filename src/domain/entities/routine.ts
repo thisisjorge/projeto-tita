@@ -22,6 +22,8 @@ export interface RoutineExercise {
   readonly notes?: string;
   /** Optional specific progression strategy for this exercise */
   readonly progressionStrategy?: ProgressionStrategyType;
+  /** Exercícios que a ficha aceita no lugar deste, na ordem de preferência */
+  readonly alternativeIds?: readonly EntityId[];
 }
 
 /**

@@ -5,6 +5,8 @@ import type {
   ActiveWorkoutExercise,
   PauseInterval,
 } from '../domain/entities/active-workout.js';
+import { totalSetReps } from '../domain/entities/set-technique.js';
+import { groupOf, restAfterSet } from '../domain/workout/exercise-group.js';
 import type { ExerciseSet } from '../domain/entities/exercise-set.js';
 import type { RestTimer } from '../domain/entities/rest-timer.js';
 import type { WorkoutSnapshot, SnapshotExercise } from '../domain/entities/workout-snapshot.js';
@@ -13,6 +15,7 @@ import { TimerStatus } from '../domain/enums/timer-status.js';
 import { WorkoutStatus } from '../domain/enums/workout-status.js';
 import {
   calculateActiveDurationMs,
+  calculateSetVolume,
   calculateWorkoutSummary,
 } from '../domain/math/progress-math.js';
 import {
@@ -228,7 +231,7 @@ export class ActiveWorkoutService {
     workoutId: EntityId,
     exerciseId: EntityId,
     setId: EntityId,
-    updates: Partial<ExerciseSet>,
+    updates: Partial<ExerciseSet> | ((saved: ExerciseSet) => Partial<ExerciseSet>),
     nowMs = Date.now(),
   ): Promise<ActiveWorkout> {
     // Each read must see the preceding edit, including rapid changes across fields.
@@ -246,7 +249,7 @@ export class ActiveWorkoutService {
     workoutId: EntityId,
     exerciseId: EntityId,
     setId: EntityId,
-    updates: Partial<ExerciseSet>,
+    change: Partial<ExerciseSet> | ((saved: ExerciseSet) => Partial<ExerciseSet>),
     nowMs = Date.now(),
   ): Promise<ActiveWorkout> {
     const workout = await this.activeRepo.getById(workoutId);
@@ -278,6 +281,8 @@ export class ActiveWorkoutService {
     if (!existingSet) {
       throw new Error(`Set undefined at index ${setIndex}`);
     }
+
+    const updates = typeof change === 'function' ? change(existingSet) : change;
 
     // Determine completion and completedAt
     let completed = updates.completed !== undefined ? updates.completed : existingSet.completed;
@@ -323,10 +328,17 @@ export class ActiveWorkoutService {
 
     // If set was just completed, trigger deadline rest timer if target is defined
     if (completed && !existingSet.completed) {
-      const restTarget =
-        mergedSet.restTargetSeconds ?? exercise.targetRestSeconds ?? updates.restTargetSeconds ?? 0;
+      const restTarget = restAfterSet(
+        updatedWorkout,
+        exercise.id,
+        setIndex,
+        mergedSet.restTargetSeconds ?? exercise.targetRestSeconds ?? 0,
+      );
       if (restTarget > 0) {
         await this.startRestTimer(restTarget, workout.id, nowMs);
+      } else if (groupOf(updatedWorkout, exercise.id)) {
+        // No meio do conjugado não há descanso: um relógio antigo não pode continuar correndo.
+        await this.skipTimer();
       }
     }
 
@@ -419,6 +431,8 @@ export class ActiveWorkoutService {
       weight: inheritedWeight,
       reps: inheritedReps,
       durationSeconds: lastSet?.durationSeconds,
+      restTargetSeconds: lastSet?.restTargetSeconds,
+      groupId: lastSet?.groupId,
       completed: false,
     };
 
@@ -564,10 +578,8 @@ export class ActiveWorkoutService {
           let exReps = 0;
           for (const s of ex.sets) {
             if (s.completed) {
-              exReps += s.reps ?? 0;
-              if (s.weight !== undefined && s.reps !== undefined) {
-                exVolume += s.weight * s.reps;
-              }
+              exReps += totalSetReps(s);
+              exVolume += calculateSetVolume(s);
             }
           }
           return {
@@ -808,23 +820,25 @@ export class ActiveWorkoutService {
   }
 
   /**
-   * Retrieves previous performance sets for an exercise from the most recent snapshot.
+   * O que foi feito da última vez neste exercício. Prefere a mesma rotina, porque a elevação
+   * lateral de segunda e a de quinta podem ter esquemas diferentes, e respeita a posição quando
+   * o exercício aparece duas vezes no mesmo treino (pegada pronada e depois neutra).
    */
-  async getPreviousExerciseSets(exerciseId: EntityId): Promise<readonly ExerciseSet[] | null> {
+  async getPreviousExerciseSets(
+    exerciseId: EntityId,
+    options: { readonly routineId?: EntityId; readonly occurrence?: number } = {},
+  ): Promise<readonly ExerciseSet[] | null> {
     return this.db.transaction(['workoutSnapshots'], 'readonly', async (tx) => {
       const snapshots = await tx.getStore<WorkoutSnapshot>('workoutSnapshots').getAll();
-      snapshots.sort(
-        (a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime(),
-      );
-
-      for (const snapshot of snapshots) {
-        const ex = snapshot.exercises.find((e) => e.exerciseId === exerciseId);
-        if (ex && ex.sets.length > 0) {
-          const completed = ex.sets.filter((s) => s.completed);
-          if (completed.length > 0) {
-            return completed;
-          }
-        }
+      snapshots.sort((a, b) => Date.parse(b.completedAt) - Date.parse(a.completedAt));
+      const same = options.routineId
+        ? snapshots.filter((snapshot) => snapshot.sourceRoutineId === options.routineId)
+        : [];
+      for (const snapshot of [...same, ...snapshots]) {
+        const slots = snapshot.exercises.filter((exercise) => exercise.exerciseId === exerciseId);
+        const slot = slots[options.occurrence ?? 0] ?? slots[0];
+        const completed = slot?.sets.filter((set) => set.completed) ?? [];
+        if (completed.length > 0) return completed;
       }
       return null;
     });

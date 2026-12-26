@@ -8,8 +8,6 @@ import { ExerciseThumb } from '../../exercise-3d/ExerciseThumb.js';
 import { isTimedExercise, motionOf } from '../../exercise-3d/media.js';
 import { Dialog, Button, LoadingFallback } from '../../ui/components/index.js';
 import { StarIcon } from '../../ui/components/icons.js';
-import { HelpAction } from '../intelligence/HelpAction.js';
-import { libraryHelpContext } from '../../intelligence/help.js';
 import './library.css';
 
 const Exercise3D = lazy(() => import('../../exercise-3d/Exercise3D.js'));
@@ -227,13 +225,6 @@ export const ExerciseDetailDialog: React.FC<ExerciseDetailDialogProps> = ({
               </ul>
             </section>
           )}
-          <HelpAction
-            key={current.id}
-            screen="library"
-            exercise={current}
-            embedded
-            getContext={() => libraryHelpContext(current)}
-          />
         </div>
       </div>
     </Dialog>

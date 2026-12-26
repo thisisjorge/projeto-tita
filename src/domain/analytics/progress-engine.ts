@@ -207,10 +207,11 @@ export class ProgressEngine {
     const allPoints: ExerciseProgressPoint[] = [];
 
     for (const snap of sortedAsc) {
-      const snapEx = snap.exercises.find((e) => e.exerciseId === exerciseId);
-      if (!snapEx) continue;
+      // O mesmo exercício pode aparecer duas vezes no treino, com pegadas diferentes.
+      const matches = snap.exercises.filter((e) => e.exerciseId === exerciseId);
+      if (matches.length === 0) continue;
 
-      exerciseName = snapEx.exerciseName;
+      exerciseName = matches[0]!.exerciseName;
 
       let sessionMaxWeight = 0;
       let sessionMaxE1RM = 0;
@@ -220,7 +221,7 @@ export class ProgressEngine {
 
       const sessionPRCategories: PRCategory[] = [];
 
-      for (const set of snapEx.sets) {
+      for (const set of matches.flatMap(({ sets }) => sets)) {
         if (!set.completed) continue;
         const w = set.weight ?? 0;
         const r = set.reps ?? 0;

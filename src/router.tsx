@@ -1,15 +1,11 @@
 import React, { Suspense, lazy } from 'react';
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-dom';
 import { AppShell } from './ui/layout/AppShell.js';
-import { opensInApp } from './platform/app-entry.js';
 import { LoadingFallback } from './ui/components/LoadingFallback.js';
 
 // Route-level code splitting via dynamic imports (Task 15.2)
 const WorkoutView = lazy(() =>
   import('./features/workout/WorkoutView.js').then((m) => ({ default: m.WorkoutView })),
-);
-const PublicHome = lazy(() =>
-  import('./features/public-home/PublicHome.js').then((m) => ({ default: m.PublicHome })),
 );
 const RoutinesView = lazy(() =>
   import('./features/routines/RoutinesView.js').then((m) => ({ default: m.RoutinesView })),
@@ -26,8 +22,10 @@ const ProgressView = lazy(() =>
 const SettingsView = lazy(() =>
   import('./features/settings/SettingsView.js').then((m) => ({ default: m.SettingsView })),
 );
-const OnboardingView = lazy(() =>
-  import('./features/onboarding/OnboardingView.js').then((m) => ({ default: m.OnboardingView })),
+const ConsistencyView = lazy(() =>
+  import('./features/consistency/ConsistencyView.js').then((m) => ({
+    default: m.ConsistencyView,
+  })),
 );
 const YearView = lazy(() =>
   import('./features/year/YearView.js').then((m) => ({ default: m.YearView })),
@@ -42,12 +40,7 @@ const withSuspense = (Component: React.ComponentType, message?: string): React.R
   </Suspense>
 );
 
-const startsInApp = opensInApp();
-
 export const routeConfig: RouteObject[] = [
-  // O site de apresentação tem o próprio layout, sem a navegação do app.
-  ...(startsInApp ? [] : [{ path: '/', element: withSuspense(PublicHome) }]),
-  { path: '/home', element: withSuspense(PublicHome) },
   {
     path: '/',
     element: <AppShell />,
@@ -55,8 +48,9 @@ export const routeConfig: RouteObject[] = [
       { index: true, element: withSuspense(WorkoutView, 'Carregando treino...') },
       { path: 'routines', element: withSuspense(RoutinesView, 'Carregando rotinas...') },
       { path: 'library', element: withSuspense(LibraryView, 'Carregando exercícios...') },
+      { path: 'consistency', element: withSuspense(ConsistencyView, 'Carregando seus dias...') },
       { path: 'history', element: withSuspense(HistoryView, 'Carregando histórico...') },
-      { path: 'progress', element: withSuspense(ProgressView, 'Carregando progresso...') },
+      { path: 'progress', element: withSuspense(ProgressView, 'Carregando cargas...') },
       { path: 'plan', element: withSuspense(PlanView, 'Carregando plano...') },
       { path: 'settings', element: withSuspense(SettingsView, 'Carregando ajustes...') },
       // A página da versão antiga só apontava para cá, onde está a migração.
@@ -64,7 +58,9 @@ export const routeConfig: RouteObject[] = [
     ],
   },
   { path: '/year', element: withSuspense(YearView, 'Somando seus treinos...') },
-  { path: '/onboarding', element: withSuspense(OnboardingView, 'Abrindo o Titã...') },
+  // Endereços antigos que ainda podem estar salvos em algum lugar.
+  { path: '/onboarding', element: <Navigate to="/" replace /> },
+  { path: '/home', element: <Navigate to="/" replace /> },
 ];
 
 const getBasename = (): string => {

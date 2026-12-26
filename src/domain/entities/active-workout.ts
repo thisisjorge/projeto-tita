@@ -21,6 +21,7 @@ export interface ActiveWorkoutExercise {
   readonly targetRestSeconds?: number;
   readonly notes?: string;
   readonly progressionStrategy?: ProgressionStrategyType;
+  readonly alternativeIds?: readonly EntityId[];
 }
 
 /**

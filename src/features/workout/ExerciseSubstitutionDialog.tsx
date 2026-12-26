@@ -1,26 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { builtinExerciseName } from '../../data/builtin-display.js';
-import type { Exercise } from '../../domain/entities/exercise.js';
 import type { ActiveWorkout, ActiveWorkoutExercise } from '../../domain/entities/active-workout.js';
-import {
-  rankSubstitutions,
-  substitutionCatalogId,
-  SUBSTITUTION_REASONS,
-  type SubstitutionReason,
-} from '../../domain/workout/substitution.js';
-import { Button, Dialog } from '../../ui/components/index.js';
+import type { Exercise } from '../../domain/entities/exercise.js';
+import { rankSubstitutions, substitutionCatalogId } from '../../domain/workout/substitution.js';
 import { ExerciseThumb } from '../../exercise-3d/ExerciseThumb.js';
+import { Dialog, StatusBanner } from '../../ui/components/index.js';
 import { ExerciseSummary } from '../library/ExerciseBrowser.js';
-import { useIntelligence } from '../../intelligence/session.js';
-import { serializeSummary } from '../../intelligence/contracts.js';
-import {
-  substitutionSummary,
-  refineSubstitutions,
-  type JudgedCandidate,
-} from '../../intelligence/substitution-judge.js';
-import '../intelligence/intelligence.css';
 import './substitution.css';
 
+/** Um toque troca. As opções que a ficha aceita vêm antes das parecidas. */
 export function ExerciseSubstitutionDialog({
   workout,
   slot,
@@ -34,56 +22,58 @@ export function ExerciseSubstitutionDialog({
   catalog: readonly Exercise[];
   favorites: readonly string[];
   onClose: () => void;
-  onConfirm: (exerciseId: string, reason: SubstitutionReason) => Promise<void>;
+  onConfirm: (exerciseId: string) => Promise<void>;
 }) {
   const current = catalog.find((e) => e.id === substitutionCatalogId(slot.exerciseId))!;
-  const state = useIntelligence();
-  const [reason, setReason] = useState<SubstitutionReason>('occupied');
   const [equipment, setEquipment] = useState('');
-  const local = useMemo(
+  const [failed, setFailed] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const inWorkout = workout.exercises.map((item) => substitutionCatalogId(item.exerciseId));
+  const planned = (slot.alternativeIds ?? []).flatMap((id) =>
+    inWorkout.includes(id) ? [] : (catalog.find((exercise) => exercise.id === id) ?? []),
+  );
+  const similar = useMemo(
     () =>
       rankSubstitutions(current, catalog, {
-        reason,
-        excludedIds: workout.exercises.map((s) => s.exerciseId),
+        reason: 'alternative',
+        excludedIds: [
+          ...workout.exercises.map((item) => item.exerciseId),
+          ...(slot.alternativeIds ?? []),
+        ],
         favoriteIds: favorites,
         availableEquipment: equipment ? [equipment] : undefined,
-        limit: 8,
-      }),
-    [current, catalog, reason, workout.exercises, favorites, equipment],
+        limit: 12,
+      }).flatMap(({ exerciseId }) => catalog.find((exercise) => exercise.id === exerciseId) ?? []),
+    [current, catalog, workout.exercises, slot.alternativeIds, favorites, equipment],
   );
-  const [judged, setJudged] = useState<JudgedCandidate[] | null>(null);
-  const [selected, setSelected] = useState<string | null>(null);
-  const [preview, setPreview] = useState(false);
-  const [notice, setNotice] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const controller = useRef<AbortController | null>(null);
-  useEffect(() => {
-    controller.current?.abort();
-    setJudged(null);
-    setSelected(null);
-    setBusy(false);
-    setNotice('');
-    setPreview(false);
-    return () => controller.current?.abort();
-  }, [local, state.revision]);
-  const candidates: JudgedCandidate[] = judged ?? local;
-  const destination = state.fastJudge ?? state;
-  const summary = useMemo(
-    () => substitutionSummary(current, local, catalog, reason),
-    [current, local, catalog, reason],
-  );
-  const refine = async () => {
-    const request = new AbortController();
-    controller.current = request;
-    setBusy(true);
-    setNotice('Ordenando... Você já pode escolher.');
-    const result = await refineSubstitutions(summary, local, request.signal);
-    if (request.signal.aborted) return;
-    setJudged(result.source === 'judge' ? result.candidates : null);
-    setNotice(result.notice);
-    setBusy(false);
+
+  const choose = async (id: string) => {
+    setSaving(true);
+    setFailed(false);
+    try {
+      await onConfirm(id);
+    } catch {
+      setFailed(true);
+      setSaving(false);
+    }
   };
+  const list = (exercises: readonly Exercise[]) => (
+    <div className="tita-substitution__list">
+      {exercises.map((exercise) => (
+        <button
+          type="button"
+          key={exercise.id}
+          className="tita-substitution__candidate"
+          disabled={saving}
+          onClick={() => void choose(exercise.id)}
+        >
+          <ExerciseThumb exerciseId={exercise.id} />
+          <ExerciseSummary exercise={exercise} />
+        </button>
+      ))}
+    </div>
+  );
+
   return (
     <Dialog
       isOpen
@@ -91,114 +81,32 @@ export function ExerciseSubstitutionDialog({
       title="Trocar exercício"
       description={builtinExerciseName(slot.exerciseId, slot.exerciseName)}
       className="tita-substitution-sheet"
-      footer={
-        <Button
-          disabled={!selected || saving}
-          onClick={async () => {
-            if (!selected) return;
-            controller.current?.abort();
-            setBusy(false);
-            setSaving(true);
-            try {
-              await onConfirm(selected, reason);
-            } catch {
-              setNotice(
-                'Não foi possível salvar a troca. O treino foi preservado. Tente novamente.',
-              );
-              setSaving(false);
-            }
-          }}
-        >
-          {saving ? 'Salvando...' : 'Trocar'}
-        </Button>
-      }
     >
       <div className="tita-substitution">
-        <div className="tita-substitution__reasons" aria-label="Motivo da troca">
-          {Object.entries(SUBSTITUTION_REASONS).map(([id, label]) => (
-            <Button
-              key={id}
-              size="sm"
-              variant={reason === id ? 'primary' : 'secondary'}
-              aria-pressed={reason === id}
-              onClick={() => setReason(id as SubstitutionReason)}
-            >
-              {label}
-            </Button>
-          ))}
-        </div>
-        <label className="tita-intelligence__field">
-          Equipamento
-          <select value={equipment} onChange={(e) => setEquipment(e.target.value)}>
-            <option value="">Qualquer um</option>
-            {[...new Set(catalog.map((e) => e.equipment))].sort().map((e) => (
-              <option key={e}>{e}</option>
-            ))}
-          </select>
-        </label>
-        <h3>{judged ? 'Ordem refinada pela IA' : 'Parecidos'}</h3>
-        {candidates.length === 0 && (
-          <p>Nenhuma alternativa com esse equipamento. Ajuste o filtro ou o motivo.</p>
+        {failed && (
+          <StatusBanner type="error" message="A troca não foi salva. O treino continua igual." />
         )}
-        <div className="tita-substitution__list">
-          {candidates.map((candidate) => {
-            const exercise = catalog.find((e) => e.id === candidate.exerciseId)!;
-            return (
-              <button
-                type="button"
-                key={exercise.id}
-                className="tita-substitution__candidate"
-                aria-pressed={selected === exercise.id}
-                onClick={() => {
-                  setSelected(exercise.id);
-                  controller.current?.abort();
-                  setBusy(false);
-                }}
-              >
-                <ExerciseThumb exerciseId={exercise.id} />
-                <span>
-                  <ExerciseSummary exercise={exercise} />
-                  {candidate.judgeReason && <span>{candidate.judgeReason}</span>}
-                  {candidate.equivalence !== 'high' && (
-                    <span>Parecido, mas o esforço muda um pouco</span>
-                  )}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-        {state.enabled && candidates.length > 0 && (
-          <div className="tita-intelligence">
-            <Button
-              variant="secondary"
-              onClick={() => setPreview(!preview)}
-              aria-expanded={preview}
-            >
-              Pedir para a IA ordenar
-            </Button>
-            {preview && (
-              <>
-                <p>
-                  Envio opcional de exercício, motivo e candidatos. Sem histórico ou notas. O
-                  provedor pode cobrar.
-                </p>
-                <p className="tita-intelligence__meta">
-                  {destination.endpoint} · {destination.model}
-                </p>
-                <details>
-                  <summary>Ver JSON que será enviado</summary>
-                  <pre className="tita-intelligence__preview">{serializeSummary(summary)}</pre>
-                </details>
-                <Button disabled={busy} onClick={refine}>
-                  Enviar e ordenar
-                </Button>
-              </>
-            )}
-          </div>
+        {planned.length > 0 && (
+          <section>
+            <h3>A sua ficha também aceita</h3>
+            {list(planned)}
+          </section>
         )}
-        <p role="status">{notice}</p>
+        <section>
+          <h3>Parecidos</h3>
+          <label className="tita-substitution__equipment">
+            Equipamento
+            <select value={equipment} onChange={(event) => setEquipment(event.target.value)}>
+              <option value="">Qualquer um</option>
+              {[...new Set(catalog.map((exercise) => exercise.equipment))].sort().map((name) => (
+                <option key={name}>{name}</option>
+              ))}
+            </select>
+          </label>
+          {similar.length ? list(similar) : <p>Nada parecido com esse equipamento.</p>}
+        </section>
         <p className="tita-substitution__note">
-          Só as séries que faltam mudam. A carga vem da última vez que você fez o novo exercício.
+          Só as séries que faltam mudam. A carga vem da última vez que você fez o outro exercício.
         </p>
       </div>
     </Dialog>

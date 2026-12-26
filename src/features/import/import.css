@@ -1,0 +1,65 @@
+.tita-import-notice {
+  margin-bottom: 20px;
+}
+.tita-import__program {
+  display: grid;
+  gap: 14px;
+}
+.tita-import__program > * {
+  min-width: 0;
+}
+.tita-import__program details {
+  border-top: 1px solid var(--tita-border);
+}
+.tita-import__program summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  font-size: 16px;
+  cursor: pointer;
+}
+.tita-import__program summary strong {
+  display: block;
+  font-size: 18px;
+}
+.tita-import__program summary .tita-muted {
+  flex-shrink: 0;
+  font-size: 15px;
+}
+.tita-import__program ul {
+  display: grid;
+  gap: 8px;
+  padding-bottom: 14px;
+  list-style: none;
+}
+.tita-import__program li {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.tita-import__program li strong {
+  display: block;
+  font-size: 16px;
+  line-height: 1.25;
+}
+.tita-import__program li strong + span {
+  font-size: 15px;
+  color: var(--tita-text-muted);
+}
+.tita-check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  font-size: 16px;
+  cursor: pointer;
+}
+.tita-check input {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  accent-color: var(--tita-primary);
+}

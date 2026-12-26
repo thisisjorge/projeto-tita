@@ -1,8 +1,5 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { IntelligenceAction } from '../intelligence/IntelligenceAction.js';
-import { HelpAction } from '../intelligence/HelpAction.js';
-import { routineSummary } from '../../intelligence/summaries.js';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { Routine } from '../../domain/entities/routine.js';
 import type { Program } from '../../domain/entities/program.js';
 import { ProgressionStrategyType } from '../../domain/enums/progression-strategy-type.js';
@@ -22,23 +19,18 @@ import {
   routineDisplayTitle,
   sortRoutinesByWeekday,
 } from '../../domain/weekday.js';
-import { preflightImport, executeImport } from '../../backup/backup-importer.js';
-import { takeIncomingShare } from '../../platform/incoming-share.js';
-import { takeNativeIncomingJson } from '../../platform/native-incoming-json.js';
-import {
-  exportProgramToShareableJson,
-  importShareableProgram,
-  validateShareableProgram,
-} from '../../backup/program-sharing.js';
-import { fileShareAdapter } from '../../platform/index.js';
+import { exportProgramToShareableJson } from '../../backup/program-sharing.js';
 import {
   Button,
-  Dialog,
   EmptyState,
   LoadingFallback,
   PlusIcon,
   StatusBanner,
 } from '../../ui/components/index.js';
+import { createProgramLink } from '../../backup/program-link.js';
+import { isNativePlatform } from '../../platform/platform-detector.js';
+import { saveOrShareFile } from '../../platform/save-file.js';
+import { useImport } from '../import/ImportProvider.js';
 import { APP_VERSION } from '../../version.js';
 import { ExerciseThumb } from '../../exercise-3d/ExerciseThumb.js';
 import { AnchoredMenu } from '../../ui/components/AnchoredMenu.js';
@@ -46,10 +38,14 @@ import { PlayIcon } from '../../ui/components/icons.js';
 import './routines.css';
 import { RoutineEditorDialog } from './RoutineEditorDialog.js';
 import { TemplateBrowserDialog } from './TemplateBrowserDialog.js';
-import { DiscoveryWizardDialog } from './DiscoveryWizardDialog.js';
+
+/** Dentro do aplicativo instalado o endereço é local e não serve para outra pessoa. */
+const PUBLIC_ORIGIN = 'https://tita.jorgetavares.dev';
 
 export const RoutinesView: React.FC = () => {
   const navigate = useNavigate();
+  const { pickFile, version } = useImport();
+  const [params, setParams] = useSearchParams();
 
   const routineService = useMemo(() => new RoutineService(), []);
   const templateService = useMemo(() => new TemplateService(), []);
@@ -64,20 +60,12 @@ export const RoutinesView: React.FC = () => {
   // Dialog controls
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [routineToEdit, setRoutineToEdit] = useState<Routine | null>(null);
-  const [isTemplateBrowserOpen, setIsTemplateBrowserOpen] = useState(false);
-  const [isDiscoveryOpen, setIsDiscoveryOpen] = useState(false);
+  const [isTemplateBrowserOpen, setIsTemplateBrowserOpen] = useState(params.has('fichas'));
   const [startingRoutineId, setStartingRoutineId] = useState<string | null>(null);
   const [shareNotice, setShareNotice] = useState<string | null>(null);
   const [showOrganizer, setShowOrganizer] = useState(false);
   const [excludedSuggestionIds, setExcludedSuggestionIds] = useState<string[]>([]);
   const [organizing, setOrganizing] = useState(false);
-  const [pendingImport, setPendingImport] = useState<{ name: string; text: string } | null>(null);
-  const [importPreview, setImportPreview] = useState<{
-    valid: boolean;
-    type: string;
-    errors: readonly string[];
-  } | null>(null);
-  const importFileInputRef = useRef<HTMLInputElement>(null);
 
   const weekdaySuggestions = routines
     .filter((routine) => !routine.weekday && !routine.deletedAt)
@@ -144,100 +132,7 @@ export const RoutinesView: React.FC = () => {
 
   useEffect(() => {
     loadData();
-  }, [loadData]);
-
-  useEffect(() => {
-    let mounted = true;
-    let receivingNative = false;
-    const receiveNative = () => {
-      if (receivingNative) return;
-      receivingNative = true;
-      void takeNativeIncomingJson()
-        .then((incoming) => {
-          if (!mounted || !incoming) return;
-          if (incoming.error) setShareNotice(incoming.error);
-          else if (incoming.text !== undefined)
-            setPendingImport({ name: incoming.name ?? 'arquivo.json', text: incoming.text });
-        })
-        .catch(() => {
-          if (mounted) setShareNotice('Não foi possível receber o arquivo compartilhado.');
-        })
-        .finally(() => {
-          receivingNative = false;
-        });
-    };
-    window.addEventListener('tita-native-json-received', receiveNative);
-    receiveNative();
-    if (new URLSearchParams(window.location.search).has('shareError'))
-      setShareNotice('Arquivo compartilhado inválido ou maior que 5 MB. Use Importar arquivo.');
-    void takeIncomingShare()
-      .then((incoming) => {
-        if (mounted && incoming) setPendingImport(incoming);
-      })
-      .catch(() => {
-        if (mounted)
-          setShareNotice('Não foi possível receber o arquivo compartilhado. Use Importar arquivo.');
-      });
-    const launchWindow = window as Window & {
-      launchQueue?: {
-        setConsumer: (
-          consumer: (params: { files: Array<{ getFile: () => Promise<File> }> }) => void,
-        ) => void;
-      };
-    };
-    launchWindow.launchQueue?.setConsumer((params) => {
-      void params.files[0]?.getFile().then(async (file) => {
-        if (mounted) {
-          if (!file.name.toLowerCase().endsWith('.json') || file.size > 5_000_000)
-            setShareNotice('Selecione um JSON de até 5 MB.');
-          else setPendingImport({ name: file.name, text: await file.text() });
-        }
-      });
-    });
-    return () => {
-      mounted = false;
-      window.removeEventListener('tita-native-json-received', receiveNative);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!pendingImport) {
-      setImportPreview(null);
-      return;
-    }
-    let mounted = true;
-    const program = validateShareableProgram(pendingImport.text);
-    if (program.valid && program.shareable) {
-      setImportPreview({
-        valid: true,
-        type: program.shareable.kind === 'routine' ? 'Rotina Titã' : 'Programa Titã',
-        errors: [],
-      });
-    } else {
-      setImportPreview(null);
-      void (async () => {
-        const db = getAppDatabase();
-        if (!db.isOpen()) await db.open();
-        const backup = await preflightImport(db, pendingImport.text);
-        if (mounted)
-          setImportPreview({
-            valid: backup.valid,
-            type: backup.sourceFormat === 'legacy-v1' ? 'Backup da versão antiga' : 'Backup Titã',
-            errors: backup.valid ? [] : [...program.errors, ...backup.errors],
-          });
-      })().catch((error: unknown) => {
-        if (mounted)
-          setImportPreview({
-            valid: false,
-            type: 'JSON inválido',
-            errors: [error instanceof Error ? error.message : 'Falha ao validar JSON.'],
-          });
-      });
-    }
-    return () => {
-      mounted = false;
-    };
-  }, [pendingImport]);
+  }, [loadData, version]);
 
   // Handlers
   const handleOpenCreate = () => {
@@ -290,112 +185,72 @@ export const RoutinesView: React.FC = () => {
     }
   };
 
+  /** Uma rotina ou a semana toda, no formato que o app sabe ler de volta. */
+  const toShareable = async (selected: readonly Routine[], kind: 'routine' | 'program') => {
+    const used = new Set(
+      selected.flatMap(({ exercises }) => exercises.map((slot) => slot.exerciseId)),
+    );
+    const exercises = (await libraryService.getExercises()).filter(({ id }) => used.has(id));
+    const now = new Date().toISOString();
+    const first = selected[0]!;
+    const base = { schemaVersion: 1, createdAt: now, updatedAt: now };
+    const programId = generateId('prog');
+    const program: Program = {
+      ...base,
+      id: programId,
+      name: kind === 'program' ? 'Treino da semana' : first.name,
+      description: kind === 'program' ? undefined : first.notes,
+      progressionStrategy:
+        first.defaultProgressionStrategy ?? ProgressionStrategyType.DOUBLE_PROGRESSION,
+      durationWeeks: 4,
+      daysPerWeek: selected.filter((item) => item.weekday && !isOptionalRoutine(item)).length,
+      active: true,
+      weeks: [
+        {
+          ...base,
+          id: generateId('week'),
+          programId,
+          weekNumber: 1,
+          routineIds: selected.map(({ id }) => id),
+        },
+      ],
+    };
+    return exportProgramToShareableJson(program, selected, exercises, APP_VERSION, kind);
+  };
+
   const handleExportRoutine = async (routine: Routine, wholeWeek = false) => {
     try {
-      const allExercises = await libraryService.getExercises();
-      const selectedRoutines = wholeWeek ? sortRoutinesByWeekday(routines) : [routine];
-      const usedExerciseIds = new Set(
-        selectedRoutines.flatMap((item) => item.exercises.map((slot) => slot.exerciseId)),
-      );
-      const usedExercises = allExercises.filter((exercise) => usedExerciseIds.has(exercise.id));
-      const now = new Date().toISOString();
-      const programId = generateId('prog');
-      const programWrapper: Program = {
-        id: programId,
-        schemaVersion: 1,
-        createdAt: now,
-        updatedAt: now,
-        name: wholeWeek ? 'Programa semanal' : routine.name,
-        description: wholeWeek ? 'Rotinas da semana' : (routine.notes ?? 'Ficha de treino'),
-        progressionStrategy:
-          routine.defaultProgressionStrategy ?? ProgressionStrategyType.DOUBLE_PROGRESSION,
-        durationWeeks: 4,
-        daysPerWeek: selectedRoutines.filter((item) => item.weekday && !isOptionalRoutine(item))
-          .length,
-        active: true,
-        weeks: [
-          {
-            id: generateId('week'),
-            programId,
-            schemaVersion: 1,
-            createdAt: now,
-            updatedAt: now,
-            weekNumber: 1,
-            routineIds: selectedRoutines.map((item) => item.id),
-          },
-        ],
-      };
-      const json = exportProgramToShareableJson(
-        programWrapper,
-        selectedRoutines,
-        usedExercises,
-        APP_VERSION,
-        wholeWeek ? 'program' : 'routine',
-      );
-      const blob = new Blob([json], { type: 'application/json' });
+      const kind = wholeWeek ? 'program' : 'routine';
+      const json = await toShareable(wholeWeek ? sortRoutinesByWeekday(routines) : [routine], kind);
       const slug =
         routine.name
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
           .toLowerCase()
           .replace(/[^a-z0-9]+/g, '-')
-          .replace(/(^-|-$)/g, '') || 'ficha';
-      const fileName = wholeWeek ? 'tita-programa-semanal.json' : `${slug}-rotina.json`;
-      const result = await fileShareAdapter.shareFile({
-        fileName,
-        blob,
-        text: `Ficha de Treino: ${routine.name}`,
-      });
-      if (result.method !== 'native-share' && result.method !== 'web-share') {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = fileName;
-        a.click();
-        URL.revokeObjectURL(url);
-      }
-      setShareNotice(
-        wholeWeek ? 'Programa semanal exportado.' : `Rotina "${routine.name}" exportada.`,
+          .replace(/(^-|-$)/g, '') || 'rotina';
+      await saveOrShareFile(
+        wholeWeek ? 'tita-treino-da-semana.json' : `${slug}-rotina.json`,
+        json,
+        wholeWeek ? 'Treino da semana' : routine.name,
       );
-    } catch (err) {
-      setShareNotice(err instanceof Error ? err.message : 'Erro ao exportar ficha.');
+      setShareNotice(wholeWeek ? 'Treino da semana salvo.' : `Rotina "${routine.name}" salva.`);
+    } catch {
+      setShareNotice('O arquivo não foi salvo.');
     }
   };
 
-  const handleImportRoutineFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const handleCopyLink = async () => {
     try {
-      if (!file.name.toLowerCase().endsWith('.json') || file.size > 5_000_000)
-        throw new Error('Selecione um JSON de até 5 MB.');
-      setPendingImport({ name: file.name, text: await file.text() });
-    } catch (err) {
-      setShareNotice(err instanceof Error ? err.message : 'Erro ao importar ficha.');
-    } finally {
-      if (importFileInputRef.current) importFileInputRef.current.value = '';
-    }
-  };
-
-  const confirmImport = async () => {
-    if (!pendingImport || !importPreview?.valid) return;
-    try {
-      const db = getAppDatabase();
-      if (!db.isOpen()) await db.open();
-      await libraryService.initialize();
-      const program = validateShareableProgram(pendingImport.text);
-      if (program.valid && program.shareable) {
-        const result = await importShareableProgram(db, program.shareable);
-        setShareNotice(`${result.routineIds.length} rotina(s) importada(s).`);
-      } else {
-        const backup = await preflightImport(db, pendingImport.text);
-        if (!backup.valid || !backup.backup)
-          throw new Error([...program.errors, ...backup.errors].join('; '));
-        const result = await executeImport(db, backup.backup, { mode: 'merge_keep_existing' });
-        if (!result.success) throw new Error(result.error ?? 'Falha ao importar backup.');
-        setShareNotice('Backup importado. O que já estava no aparelho continua igual.');
-      }
-      setPendingImport(null);
-      await loadData();
-    } catch (err) {
-      setShareNotice(err instanceof Error ? err.message : 'Erro ao importar JSON.');
+      const json = await toShareable(sortRoutinesByWeekday(routines), 'program');
+      const link = await createProgramLink(
+        isNativePlatform() ? PUBLIC_ORIGIN : window.location.origin,
+        json,
+      );
+      await navigator.clipboard.writeText(link);
+      setShareNotice('Link copiado. O treino vai dentro dele, sem passar por servidor.');
+    } catch {
+      setShareNotice('O link não foi copiado. Salve o treino em arquivo e mande o arquivo.');
     }
   };
 
@@ -427,28 +282,25 @@ export const RoutinesView: React.FC = () => {
       <header className="tita-routines__head">
         <h1 className="tita-page-title">Rotinas</h1>
         <div>
-          <AnchoredMenu
-            label="Mais opções de rotinas"
-            trigger={<span data-testid="routine-more-actions">Mais opções</span>}
-          >
-            <button onClick={() => setIsDiscoveryOpen(true)} data-testid="open-discovery-btn">
-              Ajudar a escolher uma ficha
-            </button>
-            <button
-              onClick={() => importFileInputRef.current?.click()}
-              data-testid="import-routine-btn"
+          {routines.length > 0 && activeTab === 'active' && (
+            <AnchoredMenu
+              label="Mais opções de rotinas"
+              trigger={<span data-testid="routine-more-actions">Mais opções</span>}
             >
-              Importar arquivo
-            </button>
-            {routines.length > 0 && activeTab === 'active' && (
+              <button onClick={() => void handleCopyLink()} data-testid="copy-week-link-btn">
+                Copiar link do treino
+              </button>
               <button
                 onClick={() => void handleExportRoutine(routines[0]!, true)}
                 data-testid="export-week-btn"
               >
-                Exportar a semana
+                Salvar treino em arquivo
               </button>
-            )}
-          </AnchoredMenu>
+            </AnchoredMenu>
+          )}
+          <Button variant="secondary" onClick={pickFile} data-testid="import-routine-btn">
+            Trazer meu treino
+          </Button>
           <Button
             variant="secondary"
             onClick={() => setIsTemplateBrowserOpen(true)}
@@ -464,49 +316,7 @@ export const RoutinesView: React.FC = () => {
             Nova rotina
           </Button>
         </div>
-        <input
-          ref={importFileInputRef}
-          type="file"
-          accept=".json,application/json"
-          hidden
-          onChange={handleImportRoutineFile}
-          data-testid="import-routine-file-input"
-        />
       </header>
-
-      <Dialog
-        isOpen={Boolean(pendingImport)}
-        onClose={() => setPendingImport(null)}
-        title="Importar arquivo"
-        footer={
-          <div style={{ display: 'flex', gap: 'var(--tita-space-2)' }}>
-            <Button variant="secondary" onClick={() => setPendingImport(null)}>
-              Cancelar
-            </Button>
-            <Button
-              variant="primary"
-              disabled={!importPreview?.valid}
-              onClick={() => void confirmImport()}
-              data-testid="confirm-json-import"
-            >
-              Confirmar importação
-            </Button>
-          </div>
-        }
-      >
-        <p>
-          <strong>Arquivo:</strong> {pendingImport?.name}
-        </p>
-        <p>
-          <strong>Tipo:</strong> {importPreview?.type ?? 'Validando…'}
-        </p>
-        {importPreview?.errors.map((error) => (
-          <p role="alert" key={error}>
-            {error}
-          </p>
-        ))}
-        <p>Nada do que já está no aparelho é substituído.</p>
-      </Dialog>
 
       {activeTab === 'active' && weekdaySuggestions.length > 0 && (
         <section className="tita-routine-organizer" aria-label="Organizar suas rotinas">
@@ -560,7 +370,7 @@ export const RoutinesView: React.FC = () => {
                 onClick={() => void applyWeekdaySuggestions()}
                 data-testid="apply-weekday-suggestions"
               >
-                {organizing ? 'Aplicando…' : 'Aplicar dias selecionados'}
+                {organizing ? 'Aplicando...' : 'Aplicar dias selecionados'}
               </Button>
             </div>
           )}
@@ -609,8 +419,11 @@ export const RoutinesView: React.FC = () => {
               ? 'Monte a sua escolhendo os exercícios, ou comece por uma ficha pronta e mude o que quiser.'
               : 'Rotinas arquivadas saem da lista, mas o histórico delas continua.'
           }
-          actionLabel={activeTab === 'active' ? 'Criar rotina' : undefined}
-          onAction={activeTab === 'active' ? handleOpenCreate : undefined}
+          action={
+            activeTab === 'active'
+              ? { label: 'Criar rotina', onClick: handleOpenCreate }
+              : undefined
+          }
         />
       ) : (
         <ul className="tita-routines__list" data-testid="routines-grid">
@@ -646,7 +459,7 @@ export const RoutinesView: React.FC = () => {
                           onClick={() => void handleExportRoutine(routine)}
                           data-testid={`export-routine-btn-${routine.id}`}
                         >
-                          Exportar
+                          Salvar em arquivo
                         </button>
                         <button
                           onClick={() => void handleArchive(routine)}
@@ -654,28 +467,6 @@ export const RoutinesView: React.FC = () => {
                         >
                           Arquivar
                         </button>
-                        <HelpAction
-                          screen="routine"
-                          getContext={async () => {
-                            const summary = routineSummary(
-                              routine,
-                              await libraryService.getExercises(),
-                            );
-                            return {
-                              ...summary,
-                              data: {
-                                ...summary.data,
-                                strategy: routine.defaultProgressionStrategy ?? null,
-                                exerciseStrategies: routine.exercises.map(
-                                  (e) =>
-                                    e.progressionStrategy ??
-                                    routine.defaultProgressionStrategy ??
-                                    null,
-                                ),
-                              },
-                            };
-                          }}
-                        />
                       </>
                     ) : (
                       <button
@@ -687,6 +478,13 @@ export const RoutinesView: React.FC = () => {
                     )}
                   </AnchoredMenu>
                 </div>
+                {routine.groups?.length ? (
+                  <p className="tita-routine-card__notes">
+                    {routine.groups.length === 1
+                      ? 'Tem 1 conjugado'
+                      : `Tem ${routine.groups.length} conjugados`}
+                  </p>
+                ) : null}
                 {routine.notes && <p className="tita-routine-card__notes">{routine.notes}</p>}
                 <ol>
                   {routine.exercises.map((slot) => (
@@ -714,13 +512,6 @@ export const RoutinesView: React.FC = () => {
                       >
                         Editar
                       </Button>
-                      <IntelligenceAction
-                        key={routine.updatedAt}
-                        label="Analisar rotina"
-                        getSummary={async () =>
-                          routineSummary(routine, await libraryService.getExercises())
-                        }
-                      />
                     </>
                   ) : (
                     <Button
@@ -750,20 +541,12 @@ export const RoutinesView: React.FC = () => {
       {/* Template Browser Dialog */}
       <TemplateBrowserDialog
         isOpen={isTemplateBrowserOpen}
-        onClose={() => setIsTemplateBrowserOpen(false)}
+        onClose={() => {
+          setIsTemplateBrowserOpen(false);
+          if (params.has('fichas')) setParams({}, { replace: true });
+        }}
         templateService={templateService}
         onTemplateCloned={() => {
-          loadData();
-          setActiveTab('active');
-        }}
-      />
-
-      {/* Discovery Wizard Dialog */}
-      <DiscoveryWizardDialog
-        isOpen={isDiscoveryOpen}
-        onClose={() => setIsDiscoveryOpen(false)}
-        templateService={templateService}
-        onProgramSelected={() => {
           loadData();
           setActiveTab('active');
         }}

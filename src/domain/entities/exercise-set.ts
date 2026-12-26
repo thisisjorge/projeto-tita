@@ -1,4 +1,5 @@
 import type { EntityId, ISODateTimeString } from '../common/types.js';
+import type { SetTechnique } from './set-technique.js';
 import type { SetType } from '../enums/set-type.js';
 
 /**
@@ -8,7 +9,7 @@ import type { SetType } from '../enums/set-type.js';
  * NOTE: 0 is a valid value for weight (bodyweight), reps (failed rep attempt),
  * painLevel (pain-free), and rir (0 RIR = failure). Never treat 0 as absent.
  */
-export interface ExerciseSet {
+export interface ExerciseSet extends SetTechnique {
   /** Stable set identifier */
   readonly id: EntityId;
   /** 1-based sequential set number within the exercise */

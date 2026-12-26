@@ -1,5 +1,6 @@
 import type { Exercise } from '../entities/exercise.js';
 import type { ActiveWorkout } from '../entities/active-workout.js';
+import { freshTechnique } from '../entities/set-technique.js';
 import type { ExerciseSet } from '../entities/exercise-set.js';
 import { WorkoutStatus } from '../enums/workout-status.js';
 import { generateId } from '../common/id.js';
@@ -142,8 +143,12 @@ export function substituteFutureSets(
       completed: false,
       weight: previous?.weight,
       reps: sameMovement(current, replacement) ? set.reps : previous?.reps,
-      restTargetSeconds: replacement.defaultRestSeconds ?? slot.targetRestSeconds,
+      restTargetSeconds: set.restTargetSeconds ?? slot.targetRestSeconds,
       groupId: set.groupId,
+      ...freshTechnique(
+        { ...set, drops: set.drops?.map((drop) => ({ ...drop, weight: undefined })) },
+        previous,
+      ),
     };
   });
   const replacementSlot = {
@@ -152,7 +157,13 @@ export function substituteFutureSets(
     exerciseName: replacement.name,
     order: slot.order,
     sets,
-    targetRestSeconds: replacement.defaultRestSeconds ?? slot.targetRestSeconds,
+    targetRestSeconds: slot.targetRestSeconds ?? replacement.defaultRestSeconds,
+    notes: slot.notes,
+    // O exercício original volta a ser opção, caso a máquina desocupe.
+    alternativeIds: slot.alternativeIds && [
+      current.id,
+      ...slot.alternativeIds.filter((id) => id !== replacement.id),
+    ],
   };
   const exercises = [...workout.exercises];
   exercises.splice(

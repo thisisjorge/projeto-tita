@@ -1,12 +1,14 @@
 import type { EntityId } from '../domain/common/types.js';
-import type { ProgressionStrategyType } from '../domain/enums/progression-strategy-type.js';
-import type { WeekPhase } from '../domain/enums/week-phase.js';
-import type { GroupType } from '../domain/enums/group-type.js';
+import { ProgressionStrategyType } from '../domain/enums/progression-strategy-type.js';
+import { WeekPhase } from '../domain/enums/week-phase.js';
+import { GroupType } from '../domain/enums/group-type.js';
 import { SetType } from '../domain/enums/set-type.js';
+import { techniqueOf, type SetDrop, type SetTechnique } from '../domain/entities/set-technique.js';
+import { calculateSha256, serializeDeterministicJson } from './backup-grammar.js';
 import type { Program } from '../domain/entities/program.js';
 import type { Routine, RoutineExercise, RoutineGroup } from '../domain/entities/routine.js';
 import type { Exercise } from '../domain/entities/exercise.js';
-import type { ExerciseRole } from '../domain/enums/exercise-role.js';
+import { ExerciseRole } from '../domain/enums/exercise-role.js';
 import { normalizeExerciseQuery } from '../services/exercise-search.js';
 import type { TitaDatabase } from '../repositories/interfaces/database.interface.js';
 import { generateId } from '../domain/common/id.js';
@@ -15,7 +17,7 @@ import { isWeekday, sortRoutinesByWeekday, type Weekday } from '../domain/weekda
 export const PROGRAM_SHARE_FORMAT = 'titan-program' as const;
 export const CURRENT_PROGRAM_SHARE_SCHEMA_VERSION = 1 as const;
 
-export interface ShareableSetTemplate {
+export interface ShareableSetTemplate extends SetTechnique {
   readonly setNumber: number;
   readonly type?: SetType;
   readonly targetLoad?: number;
@@ -37,6 +39,7 @@ export interface ShareableRoutineExercise {
   readonly restSeconds?: number;
   readonly notes?: string;
   readonly progressionStrategy?: ProgressionStrategyType;
+  readonly alternativeIds?: readonly string[];
 }
 
 export interface ShareableRoutineGroup {
@@ -106,14 +109,179 @@ export interface ValidateProgramShareResult {
   readonly errors: readonly string[];
 }
 
+type Raw = Record<string, unknown>;
+
+const LIMITS = { routines: 31, exercises: 60, sets: 40, custom: 200, weeks: 104, drops: 6 };
+
+const PERSONAL_KEYS = ['workouts', 'workoutSnapshots', 'history', 'measurements', 'activeWorkout'];
+
+/** Lê o que veio de fora campo a campo. Só o que está aqui entra no app. */
+class Reader {
+  readonly errors: string[] = [];
+
+  fail(message: string): undefined {
+    if (!this.errors.includes(message)) this.errors.push(message);
+    return undefined;
+  }
+  object(value: unknown): Raw | null {
+    return value && typeof value === 'object' && !Array.isArray(value) ? (value as Raw) : null;
+  }
+  list(value: unknown, max: number, what: string): unknown[] {
+    if (!Array.isArray(value)) return [];
+    if (value.length > max) this.fail(`O arquivo tem ${what} demais (o máximo é ${max}).`);
+    return value.slice(0, max);
+  }
+  text(value: unknown, max: number, what: string): string | undefined {
+    if (value === undefined || value === null) return undefined;
+    if (typeof value !== 'string') return this.fail(`${what} inválido.`);
+    if (/<\s*[a-z!/?]/i.test(value)) return this.fail(`${what} não pode ter código HTML.`);
+    // eslint-disable-next-line no-control-regex
+    const clean = value.replace(
+      /[\u0000-\u0008\u000b-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,
+      '',
+    );
+    if (clean.length > max) return this.fail(`${what} é longo demais.`);
+    return clean.trim() || undefined;
+  }
+  number(value: unknown, max: number, integer = false): number | undefined {
+    if (value === undefined || value === null) return undefined;
+    if (
+      typeof value !== 'number' ||
+      !Number.isFinite(value) ||
+      value < 0 ||
+      value > max ||
+      (integer && !Number.isInteger(value))
+    )
+      return this.fail('O arquivo tem um número fora do esperado.');
+    return value;
+  }
+  choice<T extends string>(value: unknown, options: Record<string, T>): T | undefined {
+    if (value === undefined || value === null) return undefined;
+    return Object.values(options).includes(value as T)
+      ? (value as T)
+      : this.fail('O arquivo tem uma opção que este app não conhece.');
+  }
+}
+
+const defined = <T extends object>(value: T): T =>
+  Object.fromEntries(Object.entries(value).filter(([, item]) => item !== undefined)) as T;
+
+function readTechnique(read: Reader, raw: Raw): SetTechnique {
+  const cluster = read.object(raw.cluster);
+  const blocks = read.number(cluster?.blocks, 20, true);
+  const reps = read.number(cluster?.reps, 100, true);
+  return techniqueOf({
+    holdSeconds: read.number(raw.holdSeconds, 60),
+    cue: read.text(raw.cue, 200, 'Lembrete'),
+    drops: read.list(raw.drops, LIMITS.drops, 'quedas').map((item): SetDrop => {
+      const drop = read.object(item) ?? {};
+      return defined({
+        weight: read.number(drop.weight, 2000),
+        reps: read.number(drop.reps, 1000, true),
+        toFailure: drop.toFailure === true ? true : undefined,
+        loadFactor: read.number(drop.loadFactor, 1),
+      });
+    }),
+    cluster:
+      blocks && reps
+        ? { blocks, reps, restSeconds: read.number(cluster?.restSeconds, 600) ?? 10 }
+        : undefined,
+  });
+}
+
+function readRoutine(read: Reader, value: unknown, index: number): ShareableRoutine | null {
+  const raw = read.object(value);
+  const name = raw && read.text(raw.name, 120, 'Nome de rotina');
+  if (!raw || !name || !Array.isArray(raw.exercises)) {
+    read.fail('Rotina compartilhada inválida');
+    return null;
+  }
+  if (raw.weekday !== undefined && raw.weekday !== null && !isWeekday(raw.weekday))
+    read.fail(`Dia da semana inválido na rotina '${name}'`);
+  const slots = new Map<number, number>();
+  const exercises = read
+    .list(raw.exercises, LIMITS.exercises, 'exercícios')
+    .flatMap((item, position): ShareableRoutineExercise[] => {
+      const exercise = read.object(item);
+      const exerciseId = read.text(exercise?.exerciseId, 120, 'Exercício');
+      if (!exercise || !exerciseId || !Array.isArray(exercise.sets) || !exercise.sets.length) {
+        read.fail(`Exercício inválido na rotina '${name}'`);
+        return [];
+      }
+      const order = typeof exercise.order === 'number' ? exercise.order : position;
+      slots.set(order, position);
+      return [
+        defined({
+          exerciseId,
+          exerciseName: read.text(exercise.exerciseName, 160, 'Nome de exercício'),
+          order,
+          sets: read
+            .list(exercise.sets, LIMITS.sets, 'séries')
+            .map((entry, setIndex): ShareableSetTemplate => {
+              const set = read.object(entry) ?? {};
+              return defined({
+                setNumber: setIndex + 1,
+                type: read.choice(set.type, SetType),
+                targetLoad: read.number(set.targetLoad, 2000),
+                targetReps: read.number(set.targetReps, 86_400),
+                minReps: read.number(set.minReps, 1000),
+                maxReps: read.number(set.maxReps, 1000),
+                targetRpe: read.number(set.targetRpe, 10),
+                targetRir: read.number(set.targetRir, 10),
+                targetDurationSeconds: read.number(set.targetDurationSeconds, 86_400),
+                restSeconds: read.number(set.restSeconds, 3600),
+                notes: read.text(set.notes, 1000, 'Nota de série'),
+                ...readTechnique(read, set),
+              });
+            }),
+          restSeconds: read.number(exercise.restSeconds, 3600),
+          notes: read.text(exercise.notes, 2000, 'Nota de exercício'),
+          progressionStrategy: read.choice(exercise.progressionStrategy, ProgressionStrategyType),
+          alternativeIds: Array.isArray(exercise.alternativeIds)
+            ? read
+                .list(exercise.alternativeIds, 12, 'alternativas')
+                .flatMap((id) => read.text(id, 120, 'Exercício') ?? [])
+            : undefined,
+        }),
+      ];
+    });
+  return defined({
+    localRefId: read.text(raw.localRefId, 120, 'Referência') ?? `rotina-${index + 1}`,
+    name,
+    weekday: isWeekday(raw.weekday) ? raw.weekday : undefined,
+    optional: typeof raw.optional === 'boolean' ? raw.optional : undefined,
+    defaultProgressionStrategy: read.choice(
+      raw.defaultProgressionStrategy,
+      ProgressionStrategyType,
+    ),
+    notes: read.text(raw.notes, 4000, 'Nota de rotina'),
+    exercises,
+    groups: Array.isArray(raw.groups)
+      ? read.list(raw.groups, LIMITS.exercises, 'conjugados').flatMap((item) => {
+          const group = read.object(item);
+          const orders = (
+            Array.isArray(group?.exerciseSlotOrders) ? group.exerciseSlotOrders : []
+          ).filter((order): order is number => slots.has(order as number));
+          return group && orders.length > 1
+            ? [
+                defined({
+                  type: read.choice(group.type, GroupType) ?? GroupType.SUPERSET,
+                  exerciseSlotOrders: orders,
+                  restAfterSeconds: read.number(group.restAfterSeconds, 3600),
+                }),
+              ]
+            : [];
+        })
+      : undefined,
+  });
+}
+
 /**
- * Validates a shareable program JSON payload against schema invariants (REQ-16).
- * Ensures zero personal workout history, valid program structure, and routine references.
+ * Valida um treino compartilhado (arquivo ou link) e devolve uma cópia só com os campos conhecidos.
+ * Nunca aceita histórico pessoal.
  */
 export function validateShareableProgram(jsonString: string): ValidateProgramShareResult {
-  const errors: string[] = [];
   let parsed: unknown;
-
   try {
     parsed = JSON.parse(jsonString);
   } catch (err) {
@@ -122,79 +290,136 @@ export function validateShareableProgram(jsonString: string): ValidateProgramSha
       errors: [`JSON inválido: ${err instanceof Error ? err.message : String(err)}`],
     };
   }
+  const read = new Reader();
+  const payload = read.object(parsed);
+  if (!payload) return { valid: false, errors: ['O payload do programa deve ser um objeto JSON'] };
 
-  if (typeof parsed !== 'object' || parsed === null) {
-    return { valid: false, errors: ['O payload do programa deve ser um objeto JSON'] };
-  }
-
-  const payload = parsed as Partial<TitanProgramShareV1>;
-
-  if (payload.format !== PROGRAM_SHARE_FORMAT) {
-    errors.push(
-      `Formato inválido: esperado '${PROGRAM_SHARE_FORMAT}', recebido '${payload.format}'`,
-    );
-  }
-
-  if (payload.schemaVersion !== CURRENT_PROGRAM_SHARE_SCHEMA_VERSION) {
-    errors.push(
+  if (payload.format !== PROGRAM_SHARE_FORMAT)
+    return {
+      valid: false,
+      errors: [
+        `Formato inválido: esperado '${PROGRAM_SHARE_FORMAT}', recebido '${payload.format}'`,
+      ],
+    };
+  if (payload.schemaVersion !== CURRENT_PROGRAM_SHARE_SCHEMA_VERSION)
+    read.fail(
       `Versão de schema incompatível: suportada ${CURRENT_PROGRAM_SHARE_SCHEMA_VERSION}, recebida ${payload.schemaVersion}`,
     );
-  }
-
-  if (!payload.program || typeof payload.program !== 'object') {
-    errors.push('Campo obrigatório "program" ausente');
-  } else {
-    if (!payload.program.name || typeof payload.program.name !== 'string') {
-      errors.push('Nome do programa ausente ou inválido');
-    }
-    if (!Array.isArray(payload.program.weeks) || payload.program.weeks.length === 0) {
-      errors.push('O programa deve conter ao menos 1 semana planejada');
-    }
-  }
-
-  if (!Array.isArray(payload.routines) || payload.routines.length === 0) {
-    errors.push('O programa compartilhado deve conter ao menos 1 rotina');
-  } else {
-    for (const routine of payload.routines) {
-      if (
-        !routine ||
-        typeof routine !== 'object' ||
-        typeof routine.name !== 'string' ||
-        !Array.isArray(routine.exercises)
-      ) {
-        errors.push('Rotina compartilhada inválida');
-        continue;
-      }
-      if (routine.weekday !== undefined && !isWeekday(routine.weekday))
-        errors.push(`Dia da semana inválido na rotina '${routine.name}'`);
-      for (const exercise of routine.exercises) {
-        if (!exercise || typeof exercise.exerciseId !== 'string' || !Array.isArray(exercise.sets))
-          errors.push(`Exercício inválido na rotina '${routine.name}'`);
-      }
-    }
-  }
-
-  // Strictly enforce ZERO personal training records (history-free guarantee)
-  const suspiciousKeys = [
-    'workouts',
-    'workoutSnapshots',
-    'history',
-    'measurements',
-    'activeWorkout',
-  ];
-  for (const key of suspiciousKeys) {
-    if (key in (parsed as Record<string, unknown>)) {
-      errors.push(
+  for (const key of PERSONAL_KEYS)
+    if (key in payload)
+      read.fail(
         `Violação de privacidade: o formato compartilhado não pode conter dados pessoais ('${key}')`,
       );
-    }
-  }
 
-  if (errors.length > 0) {
-    return { valid: false, errors };
-  }
+  const program = read.object(payload.program);
+  if (!program) read.fail('Campo obrigatório "program" ausente');
+  const name = read.text(program?.name, 120, 'Nome do programa');
+  if (program && !name) read.fail('Nome do programa ausente ou inválido');
+  if (program && (!Array.isArray(program.weeks) || program.weeks.length === 0))
+    read.fail('O programa deve conter ao menos 1 semana planejada');
+  if (!Array.isArray(payload.routines) || payload.routines.length === 0)
+    read.fail('O programa compartilhado deve conter ao menos 1 rotina');
 
-  return { valid: true, shareable: parsed as TitanProgramShareV1, errors: [] };
+  const routines = read
+    .list(payload.routines, LIMITS.routines, 'rotinas')
+    .flatMap((routine, index) => readRoutine(read, routine, index) ?? []);
+  const refs = new Set(routines.map((routine) => routine.localRefId));
+  const weeks = read.list(program?.weeks, LIMITS.weeks, 'semanas').map((item, index) => {
+    const week = read.object(item) ?? {};
+    return defined({
+      weekNumber: read.number(week.weekNumber, 1000, true) ?? index + 1,
+      weekPhase: read.choice(week.weekPhase, WeekPhase),
+      name: read.text(week.name, 120, 'Nome de semana'),
+      routineRefIds: read
+        .list(week.routineRefIds, 100, 'rotinas na semana')
+        .filter((id): id is string => typeof id === 'string' && refs.has(id)),
+      volumeFactor: read.number(week.volumeFactor, 10),
+      targetRir: read.number(week.targetRir, 10),
+      notes: read.text(week.notes, 2000, 'Nota de semana'),
+    });
+  });
+  const strings = (value: unknown, max: number) =>
+    read.list(value, max, 'itens').flatMap((item) => read.text(item, 1000, 'Texto') ?? []);
+  const customExercises = read
+    .list(payload.customExercises, LIMITS.custom, 'exercícios próprios')
+    .flatMap((item): ShareableCustomExercise[] => {
+      const raw = read.object(item);
+      const id = read.text(raw?.id, 120, 'Exercício');
+      const title = read.text(raw?.name, 160, 'Nome de exercício');
+      if (!raw || !id || !title) {
+        read.fail('Exercício próprio inválido');
+        return [];
+      }
+      return [
+        defined({
+          id,
+          name: title,
+          primaryMuscle: read.text(raw.primaryMuscle, 60, 'Músculo') ?? 'Outro',
+          secondaryMuscles: strings(raw.secondaryMuscles, 20),
+          equipment: read.text(raw.equipment, 60, 'Equipamento') ?? 'Outro',
+          category: read.text(raw.category, 60, 'Categoria') ?? 'Força',
+          instructions: strings(raw.instructions, 30),
+          aliases: strings(raw.aliases, 30),
+          roles: strings(raw.roles, 10).flatMap((role) => read.choice(role, ExerciseRole) ?? []),
+          defaultRestSeconds: read.number(raw.defaultRestSeconds, 3600),
+          increment: read.number(raw.increment, 100),
+          license: read.text(raw.license, 200, 'Licença'),
+          attribution: read.text(raw.attribution, 500, 'Atribuição'),
+        }),
+      ];
+    });
+
+  if (read.errors.length > 0 || !name) return { valid: false, errors: read.errors };
+  return {
+    valid: true,
+    errors: [],
+    shareable: defined({
+      format: PROGRAM_SHARE_FORMAT,
+      schemaVersion: CURRENT_PROGRAM_SHARE_SCHEMA_VERSION,
+      appVersion: read.text(payload.appVersion, 40, 'Versão') ?? '',
+      exportedAt: read.text(payload.exportedAt, 40, 'Data') ?? '',
+      kind: payload.kind === 'routine' ? ('routine' as const) : ('program' as const),
+      program: defined({
+        name,
+        description: read.text(program?.description, 2000, 'Descrição'),
+        progressionStrategy:
+          read.choice(program?.progressionStrategy, ProgressionStrategyType) ??
+          ProgressionStrategyType.DOUBLE_PROGRESSION,
+        durationWeeks: read.number(program?.durationWeeks, 520) ?? weeks.length,
+        daysPerWeek: read.number(program?.daysPerWeek, 14) ?? routines.length,
+        weeks,
+      }),
+      routines,
+      customExercises: customExercises.length > 0 ? customExercises : undefined,
+    }),
+  };
+}
+
+/** Mesmo treino, mesma impressão, não importa quando ou por onde chegou. */
+export async function programFingerprint(shareable: TitanProgramShareV1): Promise<string> {
+  const routines = shareable.routines.map(({ localRefId: _ref, ...routine }) => routine);
+  return calculateSha256(serializeDeterministicJson({ name: shareable.program.name, routines }));
+}
+
+/** O programa que já trouxe este mesmo treino e ainda tem rotina ativa, se houver. */
+export async function findImportedProgram(
+  db: TitaDatabase,
+  shareable: TitanProgramShareV1,
+): Promise<Program | null> {
+  const fingerprint = await programFingerprint(shareable);
+  return db.transaction(['programs', 'routines'], 'readonly', async (tx) => {
+    const [programs, routines] = await Promise.all([
+      tx.getStore<Program>('programs').getAll(),
+      tx.getStore<Routine>('routines').getAll(),
+    ]);
+    return (
+      programs.find(
+        (program) =>
+          program.importFingerprint === fingerprint &&
+          routines.some((routine) => routine.programId === program.id && !routine.deletedAt),
+      ) ?? null
+    );
+  });
 }
 
 /**
@@ -234,16 +459,18 @@ export function exportProgramToShareableJson(
         targetDurationSeconds: s.targetDurationSeconds,
         restSeconds: s.restSeconds,
         notes: s.notes,
+        ...techniqueOf(s),
       })),
       restSeconds: e.restSeconds,
       notes: e.notes,
       progressionStrategy: e.progressionStrategy,
+      alternativeIds: e.alternativeIds,
     })),
     groups: r.groups?.map((g) => ({
       type: g.type,
       exerciseSlotOrders: g.exerciseSlotIds
-        .map((slotId) => r.exercises.find((ex) => ex.id === slotId)?.order ?? 0)
-        .filter((order) => order > 0),
+        .map((slotId) => r.exercises.find((ex) => ex.id === slotId)?.order)
+        .filter((order): order is number => order !== undefined),
       restAfterSeconds: g.restAfterSeconds,
     })),
   }));
@@ -316,6 +543,7 @@ export async function importShareableProgram(
 ): Promise<ImportProgramShareResult> {
   const now = new Date().toISOString();
   const programId = generateId('prog');
+  const importFingerprint = await programFingerprint(shareable);
   const routineIdMap = new Map<string, EntityId>();
   const importedRoutineIds: EntityId[] = [];
   const importedExerciseIds: EntityId[] = [];
@@ -392,10 +620,12 @@ export async function importShareableProgram(
             targetDurationSeconds: s.targetDurationSeconds,
             restSeconds: s.restSeconds,
             notes: s.notes,
+            ...techniqueOf(s),
           })),
           restSeconds: e.restSeconds,
           notes: e.notes,
           progressionStrategy: e.progressionStrategy,
+          alternativeIds: e.alternativeIds,
         };
       });
 
@@ -453,10 +683,15 @@ export async function importShareableProgram(
       daysPerWeek: shareable.program.daysPerWeek,
       weeks: clonedWeeks,
       active: options.activate ?? false,
+      importFingerprint,
       createdAt: now,
       updatedAt: now,
     };
 
+    // Só um programa vale por vez. Os outros continuam salvos, com as rotinas intactas.
+    if (clonedProgram.active)
+      for (const other of await programStore.getAll())
+        if (other.active) await programStore.put({ ...other, active: false, updatedAt: now });
     await programStore.put(clonedProgram);
   });
 

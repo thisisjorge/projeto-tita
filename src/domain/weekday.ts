@@ -21,6 +21,16 @@ export const WEEKDAY_SHORT: Record<Weekday, string> = {
   DOMINGO: 'Dom',
 };
 
+export const WEEKDAY_LABELS: Record<Weekday, string> = {
+  SEGUNDA: 'Segunda',
+  TERÇA: 'Terça',
+  QUARTA: 'Quarta',
+  QUINTA: 'Quinta',
+  SEXTA: 'Sexta',
+  SÁBADO: 'Sábado',
+  DOMINGO: 'Domingo',
+};
+
 export function isWeekday(value: unknown): value is Weekday {
   return typeof value === 'string' && WEEKDAYS.includes(value as Weekday);
 }

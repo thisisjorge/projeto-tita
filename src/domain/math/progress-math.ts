@@ -1,5 +1,6 @@
 import type { ActiveWorkout } from '../entities/active-workout.js';
 import type { ExerciseSet } from '../entities/exercise-set.js';
+import { totalSetReps } from '../entities/set-technique.js';
 import { isWorkingSet } from '../enums/set-type.js';
 
 /**
@@ -80,13 +81,12 @@ export function calculateBrzycki1RM(weight: number, reps: number): number {
  * Returns 0 if either weight or reps is 0.
  */
 export function calculateSetVolume(set: ExerciseSet): number {
-  if (!set.completed || set.weight === undefined || set.reps === undefined) {
-    return 0;
-  }
-  if (set.weight <= 0 || set.reps <= 0) {
-    return 0;
-  }
-  return set.weight * set.reps;
+  if (!set.completed) return 0;
+  const parts = [{ weight: set.weight, reps: set.reps }, ...(set.drops ?? [])];
+  return parts.reduce(
+    (sum, { weight = 0, reps = 0 }) => sum + (weight > 0 && reps > 0 ? weight * reps : 0),
+    0,
+  );
 }
 
 export interface WorkoutSummary {
@@ -110,8 +110,7 @@ export function calculateWorkoutSummary(
     for (const set of ex.sets) {
       if (set.completed) {
         completedSetsCount++;
-        const reps = set.reps ?? 0;
-        totalReps += reps;
+        totalReps += totalSetReps(set);
 
         if (isWorkingSet(set.type)) {
           totalVolumeKg += calculateSetVolume(set);

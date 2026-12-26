@@ -1,11 +1,12 @@
 import type { EntityId } from '../common/types.js';
+import type { SetTechnique } from './set-technique.js';
 import { SetType } from '../enums/set-type.js';
 
 /**
  * Template for a planned set within a Routine or Exercise slot.
  * Preserves stable identity across edits and program cycles.
  */
-export interface SetTemplate {
+export interface SetTemplate extends SetTechnique {
   /** Stable set identifier */
   readonly id: EntityId;
   /** Set type (Normal, Warmup, Top Set, etc.) */
