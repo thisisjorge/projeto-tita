@@ -29,7 +29,7 @@ async function renderSplash(file) {
   const markSize = Math.round(Math.min(width, height) * 0.24);
   await page.setViewportSize({ width, height });
   await page.setContent(
-    `<style>html,body{margin:0;width:100%;height:100%;background:#060709}body{display:grid;place-items:center}svg{width:${markSize}px;height:${markSize}px}</style>${svg.replaceAll('#0f1217', '#060709')}`,
+    `<style>html,body{margin:0;width:100%;height:100%;background:#171412}body{display:grid;place-items:center}svg{width:${markSize}px;height:${markSize}px}</style>${svg}`,
   );
   const bytes = await page.screenshot();
   if (!previous.equals(bytes)) await fs.writeFile(file, bytes);

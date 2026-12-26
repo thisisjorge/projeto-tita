@@ -9,8 +9,8 @@ import { SEED_TEMPLATES } from '../../src/data/seed-templates.js';
 
 describe('Rótulos dos built-ins', () => {
   it('mantém IDs e usa nomes PT-BR em todo o catálogo de exercícios', () => {
-    expect(SEED_EXERCISES).toHaveLength(218);
-    expect(new Set(SEED_EXERCISES.map((exercise) => exercise.id)).size).toBe(218);
+    expect(SEED_EXERCISES).toHaveLength(739);
+    expect(new Set(SEED_EXERCISES.map((exercise) => exercise.id)).size).toBe(739);
     for (const exercise of SEED_EXERCISES) {
       expect(builtinExerciseName(exercise.id, 'Legacy English Name')).toBe(exercise.name);
     }
@@ -42,7 +42,7 @@ describe('Rótulos dos built-ins', () => {
     expect(builtinRoutineName('template-upper-lower-4x', 'Thu Upper')).toBe('Quinta · Superior');
     expect(builtinRoutineName('template-ppl-6x', 'Mon Pull')).toBe('Segunda · Puxar');
     expect(builtinRoutineName('template-upper-lower-4x', 'Upper A — Força & Peitoral')).toBe(
-      'Superior A — Força e peitoral',
+      'Superior A: força e peitoral',
     );
     expect(builtinRoutineName(undefined, 'Mon Pull')).toBe('Mon Pull');
     expect(builtinRoutineName('template-ppl-6x', 'Meu Pull especial')).toBe('Meu Pull especial');

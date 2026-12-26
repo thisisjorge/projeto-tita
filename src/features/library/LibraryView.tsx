@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import type { Exercise } from '../../domain/entities/exercise.js';
 import type { CustomExerciseAudit } from '../../services/exercise-library-service.js';
+import { BodyToggle } from '../../exercise-3d/BodyToggle.js';
 import { Button, EmptyState, LoadingFallback, StatusBanner } from '../../ui/components/index.js';
 import { PlusIcon } from '../../ui/components/icons.js';
 import { CreateCustomExerciseDialog } from './CreateCustomExerciseDialog.js';
@@ -36,14 +37,17 @@ export const LibraryView: React.FC = () => {
     <div className="tita-library-view">
       <div className="tita-library-view__head">
         <h1 className="tita-page-title">Exercícios</h1>
-        <Button
-          variant="secondary"
-          onClick={() => openCreate(null)}
-          data-testid="create-custom-exercise-btn"
-          leftIcon={<PlusIcon size={18} />}
-        >
-          Criar exercício
-        </Button>
+        <div>
+          <BodyToggle />
+          <Button
+            variant="secondary"
+            onClick={() => openCreate(null)}
+            data-testid="create-custom-exercise-btn"
+            leftIcon={<PlusIcon size={18} />}
+          >
+            Criar exercício
+          </Button>
+        </div>
       </div>
       {failed && (
         <StatusBanner
@@ -87,6 +91,7 @@ export const LibraryView: React.FC = () => {
             renderEmpty={(search, clear) => (
               <EmptyState
                 title={search ? `Nada com "${search}"` : 'Nenhum exercício aqui'}
+                exerciseId="00000000-0000-4000-8000-000000000034"
                 description="Tente outro nome ou tire um filtro. Se ele não existir no catálogo, crie o seu."
                 action={{ label: 'Limpar filtros', onClick: clear }}
               />

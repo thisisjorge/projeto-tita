@@ -19,26 +19,6 @@
 .tita-settings__actions .tita-button {
   flex: 1 1 220px;
 }
-.tita-settings summary {
-  display: flex;
-  align-items: center;
-  min-height: 48px;
-  font-size: 19px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.tita-settings summary::after {
-  content: '';
-  width: 9px;
-  height: 9px;
-  margin-left: 12px;
-  border: solid currentColor;
-  border-width: 0 2px 2px 0;
-  transform: rotate(45deg) translate(-2px, -2px);
-}
-.tita-settings details[open] summary::after {
-  transform: rotate(225deg);
-}
 .tita-settings__fields {
   display: grid;
   margin-top: 8px;
@@ -50,4 +30,32 @@
 }
 .tita-settings__about {
   font-size: 15px;
+}
+@media (min-width: 1025px) {
+  .tita-settings {
+    max-width: 1040px;
+    gap: 0;
+  }
+  .tita-settings > .tita-page-title {
+    margin-bottom: 32px;
+  }
+  .tita-settings > section {
+    position: relative;
+    min-height: 120px;
+    padding: 32px 0 40px 340px;
+    border-top: 1px solid var(--tita-border);
+  }
+  .tita-settings > section > h2 {
+    position: absolute;
+    top: 32px;
+    left: 0;
+    width: 300px;
+  }
+  .tita-settings > section p,
+  .tita-check {
+    font-size: 17px;
+  }
+  .tita-settings__actions .tita-button {
+    flex: 0 1 auto;
+  }
 }

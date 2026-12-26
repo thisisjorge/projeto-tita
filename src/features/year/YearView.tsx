@@ -122,7 +122,7 @@ export const YearView: React.FC = () => {
   const planYear = defaultPlanYear(new Date());
 
   return (
-    <div className={`tita-year${scene === 'weight' ? ' is-green' : ''}`} data-testid="year-view">
+    <div className={`tita-year${scene === 'weight' ? ' is-brand' : ''}`} data-testid="year-view">
       <header className="tita-year__top">
         <div className="tita-year__steps" aria-hidden="true">
           {scenes.map((id, step) => (

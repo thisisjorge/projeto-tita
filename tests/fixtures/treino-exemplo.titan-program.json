@@ -1,0 +1,467 @@
+{
+  "format": "titan-program",
+  "schemaVersion": 1,
+  "appVersion": "2.0.0",
+  "exportedAt": "2026-01-05T12:00:00.000Z",
+  "kind": "program",
+  "program": {
+    "name": "Treino de exemplo",
+    "progressionStrategy": "DOUBLE_PROGRESSION",
+    "durationWeeks": 4,
+    "daysPerWeek": 4,
+    "weeks": [
+      {
+        "weekNumber": 1,
+        "routineRefIds": ["a", "b", "c", "d"]
+      }
+    ]
+  },
+  "routines": [
+    {
+      "localRefId": "a",
+      "name": "Empurrar",
+      "weekday": "SEGUNDA",
+      "exercises": [
+        {
+          "exerciseId": "00000000-0000-4000-8000-000000000001",
+          "exerciseName": "Supino reto com barra",
+          "order": 0,
+          "sets": [
+            {
+              "setNumber": 1,
+              "targetReps": 8,
+              "targetLoad": 50,
+              "restSeconds": 120
+            },
+            {
+              "setNumber": 2,
+              "targetReps": 8,
+              "targetLoad": 50,
+              "restSeconds": 120
+            },
+            {
+              "setNumber": 3,
+              "targetReps": 8,
+              "targetLoad": 50,
+              "restSeconds": 120
+            },
+            {
+              "setNumber": 4,
+              "targetReps": 8,
+              "targetLoad": 50,
+              "restSeconds": 120
+            }
+          ]
+        },
+        {
+          "exerciseId": "00000000-0000-4000-8000-000000000014",
+          "exerciseName": "Desenvolvimento com halteres",
+          "order": 1,
+          "sets": [
+            {
+              "setNumber": 1,
+              "targetReps": 10,
+              "targetLoad": 16
+            },
+            {
+              "setNumber": 2,
+              "targetReps": 10,
+              "targetLoad": 16
+            },
+            {
+              "setNumber": 3,
+              "targetReps": 10,
+              "targetLoad": 16
+            }
+          ]
+        },
+        {
+          "exerciseId": "3d-dumbbell-front-raise",
+          "exerciseName": "Elevação frontal com halteres",
+          "order": 2,
+          "sets": [
+            {
+              "setNumber": 1,
+              "targetReps": 12,
+              "targetLoad": 7
+            },
+            {
+              "setNumber": 2,
+              "targetReps": 12,
+              "targetLoad": 7
+            },
+            {
+              "setNumber": 3,
+              "targetReps": 12,
+              "targetLoad": 7
+            }
+          ]
+        },
+        {
+          "exerciseId": "00000000-0000-4000-8000-000000000015",
+          "exerciseName": "Elevação lateral com halteres",
+          "order": 3,
+          "sets": [
+            {
+              "setNumber": 1,
+              "type": "DROP_SET",
+              "targetReps": 10,
+              "targetLoad": 9,
+              "drops": [
+                {
+                  "reps": 10
+                },
+                {
+                  "reps": 12
+                }
+              ]
+            },
+            {
+              "setNumber": 2,
+              "type": "DROP_SET",
+              "targetReps": 10,
+              "targetLoad": 9,
+              "drops": [
+                {
+                  "reps": 10
+                },
+                {
+                  "reps": 12
+                }
+              ]
+            },
+            {
+              "setNumber": 3,
+              "type": "DROP_SET",
+              "targetReps": 10,
+              "targetLoad": 9,
+              "drops": [
+                {
+                  "reps": 10
+                },
+                {
+                  "reps": 12
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "exerciseId": "00000000-0000-4000-8000-000000000034",
+          "exerciseName": "Tríceps na polia",
+          "order": 4,
+          "sets": [
+            {
+              "setNumber": 1,
+              "minReps": 10,
+              "maxReps": 12
+            },
+            {
+              "setNumber": 2,
+              "minReps": 10,
+              "maxReps": 12
+            },
+            {
+              "setNumber": 3,
+              "minReps": 10,
+              "maxReps": 12
+            }
+          ]
+        }
+      ],
+      "groups": [
+        {
+          "type": "SUPERSET",
+          "exerciseSlotOrders": [1, 2],
+          "restAfterSeconds": 75
+        }
+      ]
+    },
+    {
+      "localRefId": "b",
+      "name": "Joelho",
+      "weekday": "TERÇA",
+      "exercises": [
+        {
+          "exerciseId": "00000000-0000-4000-8000-000000000019",
+          "exerciseName": "Agachamento livre com barra",
+          "order": 0,
+          "sets": [
+            {
+              "setNumber": 1,
+              "targetReps": 8,
+              "targetLoad": 70,
+              "restSeconds": 150
+            },
+            {
+              "setNumber": 2,
+              "targetReps": 8,
+              "targetLoad": 70,
+              "restSeconds": 150
+            },
+            {
+              "setNumber": 3,
+              "targetReps": 8,
+              "targetLoad": 70,
+              "restSeconds": 150
+            },
+            {
+              "setNumber": 4,
+              "targetReps": 8,
+              "targetLoad": 70,
+              "restSeconds": 150
+            }
+          ]
+        },
+        {
+          "exerciseId": "00000000-0000-4000-8000-000000000020",
+          "exerciseName": "Leg press",
+          "order": 1,
+          "sets": [
+            {
+              "setNumber": 1,
+              "targetReps": 12
+            },
+            {
+              "setNumber": 2,
+              "targetReps": 12
+            },
+            {
+              "setNumber": 3,
+              "targetReps": 12
+            }
+          ]
+        },
+        {
+          "exerciseId": "00000000-0000-4000-8000-000000000021",
+          "exerciseName": "Cadeira extensora",
+          "order": 2,
+          "sets": [
+            {
+              "setNumber": 1,
+              "targetReps": 12
+            },
+            {
+              "setNumber": 2,
+              "targetReps": 12
+            },
+            {
+              "setNumber": 3,
+              "targetReps": 6,
+              "cluster": {
+                "blocks": 4,
+                "reps": 6,
+                "restSeconds": 10
+              }
+            }
+          ]
+        },
+        {
+          "exerciseId": "00000000-0000-4000-8000-000000000028",
+          "exerciseName": "Panturrilha em pé",
+          "order": 3,
+          "sets": [
+            {
+              "setNumber": 1,
+              "targetReps": 15
+            },
+            {
+              "setNumber": 2,
+              "targetReps": 15
+            },
+            {
+              "setNumber": 3,
+              "targetReps": 15
+            },
+            {
+              "setNumber": 4,
+              "targetReps": 15
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "localRefId": "c",
+      "name": "Puxar",
+      "weekday": "QUINTA",
+      "exercises": [
+        {
+          "exerciseId": "00000000-0000-4000-8000-000000000007",
+          "exerciseName": "Puxada frontal na polia",
+          "order": 0,
+          "sets": [
+            {
+              "setNumber": 1,
+              "targetReps": 10,
+              "holdSeconds": 2
+            },
+            {
+              "setNumber": 2,
+              "targetReps": 10,
+              "holdSeconds": 2
+            },
+            {
+              "setNumber": 3,
+              "targetReps": 10,
+              "holdSeconds": 2
+            },
+            {
+              "setNumber": 4,
+              "targetReps": 10,
+              "holdSeconds": 2
+            }
+          ]
+        },
+        {
+          "exerciseId": "00000000-0000-4000-8000-000000000009",
+          "exerciseName": "Remada sentada",
+          "order": 1,
+          "sets": [
+            {
+              "setNumber": 1,
+              "targetReps": 10
+            },
+            {
+              "setNumber": 2,
+              "targetReps": 10
+            },
+            {
+              "setNumber": 3,
+              "targetReps": 10
+            }
+          ]
+        },
+        {
+          "exerciseId": "00000000-0000-4000-8000-000000000030",
+          "exerciseName": "Rosca direta com barra",
+          "order": 2,
+          "sets": [
+            {
+              "setNumber": 1,
+              "targetReps": 12
+            },
+            {
+              "setNumber": 2,
+              "targetReps": 12
+            },
+            {
+              "setNumber": 3,
+              "targetReps": 12
+            }
+          ]
+        },
+        {
+          "exerciseId": "00000000-0000-4000-8000-000000000031",
+          "exerciseName": "Rosca martelo",
+          "order": 3,
+          "sets": [
+            {
+              "setNumber": 1,
+              "targetReps": 12
+            },
+            {
+              "setNumber": 2,
+              "targetReps": 12
+            },
+            {
+              "setNumber": 3,
+              "targetReps": 12
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "localRefId": "d",
+      "name": "Quadril",
+      "weekday": "SEXTA",
+      "exercises": [
+        {
+          "exerciseId": "00000000-0000-4000-8000-000000000024",
+          "exerciseName": "Stiff",
+          "order": 0,
+          "sets": [
+            {
+              "setNumber": 1,
+              "targetReps": 8
+            },
+            {
+              "setNumber": 2,
+              "targetReps": 8
+            },
+            {
+              "setNumber": 3,
+              "targetReps": 8
+            },
+            {
+              "setNumber": 4,
+              "targetReps": 8
+            }
+          ]
+        },
+        {
+          "exerciseId": "00000000-0000-4000-8000-000000000027",
+          "exerciseName": "Elevação pélvica",
+          "order": 1,
+          "sets": [
+            {
+              "setNumber": 1,
+              "targetReps": 10
+            },
+            {
+              "setNumber": 2,
+              "targetReps": 10
+            },
+            {
+              "setNumber": 3,
+              "targetReps": 10
+            },
+            {
+              "setNumber": 4,
+              "targetReps": 10
+            }
+          ]
+        },
+        {
+          "exerciseId": "00000000-0000-4000-8000-000000000025",
+          "exerciseName": "Mesa flexora",
+          "order": 2,
+          "sets": [
+            {
+              "setNumber": 1,
+              "targetReps": 12
+            },
+            {
+              "setNumber": 2,
+              "targetReps": 12
+            },
+            {
+              "setNumber": 3,
+              "targetReps": 12
+            }
+          ]
+        },
+        {
+          "exerciseId": "00000000-0000-4000-8000-000000000029",
+          "exerciseName": "Panturrilha sentada",
+          "order": 3,
+          "sets": [
+            {
+              "setNumber": 1,
+              "targetReps": 20
+            },
+            {
+              "setNumber": 2,
+              "targetReps": 20
+            },
+            {
+              "setNumber": 3,
+              "targetReps": 20
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

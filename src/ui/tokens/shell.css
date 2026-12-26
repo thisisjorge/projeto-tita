@@ -12,7 +12,7 @@
 .tita-shell main {
   flex: 1;
   width: 100%;
-  max-width: calc(var(--tita-content-max-width) - 200px);
+  max-width: 1680px;
   margin: 0 auto;
   padding: 16px 16px calc(var(--tita-nav-height-mobile) + env(safe-area-inset-bottom, 0px) + 28px);
   outline: none;
@@ -304,8 +304,47 @@
   max-width: 56ch;
   padding-block: 12px;
 }
+.tita-empty-state > div {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
 .tita-empty-state h2 {
-  font-size: 22px;
+  font-size: 26px;
+  line-height: 1.15;
+}
+.tita-empty-state .tita-button {
+  margin-top: 8px;
+}
+.tita-empty-state[data-image] {
+  gap: 20px;
+}
+.tita-empty-state[data-image] > .tita-thumb {
+  width: 100%;
+  max-width: 440px;
+}
+.tita-empty-state__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+}
+@media (min-width: 900px) {
+  .tita-empty-state[data-image] {
+    grid-template-columns: minmax(0, 520px) minmax(0, 480px);
+    align-items: center;
+    gap: 56px;
+    max-width: none;
+    min-height: 56vh;
+  }
+  .tita-empty-state[data-image] > .tita-thumb {
+    max-width: none;
+  }
+  .tita-empty-state h2 {
+    font-size: 36px;
+  }
+  .tita-empty-state p {
+    font-size: 18px;
+  }
 }
 .tita-empty-state p {
   color: var(--tita-text-muted);

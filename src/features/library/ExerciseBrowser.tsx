@@ -1,6 +1,6 @@
 import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import type { Exercise } from '../../domain/entities/exercise.js';
-import { ExerciseThumb } from '../../exercise-3d/ExerciseThumb.js';
+import { LiveThumb } from '../../exercise-3d/LiveThumb.js';
 import { filterExercises } from '../../services/exercise-library-service.js';
 import { SearchIcon, CrossIcon } from '../../ui/components/icons.js';
 import './library.css';
@@ -226,7 +226,7 @@ export function ExerciseTile({ exercise, onOpen }: { exercise: Exercise; onOpen:
       onClick={onOpen}
       data-testid={`exercise-card-${exercise.id}`}
     >
-      <ExerciseThumb exerciseId={exercise.id} />
+      <LiveThumb exerciseId={exercise.id} name={exercise.name} />
       <ExerciseSummary exercise={exercise} />
     </button>
   );

@@ -98,7 +98,7 @@
   font-variant-numeric: tabular-nums;
 }
 .tita-block[data-done] .tita-block__count {
-  color: var(--tita-accent);
+  color: var(--tita-accent-text);
 }
 .tita-block__group {
   display: flex;
@@ -293,13 +293,13 @@
 .tita-set-row[data-done] .tita-set-row__check {
   border-color: var(--tita-accent);
   background: var(--tita-accent);
-  color: var(--tita-bg);
+  color: var(--tita-accent-contrast);
 }
 .tita-set-row[data-done] .tita-stepper {
   background: var(--tita-accent-bg);
 }
 .tita-set-row[data-done] .tita-set-row__number {
-  color: var(--tita-accent);
+  color: var(--tita-accent-text);
 }
 .tita-set-row[data-current] {
   grid-template-columns: minmax(0, 1fr);
@@ -475,7 +475,7 @@
 .tita-set-row__blocks li[data-done] {
   border-color: var(--tita-accent);
   background: var(--tita-accent);
-  color: var(--tita-bg);
+  color: var(--tita-accent-contrast);
 }
 
 /* Barra do treino */
@@ -724,7 +724,7 @@
     color: var(--tita-text-muted);
   }
   .tita-workout__queue [data-done] span:last-child {
-    color: var(--tita-accent);
+    color: var(--tita-accent-text);
     font-weight: 600;
   }
 }

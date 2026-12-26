@@ -2,7 +2,11 @@
 .tita-account form {
   display: grid;
   gap: 14px;
-  max-width: 440px;
+}
+.tita-account > :not(h2),
+.tita-account form {
+  width: 100%;
+  max-width: 480px;
 }
 .tita-account small {
   display: block;

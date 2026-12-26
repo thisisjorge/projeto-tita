@@ -21,19 +21,16 @@ describe('Design Tokens (REQ-8, REQ-19)', () => {
   it('defines dark and light mode color schemes and semantic surface tokens', () => {
     const colorsCss = fs.readFileSync(path.join(tokensDir, 'colors.css'), 'utf-8');
 
-    // Default dark theme variables (Athletic OLED Stealth & Emerald - Palette B)
-    expect(colorsCss).toContain('--tita-bg: #060709');
-    expect(colorsCss).toContain('--tita-surface: #0f1217');
-    expect(colorsCss).toContain('--tita-text: #f8fafc');
-    expect(colorsCss).toContain('--tita-primary: #10b981');
-    expect(colorsCss).toContain('--tita-border: #212833');
-    expect(colorsCss).toContain('--tita-success: #10b981');
-    expect(colorsCss).toContain('--tita-error: #ef4444');
-
-    // Light theme override
-    expect(colorsCss).toContain("[data-theme='light']");
-    expect(colorsCss).toContain('--tita-bg: #f8fafc');
-    expect(colorsCss).toContain('--tita-surface: #ffffff');
+    const light = colorsCss.slice(colorsCss.indexOf("[data-theme='light']"));
+    const dark = colorsCss.slice(0, colorsCss.length - light.length);
+    for (const token of ['bg', 'surface', 'border', 'text', 'text-muted', 'error', 'accent-text']) {
+      expect(dark).toContain(`--tita-${token}: `);
+      expect(light).toContain(`--tita-${token}: `);
+    }
+    expect(dark).toContain('--tita-primary: #f2b233');
+    expect(dark).toContain('--tita-primary-contrast: #1b1408');
+    // O verde da identidade antiga não volta.
+    expect(colorsCss).not.toContain('#10b981');
   });
 
   it('defines typography scale and accessible font stacks', () => {

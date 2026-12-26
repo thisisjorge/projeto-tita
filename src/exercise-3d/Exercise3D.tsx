@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { PauseIcon, PlayIcon } from '../ui/components/icons.js';
+import { BodyToggle } from './BodyToggle.js';
 import { motionDetails, type CommonMistake } from './details.js';
 import { ExerciseThumb, useBody } from './ExerciseThumb.js';
-import { chooseBody, MEDIA_BASE, motionOf, shownVariation, type Body } from './media.js';
+import { MEDIA_BASE, motionOf, shownVariation } from './media.js';
 import { fetch3D } from './store.js';
 import type { ExercisePlayer, Library } from './player/index.js';
 
@@ -26,11 +27,6 @@ function hasWebGL(): boolean {
   }
 }
 
-const BODIES: readonly [Body, string][] = [
-  ['male', 'Homem'],
-  ['female', 'Mulher'],
-];
-
 /**
  * O exercício em 3D: gira com o dedo, pausa e muda a velocidade.
  * `details` acrescenta os músculos e os erros comuns, que mudam o próprio modelo.
@@ -39,10 +35,16 @@ export function Exercise3D({
   exerciseId,
   name,
   details = false,
+  stageOnly = false,
+  poster,
 }: {
   exerciseId: string;
   name: string;
   details?: boolean;
+  /** Só o modelo, sem botões nem avisos. */
+  stageOnly?: boolean;
+  /** Imagem parada no lugar da miniatura. */
+  poster?: string;
 }) {
   const body = useBody();
   const motion = motionOf(exerciseId);
@@ -81,7 +83,13 @@ export function Exercise3D({
         library ??= new module.Library(MEDIA_BASE, fetch3D);
         live = new module.ExercisePlayer(canvas, { library, zoom: false });
         const shares = motionDetails(motion).muscles.map((item) => item.share / 100);
-        if (!(await live.load(motion, body, shares)) || gone) return;
+        const open = () => live!.load(motion, body, shares);
+        // Uma falha passageira da rede ganha uma segunda chance antes de sobrar só a imagem.
+        const loaded = await open().catch(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 800));
+          return !gone && open();
+        });
+        if (!loaded || gone) return;
         player.current = live;
         setStatus('ready');
       } catch {
@@ -127,23 +135,34 @@ export function Exercise3D({
   };
   const ready = status === 'ready';
 
+  const stage = (
+    <div
+      className="tita-3d__stage"
+      data-testid="exercise-3d"
+      data-status={status}
+      data-motion={motion}
+    >
+      {poster ? (
+        <img className="tita-thumb" src={poster} alt="" />
+      ) : (
+        <ExerciseThumb exerciseId={exerciseId} eager />
+      )}
+      <div
+        ref={host}
+        className="tita-3d__live"
+        role="img"
+        aria-label={`${name}: modelo 3D em movimento. Arraste para girar.`}
+      />
+      {status === 'loading' && !stageOnly && (
+        <span className="tita-3d__loading">Carregando 3D</span>
+      )}
+    </div>
+  );
+  if (stageOnly) return stage;
+
   return (
     <div className="tita-3d">
-      <div
-        className="tita-3d__stage"
-        data-testid="exercise-3d"
-        data-status={status}
-        data-motion={motion}
-      >
-        <ExerciseThumb exerciseId={exerciseId} eager />
-        <div
-          ref={host}
-          className="tita-3d__live"
-          role="img"
-          aria-label={`${name}: modelo 3D em movimento. Arraste para girar.`}
-        />
-        {status === 'loading' && <span className="tita-3d__loading">Carregando 3D</span>}
-      </div>
+      {stage}
       <div className="tita-3d__controls">
         {ready && (
           <>
@@ -165,18 +184,7 @@ export function Exercise3D({
             </button>
           </>
         )}
-        <div className="tita-segmented" role="group" aria-label="Corpo do modelo">
-          {BODIES.map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={body === id}
-              onClick={() => chooseBody(id)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <BodyToggle />
       </div>
       {MESSAGES[status] && (
         <p className="tita-3d__note" role="status">
@@ -213,6 +221,7 @@ export function Exercise3D({
                 <span className="tita-3d__bar" aria-hidden="true">
                   <i style={{ width: `${Math.max(4, item.share)}%` }} />
                 </span>
+                <span>{Math.round(item.share)}%</span>
               </button>
             ))}
           </div>

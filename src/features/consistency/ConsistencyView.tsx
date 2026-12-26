@@ -69,19 +69,21 @@ export const ConsistencyView: React.FC<{ partner?: PersonConsistency }> = ({ par
     if (workouts.length === 1) setOpened(workouts[0]!);
   };
   const streak = streakSentence(constancia);
+  const hasDays = snapshots.length > 0 || plan.length > 0;
 
   return (
-    <div className="tita-stack tita-consistency">
+    <div className="tita-stack tita-consistency" data-wide={hasDays || undefined}>
       <h1 className="tita-page-title">Constância</h1>
       <SectionNav />
-      {snapshots.length === 0 && plan.length === 0 ? (
+      {!hasDays ? (
         <EmptyState
+          exerciseId="3d-dumbbell-shrug"
           title="Seus dias aparecem aqui"
           description="Marque os dias das suas rotinas e o calendário mostra o que foi planejado e o que foi feito."
           action={{ label: 'Ver rotinas', onClick: () => navigate('/routines') }}
         />
       ) : (
-        <>
+        <div className="tita-consistency__main">
           <section className="tita-consistency__week" data-testid="consistency-week">
             <p>
               <strong>{constancia.semana.feitos}</strong>
@@ -172,17 +174,19 @@ export const ConsistencyView: React.FC<{ partner?: PersonConsistency }> = ({ par
             A conta é por semana: treino feito em outro dia da mesma semana vale igual, e dia sem
             rotina é descanso.
           </p>
-        </>
+        </div>
       )}
-      {(partner ? [partner] : group).map((person, index) => (
-        <PairConsistency
-          key={index}
-          me={{ nome: 'Você', constancia }}
-          partner={person}
-          today={today}
-        />
-      ))}
-      <YearHomeSection always />
+      <div className="tita-consistency__side">
+        {(partner ? [partner] : group).map((person, index) => (
+          <PairConsistency
+            key={index}
+            me={{ nome: 'Você', constancia }}
+            partner={person}
+            today={today}
+          />
+        ))}
+        <YearHomeSection always />
+      </div>
       <WorkoutSessionDetailDialog
         snapshot={opened}
         isOpen={opened !== null}

@@ -76,12 +76,12 @@ describe('ExerciseLibraryService (Task 6.1)', () => {
     // Search by Portuguese name
     const bench = await service.getExercises({ search: 'supino reto' });
     expect(bench.length).toBeGreaterThan(0);
-    expect(bench[0].name).toContain('Supino Reto');
+    expect(bench[0].name).toContain('Supino reto');
 
     // Search by English alias
     const deadlift = await service.getExercises({ search: 'deadlift' });
     expect(deadlift.length).toBeGreaterThan(0);
-    expect(deadlift[0].name).toContain('Levantamento Terra');
+    expect(deadlift[0].name).toContain('Levantamento terra');
   });
 
   it('filters exercises by muscle, equipment, and category', async () => {

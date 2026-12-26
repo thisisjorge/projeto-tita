@@ -40,7 +40,9 @@ export function YearHomeSection({ always = false }: { always?: boolean }) {
           </h2>
           <YearBar year={review.year} weeks={review.weeks} />
           <div className="tita-year-home__actions">
-            <Button onClick={() => navigate(`/year?year=${review.year}`)}>Ver meu ano</Button>
+            <Button variant="secondary" onClick={() => navigate(`/year?year=${review.year}`)}>
+              Ver meu ano
+            </Button>
             {offerPlanYear && (
               <Button variant="secondary" onClick={() => navigate(`/plan?year=${offerPlanYear}`)}>
                 Montar plano de {offerPlanYear}

@@ -13,9 +13,11 @@ import { startRoutineWorkout } from '../../services/start-routine-workout.js';
 import { getAppDatabase } from '../../services/db-provider.js';
 import { generateId } from '../../domain/common/id.js';
 import {
+  WEEKDAY_LABELS,
   WEEKDAY_SHORT,
   inferWeekdayFromRoutineName,
   isOptionalRoutine,
+  localWeekday,
   routineDisplayTitle,
   sortRoutinesByWeekday,
 } from '../../domain/weekday.js';
@@ -51,6 +53,7 @@ export const RoutinesView: React.FC = () => {
   const templateService = useMemo(() => new TemplateService(), []);
   const libraryService = useMemo(() => new ExerciseLibraryService(), []);
 
+  const today = localWeekday(new Date());
   const [routines, setRoutines] = useState<Routine[]>([]);
   const [templateRefs, setTemplateRefs] = useState<Record<string, string>>({});
   const [exercisesMap, setExercisesMap] = useState<Record<string, string>>({});
@@ -280,42 +283,56 @@ export const RoutinesView: React.FC = () => {
   return (
     <div className="tita-routines">
       <header className="tita-routines__head">
-        <h1 className="tita-page-title">Rotinas</h1>
-        <div>
-          {routines.length > 0 && activeTab === 'active' && (
+        <h1 className="tita-page-title">
+          {activeTab === 'active' ? 'Rotinas' : 'Rotinas arquivadas'}
+        </h1>
+        {(routines.length > 0 || activeTab === 'archived') && (
+          <div>
             <AnchoredMenu
               label="Mais opções de rotinas"
               trigger={<span data-testid="routine-more-actions">Mais opções</span>}
             >
-              <button onClick={() => void handleCopyLink()} data-testid="copy-week-link-btn">
-                Copiar link do treino
-              </button>
               <button
-                onClick={() => void handleExportRoutine(routines[0]!, true)}
-                data-testid="export-week-btn"
+                onClick={() => setIsTemplateBrowserOpen(true)}
+                data-testid="open-templates-btn"
               >
-                Salvar treino em arquivo
+                Fichas prontas
+              </button>
+              <button onClick={pickFile} data-testid="import-routine-btn">
+                Trazer treino de arquivo
+              </button>
+              {routines.length > 0 && activeTab === 'active' && (
+                <>
+                  <button onClick={() => void handleCopyLink()} data-testid="copy-week-link-btn">
+                    Copiar link do treino
+                  </button>
+                  <button
+                    onClick={() => void handleExportRoutine(routines[0]!, true)}
+                    data-testid="export-week-btn"
+                  >
+                    Salvar treino em arquivo
+                  </button>
+                </>
+              )}
+              <button
+                onClick={() => setActiveTab(activeTab === 'active' ? 'archived' : 'active')}
+                data-testid={
+                  activeTab === 'active' ? 'tab-archived-routines' : 'tab-active-routines'
+                }
+              >
+                {activeTab === 'active' ? 'Ver arquivadas' : 'Ver ativas'}
               </button>
             </AnchoredMenu>
-          )}
-          <Button variant="secondary" onClick={pickFile} data-testid="import-routine-btn">
-            Trazer meu treino
-          </Button>
-          <Button
-            variant="secondary"
-            onClick={() => setIsTemplateBrowserOpen(true)}
-            data-testid="open-templates-btn"
-          >
-            Fichas prontas
-          </Button>
-          <Button
-            onClick={handleOpenCreate}
-            data-testid="create-routine-btn"
-            leftIcon={<PlusIcon size={18} />}
-          >
-            Nova rotina
-          </Button>
-        </div>
+            <Button
+              variant="secondary"
+              onClick={handleOpenCreate}
+              data-testid="create-routine-btn"
+              leftIcon={<PlusIcon size={18} />}
+            >
+              Nova rotina
+            </Button>
+          </div>
+        )}
       </header>
 
       {activeTab === 'active' && weekdaySuggestions.length > 0 && (
@@ -386,48 +403,55 @@ export const RoutinesView: React.FC = () => {
         />
       )}
 
-      <div className="tita-segmented" role="tablist" aria-label="Rotinas ativas ou arquivadas">
-        {(
-          [
-            ['active', 'Ativas'],
-            ['archived', 'Arquivadas'],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === id}
-            aria-pressed={undefined}
-            onClick={() => setActiveTab(id)}
-            data-testid={`tab-${id}-routines`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
       {isLoading && routines.length === 0 ? (
         <LoadingFallback message="Carregando rotinas..." />
       ) : routines.length === 0 ? (
-        <EmptyState
-          title={
-            activeTab === 'active' ? 'Nenhuma rotina criada ainda' : 'Nenhuma rotina arquivada'
-          }
-          description={
-            activeTab === 'active'
-              ? 'Monte a sua escolhendo os exercícios, ou comece por uma ficha pronta e mude o que quiser.'
-              : 'Rotinas arquivadas saem da lista, mas o histórico delas continua.'
-          }
-          action={
-            activeTab === 'active'
-              ? { label: 'Criar rotina', onClick: handleOpenCreate }
-              : undefined
-          }
-        />
+        activeTab === 'active' ? (
+          <EmptyState
+            exerciseId="00000000-0000-4000-8000-000000000001"
+            title="Escolha uma ficha e mude o que quiser"
+            description="As fichas prontas já têm dias, exercícios e séries. Depois é só trocar o que não serve para você."
+            action={{
+              label: 'Ver fichas prontas',
+              onClick: () => setIsTemplateBrowserOpen(true),
+              testId: 'open-templates-btn',
+            }}
+          >
+            <button
+              type="button"
+              className="tita-link"
+              onClick={handleOpenCreate}
+              data-testid="create-routine-btn"
+            >
+              Montar do zero
+            </button>
+            <button
+              type="button"
+              className="tita-link"
+              onClick={() => setActiveTab('archived')}
+              data-testid="tab-archived-routines"
+            >
+              Ver arquivadas
+            </button>
+          </EmptyState>
+        ) : (
+          <EmptyState
+            title="Nenhuma rotina arquivada"
+            description="Rotinas arquivadas saem da lista, mas o histórico delas continua."
+            action={{
+              label: 'Ver ativas',
+              onClick: () => setActiveTab('active'),
+              testId: 'tab-active-routines',
+            }}
+          />
+        )
       ) : (
-        <ul className="tita-routines__list" data-testid="routines-grid">
-          {routines.map((routine) => {
+        <ul
+          className="tita-routines__list"
+          data-testid="routines-grid"
+          data-count={Math.min(routines.length, 6)}
+        >
+          {sortRoutinesByWeekday(routines).map((routine) => {
             const title = routineDisplayTitle(
               builtinRoutineName(templateRefs[routine.programId ?? ''], routine.name),
               routine.weekday,
@@ -437,9 +461,11 @@ export const RoutinesView: React.FC = () => {
               <li key={routine.id} data-testid={`routine-card-${routine.id}`}>
                 <div className="tita-routine-card__head">
                   <div>
+                    {routine.weekday && (
+                      <p className="tita-routine-card__day">{WEEKDAY_LABELS[routine.weekday]}</p>
+                    )}
                     <h3>{title}</h3>
                     <p>
-                      {routine.weekday && `${WEEKDAY_SHORT[routine.weekday]}, `}
                       {routine.exercises.length}{' '}
                       {routine.exercises.length === 1 ? 'exercício' : 'exercícios'}, {totalSets}{' '}
                       {totalSets === 1 ? 'série' : 'séries'}
@@ -498,6 +524,7 @@ export const RoutinesView: React.FC = () => {
                   {activeTab === 'active' ? (
                     <>
                       <Button
+                        variant={routine.weekday === today ? 'primary' : 'secondary'}
                         onClick={() => void handleStartWorkout(routine)}
                         disabled={startingRoutineId === routine.id}
                         data-testid={`start-routine-btn-${routine.id}`}
@@ -505,13 +532,14 @@ export const RoutinesView: React.FC = () => {
                       >
                         {startingRoutineId === routine.id ? 'Abrindo...' : 'Começar'}
                       </Button>
-                      <Button
-                        variant="secondary"
+                      <button
+                        type="button"
+                        className="tita-link"
                         onClick={() => handleOpenEdit(routine)}
                         data-testid={`edit-routine-btn-${routine.id}`}
                       >
                         Editar
-                      </Button>
+                      </button>
                     </>
                   ) : (
                     <Button

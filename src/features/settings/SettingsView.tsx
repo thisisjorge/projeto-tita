@@ -121,7 +121,7 @@ export const SettingsView: React.FC = () => {
             leftIcon={<UploadIcon size={20} />}
             data-testid="import-backup-btn"
           >
-            Trazer backup ou treino
+            Trazer backup
           </Button>
         </div>
       </section>
@@ -146,10 +146,11 @@ export const SettingsView: React.FC = () => {
           </Button>
         )}
       </section>
-      <details>
-        <summary>Avançado</summary>
+      <section>
+        <h2>Campos extras na série</h2>
         <p>
-          Campos extras em cada série. Desligar esconde o campo, sem apagar o que já foi anotado.
+          Aparecem embaixo de cada série durante o treino. Desligar esconde o campo, sem apagar o
+          que já foi anotado.
         </p>
         <div className="tita-settings__fields">
           {FIELDS.map(([key, label, hint]) => (
@@ -167,10 +168,8 @@ export const SettingsView: React.FC = () => {
             </label>
           ))}
         </div>
-      </details>
-      <p className="tita-muted tita-settings__about">
-        Titã {APP_VERSION}. Código aberto, sem anúncio e sem rastreio.
-      </p>
+      </section>
+      <p className="tita-muted tita-settings__about">Titã {APP_VERSION}</p>
     </div>
   );
 };

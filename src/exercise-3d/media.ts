@@ -7,7 +7,7 @@ export type Body = Sex;
 /** Onde estão os arquivos 3D. Ficam fora do repositório, em um site só de mídia. */
 export const MEDIA_BASE = (
   (import.meta.env?.VITE_MIDIA_3D_URL as string | undefined) ||
-  (import.meta.env?.DEV ? '/midia-3d' : 'https://tita-midia-3d.pages.dev')
+  (import.meta.env?.DEV ? '/midia-3d' : 'https://tita-midia-3d.ejorgeotavares.workers.dev')
 ).replace(/\/$/, '');
 
 const timed = new Set(POR_TEMPO);

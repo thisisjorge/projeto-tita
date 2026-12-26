@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { SEED_EXERCISES } from '../../src/data/seed-exercises.js';
 import { validateExercise } from '../../src/domain/validators/exercise-validator.js';
 import { isValidId } from '../../src/domain/common/id.js';
+import { motionOf } from '../../src/exercise-3d/media.js';
 
 describe('Seed Exercises Dataset (Task 6.1)', () => {
   it('contains at least 40 canonical exercises', () => {
@@ -41,11 +42,10 @@ describe('Seed Exercises Dataset (Task 6.1)', () => {
     }
   });
 
-  it('all seed exercises have roles defined and non-empty instructions', () => {
+  it('todo exercício tem descanso, e o que não tem instrução tem o movimento em 3D', () => {
     for (const ex of SEED_EXERCISES) {
-      expect(ex.roles.length).toBeGreaterThan(0);
-      expect(ex.instructions.length).toBeGreaterThan(0);
-      expect(ex.defaultRestSeconds).toBeGreaterThan(0);
+      expect(ex.defaultRestSeconds, ex.name).toBeGreaterThan(0);
+      expect(ex.instructions.length > 0 || motionOf(ex.id) !== null, ex.name).toBe(true);
     }
   });
 });

@@ -1,7 +1,6 @@
 export * from './Button.js';
 export * from './Field.js';
 export * from './SetRow.js';
-export * from './Card.js';
 export * from './Dialog.js';
 export * from './StatusBanner.js';
 export * from './EmptyState.js';

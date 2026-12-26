@@ -151,7 +151,7 @@ describe('Seu ano de treino', () => {
 
   it('dados antigos incompletos não derrubam a conta', () => {
     const broken = [
-      { ...workoutOn('2026-03-02', {}), completedAt: 'sem data' },
+      { ...workoutOn('2026-03-02', {}), startedAt: 'sem data', completedAt: 'sem data' },
       { ...workoutOn('2026-03-03', {}), exercises: undefined, activeDurationMs: undefined },
       { ...workoutOn('2026-03-04', { supino: [{ kg: 60 }] }), totalVolumeKg: Number.NaN },
     ] as unknown as Parameters<typeof buildYearReview>[0];

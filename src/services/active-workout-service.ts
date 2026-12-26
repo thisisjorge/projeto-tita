@@ -309,8 +309,13 @@ export class ActiveWorkoutService {
       throw new Error(`Invalid exercise set: ${validation.errors.join(', ')}`);
     }
 
-    const updatedSets = [...exercise.sets];
-    updatedSets[setIndex] = mergedSet;
+    const updatedSets = exercise.sets.map((set, index) => {
+      if (index === setIndex) return mergedSet;
+      // Na primeira vez do exercício, a carga feita agora já aparece nas próximas séries.
+      return index > setIndex && completed && !existingSet.completed && !set.completed
+        ? withLoadsFrom(mergedSet, set)
+        : set;
+    });
 
     const updatedExercises = [...workout.exercises];
     updatedExercises[exerciseIndex] = {
@@ -334,10 +339,11 @@ export class ActiveWorkoutService {
         setIndex,
         mergedSet.restTargetSeconds ?? exercise.targetRestSeconds ?? 0,
       );
-      if (restTarget > 0) {
+      const finished = updatedExercises.every((slot) => slot.sets.every((set) => set.completed));
+      if (restTarget > 0 && !finished) {
         await this.startRestTimer(restTarget, workout.id, nowMs);
-      } else if (groupOf(updatedWorkout, exercise.id)) {
-        // No meio do conjugado não há descanso: um relógio antigo não pode continuar correndo.
+      } else if (finished || groupOf(updatedWorkout, exercise.id)) {
+        // No meio do conjugado e depois da última série não há descanso: um relógio antigo para aqui.
         await this.skipTimer();
       }
     }
@@ -967,4 +973,19 @@ export class ActiveWorkoutService {
     await this.activeRepo.save(updatedWorkout);
     return updatedWorkout;
   }
+}
+
+/** Preenche só a carga que está vazia. O que a pessoa ou a ficha já definiu não muda. */
+function withLoadsFrom(done: ExerciseSet, next: ExerciseSet): ExerciseSet {
+  const weight = next.weight ?? done.weight;
+  const drops = next.drops?.map((drop, index) =>
+    drop.weight === undefined && done.drops?.[index]?.weight !== undefined
+      ? { ...drop, weight: done.drops[index].weight }
+      : drop,
+  );
+  return {
+    ...next,
+    ...(weight === undefined ? {} : { weight }),
+    ...(drops ? { drops } : {}),
+  };
 }

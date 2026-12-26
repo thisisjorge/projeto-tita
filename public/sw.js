@@ -24,10 +24,10 @@ const CORE_SHELL_ASSETS = [
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/icon-maskable-512.png',
-  '/favicon.svg?v=emerald-rc',
-  '/favicon.ico?v=emerald-rc',
-  '/icons/favicon-16.png?v=emerald-rc',
-  '/icons/favicon-32.png?v=emerald-rc',
+  '/favicon.svg?v=ocre',
+  '/favicon.ico?v=ocre',
+  '/icons/favicon-16.png?v=ocre',
+  '/icons/favicon-32.png?v=ocre',
   '/icons/apple-touch-icon.png',
 ];
 
@@ -213,7 +213,9 @@ async function cacheFirst(request, cacheName) {
 
   try {
     const networkResponse = await fetch(request);
-    if (networkResponse && networkResponse.status === 200) {
+    // Arquivo que não existe volta como a página inicial, com status 200. Isso não pode ficar guardado.
+    const isPage = networkResponse.headers.get('content-type')?.includes('text/html');
+    if (networkResponse.status === 200 && !isPage) {
       const cache = await caches.open(cacheName);
       cache.put(request, networkResponse.clone());
     }

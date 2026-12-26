@@ -12,6 +12,12 @@
   justify-content: space-between;
   gap: 12px;
 }
+.tita-library-view__head > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
 .tita-library-view__audit {
   padding: 16px;
   border-radius: var(--tita-radius-md);

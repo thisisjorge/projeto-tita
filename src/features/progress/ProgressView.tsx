@@ -93,6 +93,7 @@ export const ProgressView: React.FC = () => {
       {!all && !failed && <LoadingFallback message="Carregando cargas..." />}
       {all?.length === 0 && (
         <EmptyState
+          exerciseId="00000000-0000-4000-8000-000000000030"
           title="Suas cargas aparecem depois do primeiro treino"
           description="Cada exercício ganha uma linha com a carga de cada dia e a sua melhor marca."
           action={{ label: 'Ir para o treino', onClick: () => navigate('/') }}

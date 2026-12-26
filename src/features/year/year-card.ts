@@ -9,16 +9,16 @@ export const CARD_HEIGHT = 1920;
 const MARGIN = 72;
 const INNER = CARD_WIDTH - 2 * MARGIN;
 
-const INK = '#060709';
-const TEXT = '#f8fafc';
-const MUTED = '#94a3b8';
-const STEEL = '#303947';
-const GREEN = '#10b981';
+const INK = '#171412';
+const TEXT = '#f7f3ee';
+const MUTED = '#b9afa3';
+const STEEL = '#51483f';
+const BRAND = '#f2b233';
 const DISPLAY = '"Barlow Condensed"';
-const SANS = 'Inter';
+const SANS = 'Barlow';
 
 const MONOGRAM =
-  'M2 4C2 3.44772 2.44772 3 3 3H21C21.5523 3 22 3.44772 22 4V7C22 7.55228 21.5523 8 21 8H14.5V19.5C14.5 20.3284 13.8284 21 13 21H11C10.1716 21 9.5 20.3284 9.5 19.5V8H3C2.44772 8 2 7.55228 2 7V4Z';
+  'M1.4 6.1H22.6V9.5H1.4zM3 2.6H7.2V13H3zM16.8 2.6H21V13H16.8zM9.3 6.1H14.7V21.7H9.3z';
 
 interface TextStyle {
   size: number;
@@ -66,7 +66,7 @@ function drawBar(c: CanvasRenderingContext2D, review: YearReview, y: number, hei
       COLLAR.height * scaleY,
     );
   }
-  c.fillStyle = GREEN;
+  c.fillStyle = BRAND;
   for (const plate of barPlates(review.weeks)) {
     c.beginPath();
     c.roundRect(
@@ -101,7 +101,7 @@ export function drawYearCard(
   c.save();
   c.translate(MARGIN - 6, 66);
   c.scale(2.7, 2.7);
-  c.fillStyle = GREEN;
+  c.fillStyle = BRAND;
   c.fill(new Path2D(MONOGRAM));
   c.restore();
   write(c, 'PROJETO TITÃ', MARGIN + 78, 114, { size: 46, weight: 700 });
@@ -135,7 +135,7 @@ export function drawYearCard(
   const panelTop = 1092;
   const panelBottom = lifts.length ? listTop - 30 : CARD_HEIGHT - 120;
 
-  c.fillStyle = GREEN;
+  c.fillStyle = BRAND;
   c.fillRect(0, panelTop, CARD_WIDTH, panelBottom - panelTop);
   if (review.volumeKg > 0) {
     write(c, `${number(review.volumeKg)} kg`, MARGIN, panelTop + 146, { size: 160, color: INK });
@@ -202,7 +202,7 @@ export function drawYearCard(
       const used = write(c, result, CARD_WIDTH - MARGIN, y, {
         size: 54,
         weight: 700,
-        color: GREEN,
+        color: BRAND,
         align: 'right',
       });
       write(c, builtinExerciseName(lift.exerciseId, lift.exerciseName), MARGIN, y, {

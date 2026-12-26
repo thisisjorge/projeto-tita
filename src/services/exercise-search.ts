@@ -38,12 +38,10 @@ export function exerciseSearchScore(exercise: Exercise, query: string): number {
   if (name.includes(q)) return 60;
   if (aliases.some((alias) => alias.includes(q))) return 50;
   const queryTokens = q.split(' ');
-  if (
-    [name, ...aliases].some((candidate) => {
-      const words = candidate.split(' ');
-      return queryTokens.every((token) => words.some((word) => nearToken(token, word)));
-    })
-  )
-    return 30;
-  return -1;
+  const near = [name, ...aliases]
+    .map((candidate) => candidate.split(' '))
+    .filter((words) => queryTokens.every((token) => words.some((word) => nearToken(token, word))));
+  if (!near.length) return -1;
+  // Com o mesmo número de palavras, é o nome digitado com um erro, e não só palavras em comum.
+  return near.some((words) => words.length === queryTokens.length) ? 40 : 30;
 }

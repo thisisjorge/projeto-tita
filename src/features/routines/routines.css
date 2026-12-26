@@ -5,9 +5,6 @@
 .tita-routines > * {
   min-width: 0;
 }
-.tita-routines > .tita-segmented {
-  justify-self: start;
-}
 .tita-segmented [aria-selected='true'] {
   background: var(--tita-surface-raised);
   color: var(--tita-text);
@@ -274,4 +271,39 @@
   .tita-routine-card__actions > .tita-button {
     flex: 0 1 auto;
   }
+}
+/* A semana inteira lado a lado. */
+.tita-routine-card__day {
+  font-weight: 600;
+}
+@media (min-width: 1200px) {
+  .tita-routines__list {
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 40px 28px;
+  }
+  .tita-routines__list[data-count='5'] {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .tita-routines__list[data-count='4'] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .tita-routines__list ol {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .tita-routines__list ol li {
+    display: grid;
+    grid-template-columns: 68px minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+  }
+  .tita-routines__list ol span {
+    font-size: 15px;
+  }
+  .tita-routine-card__actions > .tita-button {
+    flex: 1 1 100%;
+  }
+}
+.tita-routine-card__actions > .tita-link {
+  padding: 0 12px;
 }

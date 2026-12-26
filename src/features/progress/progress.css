@@ -39,7 +39,7 @@
   font-size: 22px;
 }
 .tita-progress li > button .tita-progress__now [data-up] {
-  color: var(--tita-accent);
+  color: var(--tita-accent-text);
 }
 .tita-progress__detail {
   display: grid;

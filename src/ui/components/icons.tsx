@@ -511,26 +511,24 @@ export const FilterIcon: React.FC<IconProps> = ({
   </svg>
 );
 
+/** A barra com as duas anilhas e a haste formam o T. */
 export const TitaBrandMonogram: React.FC<{
   size?: number;
   className?: string;
   color?: string;
-}> = ({ size = 28, className, color = 'var(--tita-primary)' }) => (
+}> = ({ size = 28, className, color = 'var(--tita-brand)' }) => (
   <svg
     width={size}
     height={size}
     viewBox="0 0 24 24"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
+    fill={color}
     className={className}
     aria-hidden="true"
   >
-    <path
-      d="M2 4C2 3.44772 2.44772 3 3 3H21C21.5523 3 22 3.44772 22 4V7C22 7.55228 21.5523 8 21 8H14.5V19.5C14.5 20.3284 13.8284 21 13 21H11C10.1716 21 9.5 20.3284 9.5 19.5V8H3C2.44772 8 2 7.55228 2 7V4Z"
-      fill={color}
-    />
-    {/* Architectural chamfer cut - creates distinct athletic negative space */}
-    <polygon points="9.5,8 12,11.5 14.5,8" fill="var(--tita-surface)" />
+    <rect x="1.4" y="6.1" width="21.2" height="3.4" rx="1" />
+    <rect x="3" y="2.6" width="4.2" height="10.4" rx="1.4" />
+    <rect x="16.8" y="2.6" width="4.2" height="10.4" rx="1.4" />
+    <rect x="9.3" y="6.1" width="5.4" height="15.6" rx="1.4" />
   </svg>
 );
 

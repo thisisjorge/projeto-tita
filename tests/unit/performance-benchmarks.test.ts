@@ -1,8 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { generateBenchmarkSnapshots } from '../../src/data/benchmark-dataset.js';
 import { ProgressEngine } from '../../src/domain/analytics/progress-engine.js';
-import { ReviewEngine } from '../../src/domain/analytics/review-engine.js';
-import { PlateauDetector } from '../../src/domain/analytics/plateau-detector.js';
 import type { ActiveWorkout } from '../../src/domain/entities/active-workout.js';
 import { WorkoutStatus } from '../../src/domain/enums/workout-status.js';
 import { SetType } from '../../src/domain/enums/set-type.js';
@@ -42,47 +40,6 @@ describe('Performance Benchmarks & Representative Datasets (Phase 13 / M-08)', (
     expect(progress).not.toBeNull();
     expect(progress.historyPoints.length).toBeGreaterThan(20);
     expect(progress.personalBests.heaviestWeightKg).toBeGreaterThan(60);
-
-    // Performance budget: < 50ms
-    expect(durationMs).toBeLessThan(50);
-  });
-
-  it('generates weekly review over 150 workouts within budget (< 50ms)', () => {
-    const anchorDate = snapshots[snapshots.length - 1].completedAt;
-
-    const start = performance.now();
-    const review = ReviewEngine.generateWeeklyReview(snapshots, anchorDate);
-    const durationMs = performance.now() - start;
-
-    expect(review).toBeDefined();
-    expect(review.totalWorkouts).toBeGreaterThanOrEqual(0);
-
-    // Performance budget: < 50ms
-    expect(durationMs).toBeLessThan(50);
-  });
-
-  it('generates monthly review and plateau detection over 150 workouts within budget (< 50ms)', () => {
-    const anchorDate = snapshots[snapshots.length - 1].completedAt;
-
-    const start = performance.now();
-    const review = ReviewEngine.generateMonthlyReview(snapshots, anchorDate);
-    const durationMs = performance.now() - start;
-
-    expect(review).toBeDefined();
-    expect(review.totalSessions).toBeGreaterThanOrEqual(0);
-
-    // Performance budget: < 50ms
-    expect(durationMs).toBeLessThan(50);
-  });
-
-  it('detects plateaus across all exercises in 150 workouts within budget (< 50ms)', () => {
-    const anchorDate = new Date(snapshots[snapshots.length - 1].completedAt);
-
-    const start = performance.now();
-    const plateaus = PlateauDetector.detectPlateausAndAnomalies(snapshots, anchorDate, 4);
-    const durationMs = performance.now() - start;
-
-    expect(Array.isArray(plateaus)).toBe(true);
 
     // Performance budget: < 50ms
     expect(durationMs).toBeLessThan(50);

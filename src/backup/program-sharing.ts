@@ -542,8 +542,13 @@ export async function importShareableProgram(
   options: { activate?: boolean } = {},
 ): Promise<ImportProgramShareResult> {
   const now = new Date().toISOString();
-  const programId = generateId('prog');
   const importFingerprint = await programFingerprint(shareable);
+  // O mesmo treino ganha os mesmos ids em qualquer aparelho, e a conta junta em vez de duplicar.
+  // Só uma segunda cópia, pedida pela pessoa, recebe ids novos.
+  let count = 0;
+  let newId = (prefix: string): EntityId =>
+    `${prefix}-${importFingerprint.slice(0, 24)}-${count++}`;
+  let programId = newId('prog');
   const routineIdMap = new Map<string, EntityId>();
   const importedRoutineIds: EntityId[] = [];
   const importedExerciseIds: EntityId[] = [];
@@ -553,6 +558,11 @@ export async function importShareableProgram(
     const exerciseStore = tx.getStore<Exercise>('exercises');
     const routineStore = tx.getStore<Routine>('routines');
     const programStore = tx.getStore<Program>('programs');
+
+    if (await programStore.get(programId)) {
+      newId = generateId;
+      programId = newId('prog');
+    }
 
     // 1. Import any bundled custom exercises if not already existing
     if (shareable.customExercises && shareable.customExercises.length > 0) {
@@ -597,19 +607,19 @@ export async function importShareableProgram(
 
     // 2. Clone routines with fresh IDs and link to cloned program
     for (const r of shareable.routines) {
-      const newRoutineId = generateId('rt');
+      const newRoutineId = newId('rt');
       routineIdMap.set(r.localRefId, newRoutineId);
 
       const slotMap = new Map<number, EntityId>();
       const exercises: RoutineExercise[] = r.exercises.map((e) => {
-        const slotId = generateId('slot');
+        const slotId = newId('slot');
         slotMap.set(e.order, slotId);
         return {
           id: slotId,
           exerciseId: exerciseIdMap.get(e.exerciseId) ?? e.exerciseId,
           order: e.order,
           sets: e.sets.map((s) => ({
-            id: generateId('st'),
+            id: newId('st'),
             type: s.type ?? SetType.NORMAL,
             targetLoad: s.targetLoad,
             targetReps: s.targetReps,
@@ -630,7 +640,7 @@ export async function importShareableProgram(
       });
 
       const groups: RoutineGroup[] | undefined = r.groups?.map((g) => ({
-        id: generateId('grp'),
+        id: newId('grp'),
         type: g.type,
         exerciseSlotIds: g.exerciseSlotOrders
           .map((order) => slotMap.get(order))
@@ -659,7 +669,7 @@ export async function importShareableProgram(
 
     // 3. Build and save the cloned Program
     const clonedWeeks = shareable.program.weeks.map((w) => ({
-      id: generateId('pw'),
+      id: newId('pw'),
       schemaVersion: 1,
       programId,
       weekNumber: w.weekNumber,

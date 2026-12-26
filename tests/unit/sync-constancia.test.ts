@@ -3,6 +3,8 @@ import {
   calcularConstancia,
   comDias,
   diasDasRotinas,
+  inicioDasRotinas,
+  rotinasValendo,
   type PlanoDeDias,
 } from '../../src/sync/constancia.js';
 
@@ -141,5 +143,18 @@ describe('constância', () => {
         {},
       ]),
     ).toEqual([0, 4]);
+  });
+
+  it('só cobra os dias do programa em uso, a partir da semana em que ele entrou', () => {
+    const rotina = (weekday: string, programId?: string) => ({
+      weekday,
+      programId,
+      createdAt: '2026-06-10T12:00:00Z',
+    });
+    const rotinas = [rotina('SEGUNDA', 'a'), rotina('QUARTA', 'b'), rotina('SEXTA')];
+    expect(rotinasValendo(rotinas, [{ id: 'b', active: true }])).toEqual([rotinas[1]]);
+    expect(rotinasValendo(rotinas, [{ id: 'b', active: false }])).toEqual(rotinas);
+    expect(rotinasValendo(rotinas, [{ id: 'vazio', active: true }])).toEqual(rotinas);
+    expect(inicioDasRotinas(rotinas, 'America/Sao_Paulo')).toBe('2026-06-08');
   });
 });

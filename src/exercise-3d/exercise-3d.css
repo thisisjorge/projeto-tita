@@ -86,7 +86,7 @@
 }
 .tita-3d__muscles button {
   display: grid;
-  grid-template-columns: minmax(130px, 38%) 1fr;
+  grid-template-columns: minmax(130px, 38%) 1fr 44px;
   align-items: center;
   gap: 12px;
   min-height: 44px;
@@ -144,9 +144,9 @@
   cursor: pointer;
 }
 .tita-chip[aria-pressed='true'] {
-  border-color: var(--tita-text);
-  background: var(--tita-text);
-  color: var(--tita-bg);
+  border-color: var(--tita-primary);
+  background: var(--tita-primary);
+  color: var(--tita-primary-contrast);
 }
 .tita-segmented {
   display: inline-flex;
@@ -178,4 +178,18 @@
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
+}
+.tita-3d__muscles button > span:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--tita-text-muted);
+}
+.tita-live-thumb {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+.tita-live-thumb .tita-3d__stage {
+  max-height: none;
+  pointer-events: none;
 }

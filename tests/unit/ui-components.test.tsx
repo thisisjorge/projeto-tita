@@ -4,12 +4,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import {
   Button,
   Field,
-  NumberField,
   SetRow,
-  Card,
   Dialog,
-  BottomSheet,
-  Timer,
   StatusBanner,
   EmptyState,
 } from '../../src/ui/components/index.js';
@@ -65,82 +61,6 @@ describe('UI Core Components (REQ-8)', () => {
     });
   });
 
-  describe('NumberField', () => {
-    it('renders with decimal inputmode, min, max, and step buttons', () => {
-      const html = renderToStaticMarkup(
-        <NumberField
-          id="weight"
-          label="Carga (kg)"
-          value={80}
-          min={0}
-          step={2.5}
-          unit="kg"
-          onChange={() => {}}
-        />,
-      );
-      expect(html.toLowerCase()).toContain('inputmode="decimal"');
-      expect(html).toContain('value="80"');
-      expect(html).toContain('aria-label="Diminuir"');
-      expect(html).toContain('aria-label="Aumentar"');
-      expect(html).toContain('kg');
-    });
-
-    it('preserves 0 as a valid numeric value (0 !== undefined)', () => {
-      const html = renderToStaticMarkup(
-        <NumberField id="reps" label="Reps" value={0} min={0} onChange={() => {}} />,
-      );
-      expect(html).toContain('value="0"');
-    });
-  });
-
-  describe('SetRow', () => {
-    it('renders set index, load, reps, and completion button', () => {
-      const html = renderToStaticMarkup(
-        <SetRow
-          setNumber={1}
-          weight={100}
-          reps={8}
-          isCompleted={false}
-          previousPerformance="95kg x 8"
-        />,
-      );
-      expect(html).toContain('tita-set-row');
-      expect(html).toContain('1'); // set index
-      expect(html).toContain('value="100"');
-      expect(html).toContain('value="8"');
-      expect(html).toContain('95kg x 8');
-      expect(html).toContain('aria-label="Marcar série 1 como concluída"');
-    });
-
-    it('marks completed state with checked indicator', () => {
-      const html = renderToStaticMarkup(
-        <SetRow setNumber={2} weight={100} reps={8} isCompleted={true} />,
-      );
-      expect(html).toContain('tita-set-row--completed');
-      expect(html).toContain('✓');
-      expect(html).toContain('aria-label="Desmarcar série 2"');
-    });
-  });
-
-  describe('Card', () => {
-    it('renders container with title, subtitle, and custom actions', () => {
-      const html = renderToStaticMarkup(
-        <Card
-          title="Supino Reto"
-          subtitle="Peitoral Maior"
-          actions={<button type="button">Editar</button>}
-        >
-          <p>4 séries de 8-10 reps</p>
-        </Card>,
-      );
-      expect(html).toContain('tita-card');
-      expect(html).toContain('Supino Reto');
-      expect(html).toContain('Peitoral Maior');
-      expect(html).toContain('<p>4 séries de 8-10 reps</p>');
-      expect(html).toContain('Editar');
-    });
-  });
-
   describe('Dialog', () => {
     it('renders accessible modal dialog when open', () => {
       const html = renderToStaticMarkup(
@@ -169,70 +89,56 @@ describe('UI Core Components (REQ-8)', () => {
     });
   });
 
-  describe('BottomSheet', () => {
-    it('renders bottom sheet modal with drag handle and accessible title', () => {
-      const html = renderToStaticMarkup(
-        <BottomSheet isOpen={true} title="Opções da Série" onClose={() => {}}>
-          <p>Drop set / Warmup</p>
-        </BottomSheet>,
-      );
-      expect(html).toContain('tita-bottom-sheet');
-      expect(html).toContain('tita-bottom-sheet__handle');
-      expect(html).toContain('Opções da Série');
-      expect(html).toContain('Drop set / Warmup');
-    });
-  });
-
-  describe('Timer', () => {
-    it('formats MM:SS and displays quick add time buttons', () => {
-      const html = renderToStaticMarkup(
-        <Timer remainingSeconds={90} isRunning={true} onToggle={() => {}} />,
-      );
-      expect(html).toContain('01:30');
-      expect(html).toContain('+30s');
-      expect(html).toContain('+1m');
-      expect(html).toContain('Pausar');
-    });
-
-    it('displays Iniciar button when paused', () => {
-      const html = renderToStaticMarkup(
-        <Timer remainingSeconds={60} isRunning={false} onToggle={() => {}} />,
-      );
-      expect(html).toContain('01:00');
-      expect(html).toContain('Iniciar');
-    });
-  });
-
   describe('StatusBanner', () => {
     it('renders status message with appropriate role', () => {
       const htmlInfo = renderToStaticMarkup(
         <StatusBanner variant="info">Modo Offline ativado</StatusBanner>,
       );
       expect(htmlInfo).toContain('role="status"');
-      expect(htmlInfo).toContain('tita-status-banner--info');
+      expect(htmlInfo).toContain('data-variant="info"');
 
       const htmlError = renderToStaticMarkup(
         <StatusBanner variant="error">Falha ao salvar treino</StatusBanner>,
       );
       expect(htmlError).toContain('role="alert"');
-      expect(htmlError).toContain('tita-status-banner--error');
+      expect(htmlError).toContain('data-variant="error"');
+    });
+  });
+
+  describe('SetRow', () => {
+    it('mostra carga, repetições e o botão de concluir', () => {
+      const html = renderToStaticMarkup(
+        <SetRow setNumber={1} weight={100} reps={8} current previousPerformance="95 kg × 8" />,
+      );
+      expect(html).toContain('value="100"');
+      expect(html).toContain('value="8"');
+      expect(html).toContain('95 kg × 8');
+      expect(html).toContain('data-testid="complete-set-btn-1"');
+    });
+
+    it('0 é um valor, e não campo vazio', () => {
+      const html = renderToStaticMarkup(<SetRow setNumber={1} weight={0} reps={8} />);
+      expect(html).toContain('value="0"');
+    });
+
+    it('marca a série feita', () => {
+      const html = renderToStaticMarkup(<SetRow setNumber={2} weight={100} reps={8} completed />);
+      expect(html).toContain('data-done="true"');
     });
   });
 
   describe('EmptyState', () => {
-    it('renders icon, title, description, and action button', () => {
+    it('tem título, texto e uma ação só', () => {
       const html = renderToStaticMarkup(
         <EmptyState
-          title="Nenhum treino registrado"
-          description="Comece seu primeiro treino hoje para registrar suas marcas!"
-          actionLabel="Iniciar Treino"
-          onAction={() => {}}
+          title="Nada por aqui"
+          description="Seus treinos aparecem depois do primeiro."
+          action={{ label: 'Começar', onClick: () => {} }}
         />,
       );
-      expect(html).toContain('tita-empty-state');
-      expect(html).toContain('Nenhum treino registrado');
-      expect(html).toContain('Comece seu primeiro treino hoje');
-      expect(html).toContain('Iniciar Treino');
+      expect(html).toContain('Nada por aqui');
+      expect(html).toContain('Seus treinos aparecem depois do primeiro.');
+      expect(html.match(/<button/g)).toHaveLength(1);
     });
   });
 });

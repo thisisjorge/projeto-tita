@@ -1,6 +1,6 @@
 import React, { Suspense, lazy } from 'react';
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-dom';
-import { AppShell } from './ui/layout/AppShell.js';
+import { HomeGate } from './features/landing/HomeGate.js';
 import { LoadingFallback } from './ui/components/LoadingFallback.js';
 
 // Route-level code splitting via dynamic imports (Task 15.2)
@@ -43,7 +43,7 @@ const withSuspense = (Component: React.ComponentType, message?: string): React.R
 export const routeConfig: RouteObject[] = [
   {
     path: '/',
-    element: <AppShell />,
+    element: <HomeGate />,
     children: [
       { index: true, element: withSuspense(WorkoutView, 'Carregando treino...') },
       { path: 'routines', element: withSuspense(RoutinesView, 'Carregando rotinas...') },

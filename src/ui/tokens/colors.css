@@ -1,99 +1,94 @@
-/* A paleta sai do próprio modelo 3D: aço e grafite no corpo, coral só no músculo e no que está em
-   andamento. Ação principal em contraste máximo. Verde quer dizer uma coisa: série feita. */
+/* Duas cores com função. Ocre, o da anilha de 15 kg: ação principal, dia feito, série concluída.
+   Vermelho: só o músculo aceso no modelo. O resto é grafite quente, que não briga com o corpo cinza. */
 :root {
-  --tita-bg: #14181d;
-  --tita-surface: #1c2127;
-  --tita-surface-1: #1c2127;
-  --tita-surface-2: #272e36;
-  --tita-surface-3: #303841;
-  --tita-surface-hover: #303841;
-  --tita-surface-active: #3a444f;
-  --tita-surface-raised: #46515d;
-  --tita-border: #2f3740;
-  --tita-border-subtle: #272e36;
-  --tita-border-strong: #56636f;
-  --tita-border-focus: #f1f4f6;
+  --tita-bg: #171412;
+  --tita-surface: #211d1a;
+  --tita-surface-1: #211d1a;
+  --tita-surface-2: #2e2924;
+  --tita-surface-3: #38322c;
+  --tita-surface-hover: #38322c;
+  --tita-surface-active: #453e37;
+  --tita-surface-raised: #51483f;
+  --tita-border: #38322c;
+  --tita-border-subtle: #2e2924;
+  --tita-border-strong: #75695d;
+  --tita-border-focus: #ffd98a;
 
-  --tita-text: #f1f4f6;
-  --tita-text-secondary: #cbd3da;
-  --tita-text-muted: #a7b2bc;
-  --tita-text-subtle: #98a4af;
+  --tita-text: #f7f3ee;
+  --tita-text-secondary: #ddd5cb;
+  --tita-text-muted: #b9afa3;
+  --tita-text-subtle: #a89e92;
 
-  --tita-primary: #f1f4f6;
-  --tita-primary-hover: #ffffff;
-  --tita-primary-active: #cbd3da;
-  --tita-primary-contrast: #14181d;
+  --tita-brand: #f2b233;
+  --tita-ink: #1b1408;
+
+  --tita-primary: #f2b233;
+  --tita-primary-hover: #ffc14a;
+  --tita-primary-active: #d99a1f;
+  --tita-primary-contrast: #1b1408;
 
   --tita-muscle: #ff5a4e;
   --tita-muscle-text: #ff8b80;
   --tita-muscle-bg: rgba(255, 90, 78, 0.14);
 
-  --tita-accent: #6ccb98;
-  --tita-accent-hover: #86d8ab;
-  --tita-accent-bg: rgba(108, 203, 152, 0.13);
-  --tita-accent-border: rgba(108, 203, 152, 0.42);
+  /* Feito: preenchimento, texto sobre ele e texto solto na mesma cor. */
+  --tita-accent: #f2b233;
+  --tita-accent-contrast: #1b1408;
+  --tita-accent-text: #f6c15a;
+  --tita-accent-bg: rgba(242, 178, 51, 0.13);
 
-  --tita-success: #6ccb98;
-  --tita-success-bg: rgba(108, 203, 152, 0.13);
-  --tita-warning: #e9bb62;
-  --tita-warning-bg: rgba(233, 187, 98, 0.13);
-  --tita-error: #f79aa5;
-  --tita-error-bg: rgba(206, 46, 72, 0.2);
-  --tita-danger: #f79aa5;
-  --tita-danger-hover: #fbb8c0;
-  --tita-danger-bg: rgba(206, 46, 72, 0.2);
+  --tita-success-bg: rgba(242, 178, 51, 0.13);
+  --tita-warning: #ffb58a;
+  --tita-warning-bg: rgba(240, 132, 74, 0.16);
+  --tita-error: #ff9c94;
+  --tita-error-bg: rgba(222, 58, 46, 0.2);
+  --tita-danger: #ff9c94;
+  --tita-danger-hover: #ffb8b2;
+  --tita-danger-bg: rgba(222, 58, 46, 0.2);
   --tita-info: #a9c8e4;
-  --tita-info-bg: rgba(143, 185, 220, 0.14);
+  --tita-info-bg: #2e2924;
 
-  --tita-shadow-md: 0 12px 32px rgba(5, 8, 11, 0.45);
-  --tita-backdrop: rgba(8, 11, 14, 0.72);
+  --tita-shadow-md: 0 12px 32px rgba(8, 5, 3, 0.5);
+  --tita-backdrop: rgba(12, 9, 7, 0.74);
 }
 
 [data-theme='light'] {
-  --tita-bg: #eef1f4;
+  --tita-bg: #f5f3f1;
   --tita-surface: #ffffff;
   --tita-surface-1: #ffffff;
-  --tita-surface-2: #e4e9ed;
-  --tita-surface-3: #d9e0e5;
-  --tita-surface-hover: #d9e0e5;
-  --tita-surface-active: #cad3da;
+  --tita-surface-2: #e9e5e1;
+  --tita-surface-3: #ded8d2;
+  --tita-surface-hover: #ded8d2;
+  --tita-surface-active: #cfc7bf;
   --tita-surface-raised: #ffffff;
-  --tita-border: #d2dae0;
-  --tita-border-subtle: #e4e9ed;
-  --tita-border-strong: #8b98a4;
-  --tita-border-focus: #161b20;
+  --tita-border: #dbd5cf;
+  --tita-border-subtle: #e9e5e1;
+  --tita-border-strong: #97897b;
+  --tita-border-focus: #1c1713;
 
-  --tita-text: #161b20;
-  --tita-text-secondary: #37424c;
-  --tita-text-muted: #4c5a66;
-  --tita-text-subtle: #53616d;
-
-  --tita-primary: #161b20;
-  --tita-primary-hover: #2b343c;
-  --tita-primary-active: #37424c;
-  --tita-primary-contrast: #ffffff;
+  --tita-text: #1c1713;
+  --tita-text-secondary: #40372f;
+  --tita-text-muted: #5b5148;
+  --tita-text-subtle: #62574d;
 
   --tita-muscle: #dd3c2f;
   --tita-muscle-text: #b3261b;
   --tita-muscle-bg: rgba(221, 60, 47, 0.1);
 
-  --tita-accent: #17643d;
-  --tita-accent-hover: #0f4f2e;
-  --tita-accent-bg: rgba(31, 138, 83, 0.12);
-  --tita-accent-border: rgba(31, 138, 83, 0.42);
+  --tita-accent-text: #7c4f00;
+  --tita-accent-bg: rgba(242, 178, 51, 0.24);
 
-  --tita-success: #17643d;
-  --tita-success-bg: rgba(31, 138, 83, 0.12);
-  --tita-warning: #744600;
-  --tita-warning-bg: rgba(201, 133, 18, 0.16);
-  --tita-error: #9c1c33;
-  --tita-error-bg: rgba(196, 34, 66, 0.1);
-  --tita-danger: #9c1c33;
-  --tita-danger-hover: #7e1428;
-  --tita-danger-bg: rgba(196, 34, 66, 0.1);
+  --tita-success-bg: rgba(242, 178, 51, 0.26);
+  --tita-warning: #8a3a08;
+  --tita-warning-bg: rgba(224, 110, 44, 0.16);
+  --tita-error: #a3221a;
+  --tita-error-bg: rgba(206, 46, 36, 0.1);
+  --tita-danger: #a3221a;
+  --tita-danger-hover: #841a13;
+  --tita-danger-bg: rgba(206, 46, 36, 0.1);
   --tita-info: #1c4f77;
-  --tita-info-bg: rgba(44, 116, 173, 0.12);
+  --tita-info-bg: #e9e5e1;
 
-  --tita-shadow-md: 0 12px 32px rgba(38, 50, 61, 0.2);
-  --tita-backdrop: rgba(22, 29, 36, 0.5);
+  --tita-shadow-md: 0 12px 32px rgba(60, 46, 32, 0.2);
+  --tita-backdrop: rgba(28, 23, 19, 0.52);
 }

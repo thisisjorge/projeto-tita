@@ -219,7 +219,7 @@ describe('ActiveWorkoutService — Durable Lifecycle (REQ-4)', () => {
       exerciseId: 'deadlift',
       exerciseName: 'Levantamento Terra',
       targetRestSeconds: 120,
-      initialSetsCount: 1,
+      initialSetsCount: 2,
     });
     const exSlot = wWithEx.exercises[0]!;
     const set1 = exSlot.sets[0]!;
@@ -247,6 +247,45 @@ describe('ActiveWorkoutService — Durable Lifecycle (REQ-4)', () => {
     // At nowMs + 120s or later, status should transition to COMPLETED
     const expiredTimer = await service.getActiveTimer(nowMs + 120001);
     expect(expiredTimer?.status).toBe(TimerStatus.COMPLETED);
+  });
+
+  it('não descansa depois da última série e para o relógio anterior', async () => {
+    const started = await service.startWorkout();
+    if (started.type !== 'started') return;
+    const workout = await service.addExercise(started.workout.id, {
+      exerciseId: 'deadlift',
+      exerciseName: 'Levantamento terra',
+      targetRestSeconds: 120,
+      initialSetsCount: 2,
+    });
+    const slot = workout.exercises[0]!;
+    for (const set of slot.sets)
+      await service.updateSet(workout.id, slot.id, set.id, {
+        weight: 100,
+        reps: 5,
+        completed: true,
+      });
+    expect(await service.getActiveTimer()).toBeNull();
+  });
+
+  it('leva a carga da série feita para as próximas que estão vazias', async () => {
+    const started = await service.startWorkout();
+    if (started.type !== 'started') return;
+    const workout = await service.addExercise(started.workout.id, {
+      exerciseId: 'deadlift',
+      exerciseName: 'Levantamento terra',
+      initialSetsCount: 3,
+    });
+    const slot = workout.exercises[0]!;
+    const [first, second, third] = slot.sets;
+    await service.updateSet(workout.id, slot.id, third!.id, { weight: 120 });
+    const updated = await service.updateSet(workout.id, slot.id, first!.id, {
+      weight: 100,
+      reps: 5,
+      completed: true,
+    });
+    expect(updated.exercises[0]!.sets.map(({ weight }) => weight)).toEqual([100, 100, 120]);
+    expect(second!.weight).toBeUndefined();
   });
 
   it('supports pause, resume, add seconds, and skip on deadline timer (Task 5.2)', async () => {

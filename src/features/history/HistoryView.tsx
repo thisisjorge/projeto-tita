@@ -51,6 +51,7 @@ export const HistoryView: React.FC = () => {
       {!found && !failed && <LoadingFallback message="Carregando treinos..." />}
       {found && found.total === 0 && !search ? (
         <EmptyState
+          exerciseId="00000000-0000-4000-8000-000000000009"
           title="Nenhum treino terminado ainda"
           description="Quando você terminar o primeiro, ele aparece aqui com todas as séries."
           action={{ label: 'Ir para o treino', onClick: () => navigate('/') }}
