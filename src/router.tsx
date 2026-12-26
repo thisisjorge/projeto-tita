@@ -2,6 +2,7 @@ import React, { Suspense, lazy } from 'react';
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-dom';
 import { HomeGate } from './features/landing/HomeGate.js';
 import { LoadingFallback } from './ui/components/LoadingFallback.js';
+import { PageError } from './ui/components/PageError.js';
 
 // Route-level code splitting via dynamic imports (Task 15.2)
 const WorkoutView = lazy(() =>
@@ -44,6 +45,7 @@ export const routeConfig: RouteObject[] = [
   {
     path: '/',
     element: <HomeGate />,
+    errorElement: <PageError />,
     children: [
       { index: true, element: withSuspense(WorkoutView, 'Carregando treino...') },
       { path: 'routines', element: withSuspense(RoutinesView, 'Carregando rotinas...') },
@@ -57,7 +59,11 @@ export const routeConfig: RouteObject[] = [
       { path: 'legacy', element: <Navigate to="/settings" replace /> },
     ],
   },
-  { path: '/year', element: withSuspense(YearView, 'Somando seus treinos...') },
+  {
+    path: '/year',
+    element: withSuspense(YearView, 'Somando seus treinos...'),
+    errorElement: <PageError />,
+  },
   // Endereços antigos que ainda podem estar salvos em algum lugar.
   { path: '/onboarding', element: <Navigate to="/" replace /> },
   { path: '/home', element: <Navigate to="/" replace /> },
