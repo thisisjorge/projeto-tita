@@ -1,0 +1,181 @@
+.tita-thumb {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+}
+.tita-thumb--empty {
+  display: grid;
+  place-items: center;
+  color: var(--tita-text-subtle);
+}
+.tita-3d {
+  display: grid;
+  gap: 12px;
+}
+.tita-3d__stage {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  max-height: min(56dvh, 520px);
+  width: 100%;
+  margin-inline: auto;
+}
+.tita-3d__stage .tita-thumb,
+.tita-3d__live {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.tita-3d__live canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: grab;
+  transition: opacity 0.25s;
+}
+.tita-3d__live canvas:active {
+  cursor: grabbing;
+}
+.tita-3d__stage[data-status='ready'] .tita-thumb {
+  visibility: hidden;
+}
+.tita-3d__stage[data-status='ready'] canvas {
+  opacity: 1;
+}
+.tita-3d__loading {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 4px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--tita-text-muted);
+}
+.tita-3d__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.tita-3d__controls .tita-segmented {
+  margin-left: auto;
+}
+.tita-3d__play {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--tita-radius-md);
+  background: var(--tita-surface-2);
+  color: var(--tita-text);
+  cursor: pointer;
+}
+.tita-3d__note {
+  font-size: 14px;
+  color: var(--tita-text-muted);
+}
+.tita-3d__section h3 {
+  margin: 12px 0 8px;
+  font-size: 17px;
+}
+.tita-3d__muscles {
+  display: grid;
+}
+.tita-3d__muscles button {
+  display: grid;
+  grid-template-columns: minmax(130px, 38%) 1fr;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 8px;
+  margin-inline: -8px;
+  border: 0;
+  border-radius: var(--tita-radius-sm);
+  background: none;
+  text-align: left;
+  font-size: 15px;
+  cursor: pointer;
+}
+.tita-3d__muscles button:disabled {
+  cursor: default;
+}
+.tita-3d__muscles button[aria-pressed='true'] {
+  background: var(--tita-surface-2);
+  font-weight: 600;
+}
+.tita-3d__bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--tita-surface-2);
+}
+.tita-3d__bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--tita-muscle);
+}
+.tita-3d__mistakes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tita-3d__compare {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  font-size: 14px;
+  color: var(--tita-text-muted);
+}
+.tita-chip {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--tita-border-strong);
+  border-radius: var(--tita-radius-md);
+  background: none;
+  color: var(--tita-text);
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tita-chip[aria-pressed='true'] {
+  border-color: var(--tita-text);
+  background: var(--tita-text);
+  color: var(--tita-bg);
+}
+.tita-segmented {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--tita-radius-md);
+  background: var(--tita-surface-2);
+}
+.tita-segmented button {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: calc(var(--tita-radius-md) - 3px);
+  background: none;
+  color: var(--tita-text-muted);
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.tita-segmented button[aria-pressed='true'] {
+  background: var(--tita-surface-raised);
+  color: var(--tita-text);
+}
+.tita-link {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--tita-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}

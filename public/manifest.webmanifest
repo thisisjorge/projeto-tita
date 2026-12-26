@@ -1,11 +1,12 @@
 {
   "name": "Projeto Titã",
   "short_name": "Titã",
-  "description": "Registro de treinos no dispositivo. Rotinas, progresso e backup.",
-  "start_url": "/",
+  "description": "Exercícios em 3D, rotinas e registro de treino que funciona sem internet.",
+  "id": "/",
+  "start_url": "/app",
   "display": "standalone",
-  "background_color": "#060709",
-  "theme_color": "#060709",
+  "background_color": "#14181d",
+  "theme_color": "#14181d",
   "orientation": "portrait-primary",
   "share_target": {
     "action": "/routines",

@@ -7,16 +7,16 @@ const legacyRoutineNames = new Map<string, string>([
   ['Full Body A', 'Corpo inteiro A'],
   ['Full Body B', 'Corpo inteiro B'],
   ['Full Body C', 'Corpo inteiro C'],
-  ['Upper A — Força & Peitoral', 'Superior A — Força e peitoral'],
-  ['Lower A — Quadríceps & Panturrilha', 'Inferior A — Quadríceps e panturrilha'],
-  ['Upper B — Costas & Deltoides', 'Superior B — Costas e deltoides'],
-  ['Lower B — Cadeia Posterior & Glúteos', 'Inferior B — Posteriores e glúteos'],
-  ['Push A — Peitoral & Tríceps', 'Empurrar A — Peitoral e tríceps'],
-  ['Pull A — Costas & Bíceps', 'Puxar A — Costas e bíceps'],
-  ['Legs A — Foco Quadríceps', 'Pernas A — Foco em quadríceps'],
-  ['Push B — Foco Ombros & Superior Peitoral', 'Empurrar B — Ombros e peitoral superior'],
-  ['Pull B — Foco Dorsal & Trapézio', 'Puxar B — Dorsal e trapézio'],
-  ['Legs B — Foco Posterior & Glúteos', 'Pernas B — Posteriores e glúteos'],
+  ['Upper A — Força & Peitoral', 'Superior A: força e peitoral'],
+  ['Lower A — Quadríceps & Panturrilha', 'Inferior A: quadríceps e panturrilha'],
+  ['Upper B — Costas & Deltoides', 'Superior B: costas e deltoides'],
+  ['Lower B — Cadeia Posterior & Glúteos', 'Inferior B: posteriores e glúteos'],
+  ['Push A — Peitoral & Tríceps', 'Empurrar A: peitoral e tríceps'],
+  ['Pull A — Costas & Bíceps', 'Puxar A: costas e bíceps'],
+  ['Legs A — Foco Quadríceps', 'Pernas A: foco em quadríceps'],
+  ['Push B — Foco Ombros & Superior Peitoral', 'Empurrar B: ombros e peitoral superior'],
+  ['Pull B — Foco Dorsal & Trapézio', 'Puxar B: dorsal e trapézio'],
+  ['Legs B — Foco Posterior & Glúteos', 'Pernas B: posteriores e glúteos'],
 ]);
 
 const weekdays: Record<string, string> = {
@@ -49,6 +49,9 @@ export function builtinRoutineName(templateRef: string | undefined, storedName: 
 
   const knownName = legacyRoutineNames.get(storedName);
   if (knownName) return knownName;
+  // Rotinas salvas quando os modelos ainda usavam travessão no nome.
+  const dashed = /^((?:Superior|Inferior|Empurrar|Puxar|Pernas) [AB]) — (.+)$/.exec(storedName);
+  if (dashed) return `${dashed[1]}: ${dashed[2]!.charAt(0).toLowerCase()}${dashed[2]!.slice(1)}`;
 
   const weekdayRoutine =
     /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) (Full Body|Upper|Lower|Push|Pull|Legs)(?: ([AB]))?$/.exec(

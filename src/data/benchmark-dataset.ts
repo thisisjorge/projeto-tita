@@ -10,7 +10,7 @@ export interface BenchmarkExerciseDef {
 }
 
 export const BENCHMARK_EXERCISES: readonly BenchmarkExerciseDef[] = [
-  { id: 'bench-press', name: 'Supino Reto com Barra', baseWeight: 60, progressionRateKg: 0.5 },
+  { id: 'bench-press', name: 'Supino reto com barra', baseWeight: 60, progressionRateKg: 0.5 },
   { id: 'barbell-squat', name: 'Agachamento Livre', baseWeight: 80, progressionRateKg: 0.75 },
   { id: 'deadlift', name: 'Levantamento Terra', baseWeight: 100, progressionRateKg: 1.0 },
   {
@@ -19,7 +19,7 @@ export const BENCHMARK_EXERCISES: readonly BenchmarkExerciseDef[] = [
     baseWeight: 40,
     progressionRateKg: 0.35,
   },
-  { id: 'barbell-row', name: 'Remada Curvada com Barra', baseWeight: 55, progressionRateKg: 0.45 },
+  { id: 'barbell-row', name: 'Remada curvada com barra', baseWeight: 55, progressionRateKg: 0.45 },
   { id: 'pull-up', name: 'Barra Fixa', baseWeight: 0, progressionRateKg: 0.2 },
 ];
 

@@ -1,20 +1,18 @@
 /**
- * Projeto Titã — Versioned Service Worker (PWA Shell + Offline Cache)
- * Conforms to REQ-8, ARCHITECTURE_LOCAL_FIRST.md, and tasks.md Phase 9 (Tasks 10.1 - 10.4)
+ * Service worker do Projeto Titã.
  *
- * Rules:
- * 1. Cache name MUST follow `tita-shell-${RELEASE_ID}`.
- * 2. Precache core shell assets.
- * 3. Exclude all user data / API requests from cache.
- * 4. Keep last-good shell on failed install (cleanup only during activate of successful new worker).
- * 5. DO NOT call self.skipWaiting() automatically on install.
- * 6. Listen for SKIP_WAITING message to activate only upon explicit client/user approval.
+ * 1. O shell fica em `tita-shell-${RELEASE_ID}` e é baixado na instalação.
+ * 2. Dados do usuário nunca passam pelo cache.
+ * 3. A versão anterior só é apagada quando a nova assume, e ela só assume com o aceite da pessoa
+ *    (mensagem SKIP_WAITING). Nada de skipWaiting() na instalação.
+ * 4. Miniaturas entram no cache conforme aparecem na tela. O 3D é guardado pela própria página
+ *    (src/exercise-3d/store.ts), porque o app Android não tem service worker.
  */
 
 const RELEASE_ID = 'v1.0.3';
 const SHELL_CACHE = `tita-shell-${RELEASE_ID}`;
-// Downloaded media survives shell upgrades. Assets are pinned to a reviewed source.
-const MEDIA_CACHE = 'tita-exercise-media-v1';
+// As miniaturas sobrevivem às atualizações do shell.
+const MEDIA_CACHE = 'tita-miniaturas-v1';
 
 // Core static assets for application shell
 const CORE_SHELL_ASSETS = [
@@ -65,23 +63,14 @@ self.addEventListener('activate', (event) => {
       .then((keys) => {
         return Promise.all(
           keys
-            .filter((key) => {
-              // Delete older shell caches, but preserve non-tita or current SHELL_CACHE
-              const isTitaCache = key.startsWith('tita-shell-') || key.startsWith('projeto-tita-');
-              return isTitaCache && key !== SHELL_CACHE;
-            })
-            .map(async (key) => {
-              const old = await caches.open(key);
-              const media = await caches.open(MEDIA_CACHE);
-              for (const request of await old.keys()) {
-                if (new URL(request.url).pathname.startsWith('/media/exercises/')) {
-                  const response = await old.match(request);
-                  if (response) await media.put(request, response);
-                }
-              }
-              console.log(`[SW] Deleting obsolete cache: ${key}`);
-              return caches.delete(key);
-            }),
+            .filter(
+              (key) =>
+                ((key.startsWith('tita-shell-') || key.startsWith('projeto-tita-')) &&
+                  key !== SHELL_CACHE) ||
+                // Desenhos e GIFs do catálogo antigo, que o app não usa mais.
+                key === 'tita-exercise-media-v1',
+            )
+            .map((key) => caches.delete(key)),
         );
       })
       .then(() => {
@@ -120,16 +109,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 4. Handle cross-origin font requests (Google Fonts)
-  if (url.origin !== self.location.origin) {
-    if (
-      url.hostname.includes('fonts.googleapis.com') ||
-      url.hostname.includes('fonts.gstatic.com')
-    ) {
-      event.respondWith(cacheFirst(request, SHELL_CACHE));
-    }
-    return;
-  }
+  // 4. Arquivos de outros sites (como o 3D) não passam por aqui.
+  if (url.origin !== self.location.origin) return;
 
   // 5. Navigation requests: Network-first with Cache fallback to App Shell
   if (request.mode === 'navigate' || request.destination === 'document') {
@@ -137,8 +118,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Download only the exercises opened by the user, never the whole catalog.
-  if (url.pathname.startsWith('/media/exercises/')) {
+  // Só as miniaturas que apareceram na tela, nunca o catálogo todo.
+  if (url.pathname.startsWith('/exercicios/')) {
     event.respondWith(cacheFirst(request, MEDIA_CACHE));
     return;
   }
@@ -214,7 +195,7 @@ async function networkFirstNavigation(request, cacheName) {
     const indexFallback = await cache.match('/index.html');
     if (indexFallback) return indexFallback;
 
-    return new self.Response('Offline - Projeto Titã indisponível offline no momento.', {
+    return new self.Response('Sem internet. Abra o Titã uma vez com conexão para usar offline.', {
       status: 503,
       headers: { 'Content-Type': 'text/plain; charset=utf-8' },
     });

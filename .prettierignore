@@ -10,3 +10,7 @@ public/icons
 docs
 *.md
 package-lock.json
+public/exercicios
+src/data/catalogo.ts
+src/data/detalhes-3d.ts
+.qa

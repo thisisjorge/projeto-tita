@@ -61,7 +61,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.SQUAT_PATTERN,
             defaultExerciseId: '00000000-0000-4000-8000-000000000019',
-            defaultExerciseName: 'Agachamento Livre com Barra',
+            defaultExerciseName: 'Agachamento livre com barra',
             targetSets: 3,
             minReps: 6,
             maxReps: 8,
@@ -71,7 +71,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.HORIZONTAL_PRESS,
             defaultExerciseId: '00000000-0000-4000-8000-000000000001',
-            defaultExerciseName: 'Supino Reto com Barra',
+            defaultExerciseName: 'Supino reto com barra',
             targetSets: 3,
             minReps: 8,
             maxReps: 10,
@@ -81,7 +81,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.HORIZONTAL_PULL,
             defaultExerciseId: '00000000-0000-4000-8000-000000000008',
-            defaultExerciseName: 'Remada Curvada com Barra',
+            defaultExerciseName: 'Remada curvada com barra',
             targetSets: 3,
             minReps: 8,
             maxReps: 10,
@@ -91,7 +91,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.LATERAL_RAISE,
             defaultExerciseId: '00000000-0000-4000-8000-000000000015',
-            defaultExerciseName: 'Elevação Lateral com Halteres',
+            defaultExerciseName: 'Elevação lateral com halteres',
             targetSets: 3,
             minReps: 12,
             maxReps: 15,
@@ -100,7 +100,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.CALF,
             defaultExerciseId: '00000000-0000-4000-8000-000000000027',
-            defaultExerciseName: 'Panturrilha em Pé na Máquina',
+            defaultExerciseName: 'Panturrilha em pé na máquina',
             targetSets: 3,
             minReps: 12,
             maxReps: 15,
@@ -116,7 +116,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.HIP_HINGE,
             defaultExerciseId: '00000000-0000-4000-8000-000000000023',
-            defaultExerciseName: 'Levantamento Terra Romeno / Stiff',
+            defaultExerciseName: 'Levantamento terra romeno (stiff)',
             targetSets: 3,
             minReps: 8,
             maxReps: 10,
@@ -126,7 +126,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.VERTICAL_PRESS,
             defaultExerciseId: '00000000-0000-4000-8000-000000000013',
-            defaultExerciseName: 'Desenvolvimento Militar com Barra',
+            defaultExerciseName: 'Desenvolvimento militar com barra',
             targetSets: 3,
             minReps: 6,
             maxReps: 8,
@@ -136,7 +136,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.VERTICAL_PULL,
             defaultExerciseId: '00000000-0000-4000-8000-000000000007',
-            defaultExerciseName: 'Puxada Frontal na Polia',
+            defaultExerciseName: 'Puxada frontal na polia',
             targetSets: 3,
             minReps: 8,
             maxReps: 12,
@@ -145,7 +145,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.ELBOW_FLEXION,
             defaultExerciseId: '00000000-0000-4000-8000-000000000029',
-            defaultExerciseName: 'Rosca Direta com Barra',
+            defaultExerciseName: 'Rosca direta com barra',
             targetSets: 3,
             minReps: 10,
             maxReps: 12,
@@ -154,7 +154,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.ELBOW_EXTENSION,
             defaultExerciseId: '00000000-0000-4000-8000-000000000032',
-            defaultExerciseName: 'Tríceps Corda na Polia',
+            defaultExerciseName: 'Tríceps corda na polia',
             targetSets: 3,
             minReps: 10,
             maxReps: 12,
@@ -170,7 +170,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.SQUAT_PATTERN,
             defaultExerciseId: '00000000-0000-4000-8000-000000000020',
-            defaultExerciseName: 'Leg Press 45°',
+            defaultExerciseName: 'Leg press 45°',
             targetSets: 3,
             minReps: 10,
             maxReps: 12,
@@ -179,7 +179,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.HORIZONTAL_PRESS,
             defaultExerciseId: '00000000-0000-4000-8000-000000000002',
-            defaultExerciseName: 'Supino Inclinado com Halteres',
+            defaultExerciseName: 'Supino inclinado com halteres',
             targetSets: 3,
             minReps: 8,
             maxReps: 10,
@@ -188,7 +188,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.HORIZONTAL_PULL,
             defaultExerciseId: '00000000-0000-4000-8000-000000000009',
-            defaultExerciseName: 'Remada Baixa na Polia',
+            defaultExerciseName: 'Remada baixa na polia',
             targetSets: 3,
             minReps: 10,
             maxReps: 12,
@@ -197,7 +197,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.KNEE_FLEXION,
             defaultExerciseId: '00000000-0000-4000-8000-000000000024',
-            defaultExerciseName: 'Mesa Flexora',
+            defaultExerciseName: 'Mesa flexora',
             targetSets: 3,
             minReps: 10,
             maxReps: 12,
@@ -224,14 +224,14 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
     progressionStrategy: ProgressionStrategyType.DOUBLE_PROGRESSION,
     routines: [
       {
-        name: 'Superior A — Força e peitoral',
+        name: 'Superior A: força e peitoral',
         description: 'Membros superiores com ênfase em compostos pesados e empurrar.',
         dayNumber: 1,
         exercises: [
           {
             role: ExerciseRole.HORIZONTAL_PRESS,
             defaultExerciseId: '00000000-0000-4000-8000-000000000001',
-            defaultExerciseName: 'Supino Reto com Barra',
+            defaultExerciseName: 'Supino reto com barra',
             targetSets: 4,
             minReps: 6,
             maxReps: 8,
@@ -240,7 +240,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.HORIZONTAL_PULL,
             defaultExerciseId: '00000000-0000-4000-8000-000000000008',
-            defaultExerciseName: 'Remada Curvada com Barra',
+            defaultExerciseName: 'Remada curvada com barra',
             targetSets: 4,
             minReps: 6,
             maxReps: 8,
@@ -249,7 +249,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.VERTICAL_PRESS,
             defaultExerciseId: '00000000-0000-4000-8000-000000000014',
-            defaultExerciseName: 'Desenvolvimento com Halteres',
+            defaultExerciseName: 'Desenvolvimento com halteres',
             targetSets: 3,
             minReps: 8,
             maxReps: 10,
@@ -258,7 +258,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.VERTICAL_PULL,
             defaultExerciseId: '00000000-0000-4000-8000-000000000007',
-            defaultExerciseName: 'Puxada Frontal na Polia',
+            defaultExerciseName: 'Puxada frontal na polia',
             targetSets: 3,
             minReps: 8,
             maxReps: 12,
@@ -267,7 +267,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.ELBOW_EXTENSION,
             defaultExerciseId: '00000000-0000-4000-8000-000000000034',
-            defaultExerciseName: 'Tríceps Testa com Barra W',
+            defaultExerciseName: 'Tríceps testa com barra W',
             targetSets: 3,
             minReps: 10,
             maxReps: 12,
@@ -276,14 +276,14 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
         ],
       },
       {
-        name: 'Inferior A — Quadríceps e panturrilha',
+        name: 'Inferior A: quadríceps e panturrilha',
         description: 'Membros inferiores com ênfase em agachamentos e cadeia anterior.',
         dayNumber: 2,
         exercises: [
           {
             role: ExerciseRole.SQUAT_PATTERN,
             defaultExerciseId: '00000000-0000-4000-8000-000000000019',
-            defaultExerciseName: 'Agachamento Livre com Barra',
+            defaultExerciseName: 'Agachamento livre com barra',
             targetSets: 4,
             minReps: 6,
             maxReps: 8,
@@ -292,7 +292,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.SQUAT_PATTERN,
             defaultExerciseId: '00000000-0000-4000-8000-000000000020',
-            defaultExerciseName: 'Leg Press 45°',
+            defaultExerciseName: 'Leg press 45°',
             targetSets: 3,
             minReps: 10,
             maxReps: 12,
@@ -301,7 +301,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.SQUAT_PATTERN,
             defaultExerciseId: '00000000-0000-4000-8000-000000000021',
-            defaultExerciseName: 'Cadeira Extensora',
+            defaultExerciseName: 'Cadeira extensora',
             targetSets: 3,
             minReps: 12,
             maxReps: 15,
@@ -310,7 +310,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.HIP_HINGE,
             defaultExerciseId: '00000000-0000-4000-8000-000000000023',
-            defaultExerciseName: 'Levantamento Terra Romeno / Stiff',
+            defaultExerciseName: 'Levantamento terra romeno (stiff)',
             targetSets: 3,
             minReps: 8,
             maxReps: 10,
@@ -319,7 +319,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.CALF,
             defaultExerciseId: '00000000-0000-4000-8000-000000000028',
-            defaultExerciseName: 'Panturrilha Sentado na Máquina',
+            defaultExerciseName: 'Panturrilha sentado na máquina',
             targetSets: 4,
             minReps: 12,
             maxReps: 15,
@@ -328,14 +328,14 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
         ],
       },
       {
-        name: 'Superior B — Costas e deltoides',
+        name: 'Superior B: costas e deltoides',
         description: 'Membros superiores com ênfase em puxadas e deltoide lateral.',
         dayNumber: 3,
         exercises: [
           {
             role: ExerciseRole.HORIZONTAL_PRESS,
             defaultExerciseId: '00000000-0000-4000-8000-000000000002',
-            defaultExerciseName: 'Supino Inclinado com Halteres',
+            defaultExerciseName: 'Supino inclinado com halteres',
             targetSets: 4,
             minReps: 8,
             maxReps: 10,
@@ -344,7 +344,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.HORIZONTAL_PULL,
             defaultExerciseId: '00000000-0000-4000-8000-000000000011',
-            defaultExerciseName: 'Remada Unilateral com Halter',
+            defaultExerciseName: 'Remada unilateral com halter',
             targetSets: 3,
             minReps: 8,
             maxReps: 12,
@@ -353,7 +353,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.LATERAL_RAISE,
             defaultExerciseId: '00000000-0000-4000-8000-000000000016',
-            defaultExerciseName: 'Elevação Lateral na Polia',
+            defaultExerciseName: 'Elevação lateral na polia',
             targetSets: 4,
             minReps: 12,
             maxReps: 15,
@@ -362,7 +362,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.VERTICAL_PULL,
             defaultExerciseId: '00000000-0000-4000-8000-000000000010',
-            defaultExerciseName: 'Barra Fixa Pronada',
+            defaultExerciseName: 'Barra fixa pronada',
             targetSets: 3,
             minReps: 6,
             maxReps: 10,
@@ -371,7 +371,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.ELBOW_FLEXION,
             defaultExerciseId: '00000000-0000-4000-8000-000000000030',
-            defaultExerciseName: 'Rosca Martelo com Halteres',
+            defaultExerciseName: 'Rosca martelo com halteres',
             targetSets: 3,
             minReps: 10,
             maxReps: 12,
@@ -380,14 +380,14 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
         ],
       },
       {
-        name: 'Inferior B — Posteriores e glúteos',
+        name: 'Inferior B: posteriores e glúteos',
         description: 'Membros inferiores com ênfase em flexão de joelho, terra e glúteos.',
         dayNumber: 4,
         exercises: [
           {
             role: ExerciseRole.HIP_HINGE,
             defaultExerciseId: '00000000-0000-4000-8000-000000000012',
-            defaultExerciseName: 'Levantamento Terra Convencional',
+            defaultExerciseName: 'Levantamento terra convencional',
             targetSets: 3,
             minReps: 5,
             maxReps: 5,
@@ -396,7 +396,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.SQUAT_PATTERN,
             defaultExerciseId: '00000000-0000-4000-8000-000000000022',
-            defaultExerciseName: 'Agachamento Búlgaro com Halteres',
+            defaultExerciseName: 'Agachamento búlgaro com halteres',
             targetSets: 3,
             minReps: 8,
             maxReps: 10,
@@ -405,7 +405,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.KNEE_FLEXION,
             defaultExerciseId: '00000000-0000-4000-8000-000000000024',
-            defaultExerciseName: 'Mesa Flexora',
+            defaultExerciseName: 'Mesa flexora',
             targetSets: 3,
             minReps: 10,
             maxReps: 12,
@@ -414,7 +414,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.HIP_HINGE,
             defaultExerciseId: '00000000-0000-4000-8000-000000000026',
-            defaultExerciseName: 'Elevação Pélvica com Barra',
+            defaultExerciseName: 'Elevação pélvica com barra',
             targetSets: 3,
             minReps: 8,
             maxReps: 12,
@@ -423,7 +423,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.CALF,
             defaultExerciseId: '00000000-0000-4000-8000-000000000027',
-            defaultExerciseName: 'Panturrilha em Pé na Máquina',
+            defaultExerciseName: 'Panturrilha em pé na máquina',
             targetSets: 4,
             minReps: 12,
             maxReps: 15,
@@ -450,13 +450,13 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
     progressionStrategy: ProgressionStrategyType.DOUBLE_PROGRESSION,
     routines: [
       {
-        name: 'Empurrar A — Peitoral e tríceps',
+        name: 'Empurrar A: peitoral e tríceps',
         dayNumber: 1,
         exercises: [
           {
             role: ExerciseRole.HORIZONTAL_PRESS,
             defaultExerciseId: '00000000-0000-4000-8000-000000000001',
-            defaultExerciseName: 'Supino Reto com Barra',
+            defaultExerciseName: 'Supino reto com barra',
             targetSets: 4,
             minReps: 6,
             maxReps: 8,
@@ -465,7 +465,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.VERTICAL_PRESS,
             defaultExerciseId: '00000000-0000-4000-8000-000000000013',
-            defaultExerciseName: 'Desenvolvimento Militar com Barra',
+            defaultExerciseName: 'Desenvolvimento militar com barra',
             targetSets: 3,
             minReps: 8,
             maxReps: 10,
@@ -474,7 +474,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.HORIZONTAL_PRESS,
             defaultExerciseId: '00000000-0000-4000-8000-000000000002',
-            defaultExerciseName: 'Supino Inclinado com Halteres',
+            defaultExerciseName: 'Supino inclinado com halteres',
             targetSets: 3,
             minReps: 8,
             maxReps: 12,
@@ -483,7 +483,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.LATERAL_RAISE,
             defaultExerciseId: '00000000-0000-4000-8000-000000000015',
-            defaultExerciseName: 'Elevação Lateral com Halteres',
+            defaultExerciseName: 'Elevação lateral com halteres',
             targetSets: 4,
             minReps: 12,
             maxReps: 15,
@@ -492,7 +492,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.ELBOW_EXTENSION,
             defaultExerciseId: '00000000-0000-4000-8000-000000000032',
-            defaultExerciseName: 'Tríceps Corda na Polia',
+            defaultExerciseName: 'Tríceps corda na polia',
             targetSets: 3,
             minReps: 10,
             maxReps: 15,
@@ -501,13 +501,13 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
         ],
       },
       {
-        name: 'Puxar A — Costas e bíceps',
+        name: 'Puxar A: costas e bíceps',
         dayNumber: 2,
         exercises: [
           {
             role: ExerciseRole.HIP_HINGE,
             defaultExerciseId: '00000000-0000-4000-8000-000000000012',
-            defaultExerciseName: 'Levantamento Terra Convencional',
+            defaultExerciseName: 'Levantamento terra convencional',
             targetSets: 3,
             minReps: 5,
             maxReps: 5,
@@ -516,7 +516,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.VERTICAL_PULL,
             defaultExerciseId: '00000000-0000-4000-8000-000000000007',
-            defaultExerciseName: 'Puxada Frontal na Polia',
+            defaultExerciseName: 'Puxada frontal na polia',
             targetSets: 4,
             minReps: 8,
             maxReps: 10,
@@ -525,7 +525,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.HORIZONTAL_PULL,
             defaultExerciseId: '00000000-0000-4000-8000-000000000009',
-            defaultExerciseName: 'Remada Baixa na Polia',
+            defaultExerciseName: 'Remada baixa na polia',
             targetSets: 3,
             minReps: 10,
             maxReps: 12,
@@ -534,7 +534,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.HORIZONTAL_PULL,
             defaultExerciseId: '00000000-0000-4000-8000-000000000018',
-            defaultExerciseName: 'Crucifixo Inverso com Halteres',
+            defaultExerciseName: 'Crucifixo inverso com halteres',
             targetSets: 3,
             minReps: 12,
             maxReps: 15,
@@ -543,7 +543,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.ELBOW_FLEXION,
             defaultExerciseId: '00000000-0000-4000-8000-000000000029',
-            defaultExerciseName: 'Rosca Direta com Barra',
+            defaultExerciseName: 'Rosca direta com barra',
             targetSets: 3,
             minReps: 8,
             maxReps: 12,
@@ -552,13 +552,13 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
         ],
       },
       {
-        name: 'Pernas A — Foco em quadríceps',
+        name: 'Pernas A: foco em quadríceps',
         dayNumber: 3,
         exercises: [
           {
             role: ExerciseRole.SQUAT_PATTERN,
             defaultExerciseId: '00000000-0000-4000-8000-000000000019',
-            defaultExerciseName: 'Agachamento Livre com Barra',
+            defaultExerciseName: 'Agachamento livre com barra',
             targetSets: 4,
             minReps: 6,
             maxReps: 8,
@@ -567,7 +567,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.SQUAT_PATTERN,
             defaultExerciseId: '00000000-0000-4000-8000-000000000020',
-            defaultExerciseName: 'Leg Press 45°',
+            defaultExerciseName: 'Leg press 45°',
             targetSets: 3,
             minReps: 10,
             maxReps: 12,
@@ -576,7 +576,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.SQUAT_PATTERN,
             defaultExerciseId: '00000000-0000-4000-8000-000000000021',
-            defaultExerciseName: 'Cadeira Extensora',
+            defaultExerciseName: 'Cadeira extensora',
             targetSets: 3,
             minReps: 12,
             maxReps: 15,
@@ -585,7 +585,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.KNEE_FLEXION,
             defaultExerciseId: '00000000-0000-4000-8000-000000000024',
-            defaultExerciseName: 'Mesa Flexora',
+            defaultExerciseName: 'Mesa flexora',
             targetSets: 3,
             minReps: 10,
             maxReps: 12,
@@ -594,7 +594,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.CALF,
             defaultExerciseId: '00000000-0000-4000-8000-000000000027',
-            defaultExerciseName: 'Panturrilha em Pé na Máquina',
+            defaultExerciseName: 'Panturrilha em pé na máquina',
             targetSets: 4,
             minReps: 12,
             maxReps: 15,
@@ -603,13 +603,13 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
         ],
       },
       {
-        name: 'Empurrar B — Ombros e peitoral superior',
+        name: 'Empurrar B: ombros e peitoral superior',
         dayNumber: 4,
         exercises: [
           {
             role: ExerciseRole.HORIZONTAL_PRESS,
             defaultExerciseId: '00000000-0000-4000-8000-000000000002',
-            defaultExerciseName: 'Supino Inclinado com Halteres',
+            defaultExerciseName: 'Supino inclinado com halteres',
             targetSets: 4,
             minReps: 8,
             maxReps: 10,
@@ -618,7 +618,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.VERTICAL_PRESS,
             defaultExerciseId: '00000000-0000-4000-8000-000000000014',
-            defaultExerciseName: 'Desenvolvimento com Halteres',
+            defaultExerciseName: 'Desenvolvimento com halteres',
             targetSets: 3,
             minReps: 8,
             maxReps: 10,
@@ -627,7 +627,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.HORIZONTAL_PRESS,
             defaultExerciseId: '00000000-0000-4000-8000-000000000004',
-            defaultExerciseName: 'Crossover na Polia',
+            defaultExerciseName: 'Crossover na polia',
             targetSets: 3,
             minReps: 12,
             maxReps: 15,
@@ -636,7 +636,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.LATERAL_RAISE,
             defaultExerciseId: '00000000-0000-4000-8000-000000000016',
-            defaultExerciseName: 'Elevação Lateral na Polia',
+            defaultExerciseName: 'Elevação lateral na polia',
             targetSets: 4,
             minReps: 12,
             maxReps: 15,
@@ -645,7 +645,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.ELBOW_EXTENSION,
             defaultExerciseId: '00000000-0000-4000-8000-000000000033',
-            defaultExerciseName: 'Tríceps Barra Reta na Polia',
+            defaultExerciseName: 'Tríceps barra reta na polia',
             targetSets: 3,
             minReps: 10,
             maxReps: 12,
@@ -654,13 +654,13 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
         ],
       },
       {
-        name: 'Puxar B — Dorsal e trapézio',
+        name: 'Puxar B: dorsal e trapézio',
         dayNumber: 5,
         exercises: [
           {
             role: ExerciseRole.VERTICAL_PULL,
             defaultExerciseId: '00000000-0000-4000-8000-000000000010',
-            defaultExerciseName: 'Barra Fixa Pronada',
+            defaultExerciseName: 'Barra fixa pronada',
             targetSets: 4,
             minReps: 6,
             maxReps: 10,
@@ -669,7 +669,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.HORIZONTAL_PULL,
             defaultExerciseId: '00000000-0000-4000-8000-000000000008',
-            defaultExerciseName: 'Remada Curvada com Barra',
+            defaultExerciseName: 'Remada curvada com barra',
             targetSets: 3,
             minReps: 8,
             maxReps: 10,
@@ -678,7 +678,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.HORIZONTAL_PULL,
             defaultExerciseId: '00000000-0000-4000-8000-000000000017',
-            defaultExerciseName: 'Face Pull na Polia',
+            defaultExerciseName: 'Face pull na polia',
             targetSets: 4,
             minReps: 12,
             maxReps: 15,
@@ -687,7 +687,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.ELBOW_FLEXION,
             defaultExerciseId: '00000000-0000-4000-8000-000000000030',
-            defaultExerciseName: 'Rosca Martelo com Halteres',
+            defaultExerciseName: 'Rosca martelo com halteres',
             targetSets: 3,
             minReps: 10,
             maxReps: 12,
@@ -696,7 +696,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.ELBOW_FLEXION,
             defaultExerciseId: '00000000-0000-4000-8000-000000000031',
-            defaultExerciseName: 'Rosca Scott com Barra W',
+            defaultExerciseName: 'Rosca Scott com barra W',
             targetSets: 3,
             minReps: 10,
             maxReps: 12,
@@ -705,13 +705,13 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
         ],
       },
       {
-        name: 'Pernas B — Posteriores e glúteos',
+        name: 'Pernas B: posteriores e glúteos',
         dayNumber: 6,
         exercises: [
           {
             role: ExerciseRole.HIP_HINGE,
             defaultExerciseId: '00000000-0000-4000-8000-000000000023',
-            defaultExerciseName: 'Levantamento Terra Romeno / Stiff',
+            defaultExerciseName: 'Levantamento terra romeno (stiff)',
             targetSets: 4,
             minReps: 8,
             maxReps: 10,
@@ -720,7 +720,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.SQUAT_PATTERN,
             defaultExerciseId: '00000000-0000-4000-8000-000000000022',
-            defaultExerciseName: 'Agachamento Búlgaro com Halteres',
+            defaultExerciseName: 'Agachamento búlgaro com halteres',
             targetSets: 3,
             minReps: 8,
             maxReps: 10,
@@ -729,7 +729,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.KNEE_FLEXION,
             defaultExerciseId: '00000000-0000-4000-8000-000000000025',
-            defaultExerciseName: 'Cadeira Flexora',
+            defaultExerciseName: 'Cadeira flexora',
             targetSets: 3,
             minReps: 10,
             maxReps: 12,
@@ -738,7 +738,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.HIP_HINGE,
             defaultExerciseId: '00000000-0000-4000-8000-000000000026',
-            defaultExerciseName: 'Elevação Pélvica com Barra',
+            defaultExerciseName: 'Elevação pélvica com barra',
             targetSets: 3,
             minReps: 10,
             maxReps: 12,
@@ -747,7 +747,7 @@ export const SEED_TEMPLATES: readonly ProgramTemplate[] = [
           {
             role: ExerciseRole.CALF,
             defaultExerciseId: '00000000-0000-4000-8000-000000000028',
-            defaultExerciseName: 'Panturrilha Sentado na Máquina',
+            defaultExerciseName: 'Panturrilha sentado na máquina',
             targetSets: 4,
             minReps: 12,
             maxReps: 15,

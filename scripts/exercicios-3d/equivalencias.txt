@@ -1,0 +1,221 @@
+# Exercícios que o Titã já tinha e o movimento 3D de cada um. Conferidos um a um, desenho antigo ao lado do modelo.
+# '=' é o mesmo exercício. '~' é uma variação próxima: o app avisa qual variação o modelo mostra. '-' não tem modelo.
+# id | relação | movimento | nome
+00000000-0000-4000-8000-000000000001 | = | barbell-bench-press | Supino Reto com Barra
+00000000-0000-4000-8000-000000000002 | = | dumbbell-incline-bench-press | Supino Inclinado com Halteres
+00000000-0000-4000-8000-000000000003 | = | dumbbell-chest-fly | Crucifixo com Halteres
+00000000-0000-4000-8000-000000000004 | = | cable-pec-fly | Crossover na Polia
+00000000-0000-4000-8000-000000000005 | = | push-up | Flexão de Braços
+00000000-0000-4000-8000-000000000006 | = | decline-barbell-bench-press | Supino Declinado com Barra
+00000000-0000-4000-8000-000000000007 | = | lat-pulldown | Puxada Frontal na Polia
+00000000-0000-4000-8000-000000000008 | = | barbell-bent-over-row | Remada Curvada com Barra
+00000000-0000-4000-8000-000000000009 | = | machine-seated-cable-row | Remada Baixa na Polia
+00000000-0000-4000-8000-000000000010 | = | pull-ups | Barra Fixa Pronada
+00000000-0000-4000-8000-000000000011 | = | dumbbell-single-arm-row | Remada Unilateral com Halter
+00000000-0000-4000-8000-000000000012 | = | barbell-deadlift | Levantamento Terra Convencional
+00000000-0000-4000-8000-000000000013 | = | barbell-overhead-press | Desenvolvimento Militar com Barra
+00000000-0000-4000-8000-000000000014 | = | dumbbell-seated-overhead-press | Desenvolvimento com Halteres
+00000000-0000-4000-8000-000000000015 | = | dumbbell-lateral-raise | Elevação Lateral com Halteres
+00000000-0000-4000-8000-000000000016 | = | cable-low-single-arm-lateral-raise | Elevação Lateral na Polia
+00000000-0000-4000-8000-000000000017 | = | machine-face-pulls | Face Pull na Polia
+00000000-0000-4000-8000-000000000018 | = | dumbbell-rear-delt-fly | Crucifixo Inverso com Halteres
+00000000-0000-4000-8000-000000000019 | = | barbell-squat | Agachamento Livre com Barra
+00000000-0000-4000-8000-000000000020 | = | machine-leg-press | Leg Press 45°
+00000000-0000-4000-8000-000000000021 | = | machine-leg-extension | Cadeira Extensora
+00000000-0000-4000-8000-000000000022 | = | dumbbell-bulgarian-split-squat | Agachamento Búlgaro com Halteres
+00000000-0000-4000-8000-000000000023 | = | front-squat | Agachamento Frontal com Barra
+00000000-0000-4000-8000-000000000024 | = | barbell-romanian-deadlift | Levantamento Terra Romeno / Stiff
+00000000-0000-4000-8000-000000000025 | = | lying-leg-curl | Mesa Flexora
+00000000-0000-4000-8000-000000000026 | = | seated-leg-curl | Cadeira Flexora
+00000000-0000-4000-8000-000000000027 | = | barbell-hip-thrust | Elevação Pélvica com Barra
+00000000-0000-4000-8000-000000000028 | = | standing-calf-raise-machine | Panturrilha em Pé na Máquina
+00000000-0000-4000-8000-000000000029 | = | calf-raise-seated | Panturrilha Sentado na Máquina
+00000000-0000-4000-8000-000000000030 | = | barbell-curl | Rosca Direta com Barra
+00000000-0000-4000-8000-000000000031 | = | dumbbell-hammer-curl | Rosca Martelo com Halteres
+00000000-0000-4000-8000-000000000032 | = | ez-bar-preacher-curl | Rosca Scott com Barra W
+00000000-0000-4000-8000-000000000033 | = | dumbbell-incline-curl | Rosca Inclinada com Halteres
+00000000-0000-4000-8000-000000000034 | = | cable-rope-pushdown | Tríceps Corda na Polia
+00000000-0000-4000-8000-000000000035 | = | cable-bar-pushdown | Tríceps Barra Reta na Polia
+00000000-0000-4000-8000-000000000036 | = | ez-bar-skullcrusher | Tríceps Testa com Barra W
+00000000-0000-4000-8000-000000000037 | = | parralel-bar-dips | Mergulho nas Paralelas
+00000000-0000-4000-8000-000000000038 | = | dumbbell-seated-overhead-tricep-extension | Tríceps Francês com Halter
+00000000-0000-4000-8000-000000000039 | = | crunches | Abdominal Supra no Solo
+00000000-0000-4000-8000-000000000040 | = | kneeling-cable-crunch | Abdominal na Polia com Corda
+00000000-0000-4000-8000-000000000041 | = | front-plank | Prancha Isométrica
+00000000-0000-4000-8000-000000000042 | = | hanging-leg-raise | Elevação de Pernas na Barra
+a58a507a-92fd-5422-a7e4-63b0845af613 | = | barbell-incline-bench-press | Supino inclinado com barra
+9e2280a4-ddcb-5c26-ade4-cf4c38508832 | = | dumbbell-bench-press | Supino reto com halteres
+0c6a4cc3-b8f1-5250-a1cf-9bef09231875 | = | machine-chest-press | Supino na máquina
+dd50a082-42ee-50b9-ac1e-7417b087465b | = | machine-pec-fly | Crucifixo na máquina (Peck Deck)
+981ef0cb-2b61-5674-ab87-85f6cc28a5cd | ~ | push-up | Flexão de braços com carga
+adc820cb-6630-502a-a8be-2f801c1dc9b7 | = | arnold-press | Desenvolvimento Arnold
+50ab9e26-6a58-5b72-a424-c928b9f05cfe | = | reverse-pec-deck | Crucifixo inverso na máquina
+ed7a051a-d20e-5b28-a70d-bf85c4dec4dd | = | barbell-upright-row | Remada alta com barra
+9939244d-34fa-5f66-adcf-df07e501fee7 | = | machine-plate-loaded-t-bar-row | Remada cavalinho na máquina
+3f9e9dac-ce20-5815-ac8a-25e3a6cd7263 | = | dumbbell-row-bilateral | Remada curvada com halteres
+3f353d81-231a-52ea-a84d-36ae89aee8b5 | = | chest-supported-t-bar-row | Remada na máquina com apoio no peito
+652ef78e-8d31-52c9-af8e-9e0217792406 | = | machine-neutral-row | Remada na máquina
+72c3b52f-674d-50ea-a2e4-37cd8f365d01 | = | narrow-pulldown | Puxada frontal com pegada fechada
+4e7b35e5-6a51-5013-aaf2-730b292e1976 | = | straight-arm-lat-pulldown | Pulldown com braços estendidos
+fc3033db-a002-5c02-a930-3576a1fef947 | = | weighted-pull-ups | Barra fixa com carga
+a91c10bf-f53d-58d2-a9b9-be9def10b1fb | = | chin-ups | Barra fixa com pegada supinada
+ba26960f-99c5-5360-a6ca-479e08f10a15 | = | machine-hack-squat | Agachamento no Hack
+865e9df7-b7a3-55f5-a978-b2ba27bb12a0 | = | dumbbell-walking-lunges | Afundo caminhando com halteres
+3c6282ea-54a4-5e99-a2cc-4a8674eadea1 | = | dumbbell-step-up-low | Subida no banco com halteres
+ce150dbd-43f8-5ac2-a753-244ca8071681 | = | glute-bridge | Ponte de glúteos no solo
+b0d06ce5-f566-5f4a-ac7d-340af28d4e7d | = | good-mornings | Bom dia com barra (Good Morning)
+adeaae0a-b436-5502-ac8d-ce50ef16a89d | = | dumbbell-curl | Rosca direta com halteres
+67ffa305-e3a2-5319-a92c-784bf8af1b95 | = | machine-preacher-curl | Rosca Scott na máquina
+ae0a7b64-f148-59be-adff-a3b253669200 | = | cable-bar-curl | Rosca direta na polia
+3cb407e7-d527-5f15-a532-3ab7c7540e5d | = | reverse-grip-barbell-curl | Rosca inversa com barra
+8a7f4d2d-1a6d-56b1-a4ca-3d453eb8950c | = | cable-rope-overhead-tricep-extension | Tríceps acima da cabeça na polia
+188e2067-e5f1-535d-a4b9-a078e30e346f | = | barbell-close-grip-bench-press | Supino com pegada fechada
+5dee64ce-95d6-5f4b-ad66-cfafcd1dce62 | ~ | suspension-kneeling-rollout | Abdominal com roda
+a4a71270-495a-5773-a2e7-28a4f3fcc1e0 | ~ | cable-bench-chest-fly | Crucifixo inclinado na polia
+341b7c12-1064-5408-a2d7-93be30b72f5a | = | dumbbell-decline-bench-press | Supino declinado com halteres
+7d605af0-4327-5015-af4f-7b63ab99e845 | = | smith-machine-bench-press | Supino reto no Smith
+c61b46e2-5ec4-5011-a166-f26457982d70 | = | landmine-press | Desenvolvimento com barra no landmine
+1d76e93d-1360-52c3-ade8-d2374588b386 | ~ | parralel-bar-dips | Mergulho nas paralelas com ênfase no peito
+d5d01cf8-bdbd-5fbf-aa4e-086660a19b8e | ~ | parralel-bar-dips | Mergulho nas paralelas com carga
+aac73418-babe-5902-a1ea-61f242b7d2e9 | = | selectorized-overhead-press-machine | Desenvolvimento na máquina
+29a96c2b-3af2-5c59-a851-8f8cfb331d39 | = | standing-dumbbell-overhead-press | Desenvolvimento em pé com halteres
+23e22a4e-3442-5ee6-a964-1274868a9847 | ~ | dumbbell-push-press | Desenvolvimento com impulso (Push Press)
+6b6a90a3-d03f-5021-a384-10959c9cd29c | = | machine-lateral-raise | Elevação lateral na máquina
+99bf4844-10ff-521c-a9de-7b1f9f95aaac | = | cable-crossover-rear-delt-fly | Crucifixo inverso na polia
+b9098011-1f3c-5d49-ad5b-784208cc1e65 | = | pendlay-row | Remada Pendlay
+458004d1-cfed-50a5-aa33-5b07019778d1 | = | inverted-row | Remada invertida com peso corporal
+bcb4999f-7717-5827-a917-33e3aa6c808e | = | meadows-row | Remada Meadows
+5bc801ad-1200-535d-ade8-142273b2292a | = | cable-single-arm-neutral-grip-row | Remada unilateral na polia
+ab473e40-fa5c-5ecb-a08b-8fb9443c4f28 | = | neutral-grip-pull-up | Barra fixa com pegada neutra
+f2854ff8-7f26-5e12-a5b3-da2827e61547 | ~ | chin-ups | Barra fixa supinada com carga
+0079159f-9a59-55af-af22-34b6b360c341 | = | barbell-rack-pull | Levantamento terra parcial no suporte
+4166a2f0-870f-58cb-af00-1a78af56d2c9 | = | back-extension | Extensão lombar no banco
+873aff95-943f-59fb-afef-db703f9aa34d | = | dumbbell-goblet-squat | Agachamento taça com halter
+3d170152-51b9-5751-a9eb-0418699f10bd | = | smith-machine-squat | Agachamento no Smith
+3d9360a6-7247-5fcc-a835-314d022bbf96 | = | belt-squat | Agachamento com cinto na máquina
+17c1926d-7cde-5440-a5b3-f5c064d18f40 | = | sumo-deadlift | Levantamento terra sumô com barra
+a56a4e80-b7f8-584a-aa7c-f6ac68e89865 | = | trap-bar-deadlift | Levantamento terra com barra hexagonal
+19723299-22ec-52e9-a8d0-e3f70ec3ee8b | = | nordic-hamstring-curl | Flexão nórdica de joelhos
+9093e538-6dea-5bd5-a822-7339bc473efb | = | single-leg-dumbbell-romanian-deadlift | Levantamento terra romeno unilateral com halter
+3f66127a-3fd4-506a-a6c5-9e060b3afc5d | = | dumbbell-reverse-lunge | Afundo para trás com halteres
+dcef5f09-670d-5fa3-aa5a-125747e7d52c | ~ | dumbbell-goblet-split-squat | Agachamento afundo com halteres
+938ad4ae-bb56-5ed9-a71c-c9f977f3dc20 | = | cable-kickback | Extensão de quadril na polia
+01c1cd4c-1e0f-5e61-a3a5-d786a739854a | = | single-leg-glute-bridge | Ponte de glúteos unilateral no solo
+aa170e84-dc6a-582c-a7cd-727356d4d7f8 | = | barbell-glute-bridge | Ponte de glúteos no solo com barra
+f5a82294-1713-5516-aa22-674f45b83eed | ~ | dumbbell-feet-elevated-glute-bridge | Ponte de glúteos no solo com halter
+fccffb77-bc76-5816-a52c-d85c5e769a14 | ~ | dumbbell-heels-elevated-hip-thrust | Elevação pélvica no banco com halter
+913a7b56-d597-518a-a97b-9bc17052a4fe | ~ | barbell-hip-thrust | Elevação pélvica no Smith
+8dacfb5e-f616-5426-a347-76bf2408b737 | ~ | barbell-romanian-deadlift | Levantamento terra romeno no Smith
+177779c8-c96c-5a3c-ada3-12bdb1341426 | = | hip-hinge-speed-romanian-deadlift | Levantamento terra romeno com halteres
+7a6a7270-1c17-5e8a-a624-c93f3f3d91e4 | = | kettlebell-romanian-deadlift | Levantamento terra romeno com kettlebell
+913eb09c-41fc-5b84-a919-7992ba5cd7f4 | = | cable-pull-through | Extensão de quadril entre as pernas na polia (Pull-Through)
+505892c3-0cbf-558d-a7ca-e14bc83696c9 | = | glute-kickback-machine | Extensão de quadril na máquina
+575b0083-d166-56fc-a28d-c64b7202994e | = | smith-machine-bulgarian-split-squat | Agachamento búlgaro no Smith
+cb9da92a-41af-52b5-a4b8-cfbcd77ce29c | ~ | barbell-reverse-lunge | Afundo para trás no Smith
+13af323b-b2af-5ccb-aa8d-9a0d8c9413af | ~ | barbell-split-squat | Agachamento afundo no Smith
+19196bc8-3b3a-5c3c-adfe-5acdc93969f4 | ~ | heel-elevated-dumbbell-front-squat | Agachamento taça com calcanhares elevados
+046caec6-93fd-5a9c-a3c3-4a354bc4f21b | = | dumbbell-sumo-squat | Agachamento sumô com halter
+d3491e8f-a31b-56a9-af73-2f37c3947eb3 | ~ | kettlebell-sumo-deadlift | Levantamento terra sumô com halteres
+5171a9a4-4253-5380-a0ff-a149dc85951d | = | front-foot-elevated-split-squat | Agachamento afundo com pé da frente elevado
+a44d57fc-48c4-557d-a3f2-7b5a7779220a | ~ | bodyweight-deficit-reverse-lunge | Afundo para trás em déficit com halteres
+89d2a45a-5d0a-5d88-a15c-72af89b9f705 | = | dumbbell-lateral-lunge | Afundo lateral com halteres
+dee9c692-b191-5831-a26a-b5cd8c09e2ee | ~ | dumbbell-goblet-alternating-curtsy-lunge | Afundo cruzado com halteres
+17e4efa1-ff4c-5a52-a288-e711df3fa6c3 | - | - | Agachamento com barra no landmine
+d59392d2-08b3-5953-a479-87d576d12bc2 | ~ | barbell-romanian-deadlift | Levantamento terra romeno no landmine
+c632541c-76b0-52f6-abfe-42b6758f882a | = | kettlebell-swing | Balanço com kettlebell (Swing)
+e7d32aeb-6830-5774-a108-4a41de115eaf | = | machine-45-degree-back-extension | Extensão de quadril no banco com ênfase nos glúteos
+b88d7c99-0dc3-5b1c-a9f9-4f83aee586a2 | = | reverse-hyperextension | Extensão reversa de quadril na máquina
+68d09ec7-85f1-5fb6-a5d0-5a0e68cfa5ee | ~ | bodyweight-donkey-calf-raise | Elevação de panturrilhas com tronco inclinado na máquina
+a18954d2-2def-5f40-ae8a-a90808a14022 | = | horizontal-leg-press-calf-press | Elevação de panturrilhas no Leg Press
+880c6788-6b5f-5852-a449-1a743a7e0152 | = | jump-squats | Agachamento com salto
+2788c2f9-5c71-5d86-a024-55cf43797745 | = | dumbbell-concentration-curl | Rosca concentrada com halter
+9024aa42-ad04-5c28-aa05-f60bdc675f24 | ~ | barbell-curl | Rosca direta com barra W
+86c3ab40-492e-5ea8-a9bd-699e769e3eb4 | = | spider-curl | Rosca aranha com halteres
+24dd62e9-395b-5d39-a217-b0512c5e6677 | = | cable-rope-hammer-curl | Rosca martelo com corda na polia
+8d325b91-09e7-5ce4-a2f7-5fe4d4ee5c47 | = | barbell-drag-curl | Rosca arrastada com barra (Drag Curl)
+1c014ee1-6be9-57c9-adc8-f91eb68f7cc1 | = | dumbbell-skullcrusher | Tríceps testa com dois halteres
+c4779599-333a-578c-afad-887cf024a4f2 | ~ | dumbbell-skullcrusher | Tríceps testa com um halter
+ccebf5d3-915d-5d16-aac7-e299d6b25256 | = | single-arm-tricep-extension | Tríceps francês unilateral com halter
+ef3f2f72-4b97-514b-ab2e-10673342b4d5 | = | bench-dips | Mergulho de tríceps no banco
+7b8d087d-b8e4-5a40-ab32-0011754f3afe | = | dumbbell-tricep-kickback | Tríceps coice com halter
+10b6fd3c-cdaf-5125-ac5e-8f5198188752 | = | reverse-crunch | Abdominal inverso
+b2c0cb27-81a9-546e-a587-e713f86f7053 | = | bodyweight-russian-twist | Rotação russa sem carga
+7a7e7196-b7fe-56d2-a9ad-e29021fabf1c | = | bicycle-crunches | Abdominal bicicleta
+bf757131-0799-5d9c-a6b3-2e1b245f2b00 | = | dead-bug | Abdominal com extensão alternada (Dead Bug)
+f01b9adf-c691-5ff9-a929-763993ae6549 | = | bird-dog | Extensão alternada em quatro apoios (Bird Dog)
+81ee98be-c8c7-5146-a55d-b6908fc62d82 | = | cable-pallof-press | Pressão antirrotação na polia (Pallof Press)
+2d6b9d2c-43b5-591c-a08e-1eb3cac26445 | = | cable-wood-chopper | Rotação diagonal de tronco na polia
+f52b1444-8eed-556c-af82-a0b6dcf69066 | ~ | pallof-press | Pressão antirrotação na polia em meio-ajoelhado
+606b120f-5d4a-5ccb-ab52-e272d21d6598 | = | hanging-knee-raises | Elevação de joelhos na barra
+a17577d7-b97b-5e44-a4fd-04e183a677f8 | = | captains-chair-knee-raise | Elevação de joelhos com apoio nos antebraços
+6ca2a47c-bbcc-5cdb-aff9-228709a9a7c9 | = | decline-sit-up | Abdominal no banco declinado
+41ccee09-67bc-5c52-a0f6-78ca42cb8e81 | ~ | crunches | Abdominal supra com anilha
+562c107b-74aa-5f5e-afac-f9f1bbfc4375 | = | dumbbell-russian-twist | Rotação russa com halter
+a4384619-e334-5f8c-a1bf-2cb590742c9b | = | dumbbell-side-bend | Flexão lateral de tronco com halter
+357dd2cb-4cef-5e23-ada7-e55efe1c5ec4 | = | incline-push-up | Flexão de braços com mãos elevadas
+47cbb41f-ba77-5628-a50b-242f8a6c4845 | = | bodyweight-knee-push-ups | Flexão de braços com joelhos apoiados
+22c11d7a-5e74-54df-a5c0-c5e79b233297 | = | wide-push-ups | Flexão de braços com mãos afastadas
+f12e8494-04ec-5de9-ac67-b6b28b7f01d6 | = | diamond-push-ups | Flexão diamante
+95284aa8-c6f6-56d9-a990-cdde528b9f7b | = | decline-push-up | Flexão de braços com pés elevados
+79036a70-791f-53aa-a6b3-a9ed9f7b47b0 | = | pike-push-up | Flexão com quadril elevado (Pike)
+de8f6cf5-ace1-5199-adf2-91bb9b8cde6a | ~ | pike-push-up | Flexão Pike com pés elevados
+dd3c81d0-eb30-5d1d-a0a5-f034e279ca36 | = | archer-push-up | Flexão arqueiro
+274b373a-f9d6-56f3-a6f4-a3a35eec6919 | ~ | archer-push-up | Flexão com deslocamento lateral (Typewriter)
+9dc7171f-43a3-5bbc-a33b-f8e849e931b8 | = | plyometric-push-up-test | Flexão de braços explosiva
+371961b6-ede2-5f14-a755-507702f06db9 | - | - | Flexão hindu
+3ca4e63e-11c6-5499-ae6b-f201b9526d8b | ~ | hand-plank | Flexão de braços com toque nos ombros
+46d80c4e-1548-5eb0-ae89-727c40509be6 | ~ | incline-push-up | Flexão de braços na parede
+eb298ad2-e1f5-52f7-abf2-3db5eb44feb5 | - | - | Flexão em parada de mãos na parede
+d1cbd83f-7786-5730-a3ab-70c49e4517c2 | - | - | Flexão em parada de mãos
+cf6da6b3-3f5a-52a0-ae70-e730becd5b13 | ~ | towel-doorframe-row | Remada no batente da porta
+aa7491a6-6434-59fe-a092-bf9a290d12f5 | = | towel-doorframe-row | Remada com toalha
+166df20e-8c0e-5c42-aa05-7f83aa6584de | ~ | prone-y-t-raises | Elevação em T deitado de bruços
+bd315d08-a527-5d5d-ad39-fc23b594dbc3 | = | supermans | Extensão de tronco e pernas no solo (Superman)
+6937e78c-ea98-5edf-a4b8-dc8ecc11abde | ~ | pull-ups | Barra fixa com descida controlada
+a3a12c51-cdd7-52a5-a0e0-1ca3e2c71b95 | ~ | neutral-grip-pull-up | Barra fixa com pegada alternada (Commando)
+f39325d8-563a-551e-a643-3689eb223c33 | = | l-sit-pull-up | Barra fixa com pernas em L
+2fbe887d-6791-5c89-a48c-173c287066c6 | ~ | pull-ups | Barra fixa com toalha
+f933c115-f92b-5ddc-a012-ecf65dc06562 | = | bodyweight-squat | Agachamento com peso corporal
+4cfc355e-5a54-5fc0-a86d-a339fe903bb6 | = | pistol-squat | Agachamento unilateral com perna à frente (Pistol)
+cd10379f-987c-5ff3-a785-113a34108fd3 | = | assisted-pistol-squat | Agachamento Pistol com apoio
+734a4e99-aaad-5c10-ad0f-a91485003003 | - | - | Agachamento unilateral com perna atrás (Shrimp)
+caabeefe-8bfb-551a-a8e2-4ca0b988cc81 | = | cossack-squat | Agachamento cossaco
+d7f58e32-de7b-5ad8-aec1-d5331b4b8123 | = | sissy-squat | Agachamento Sissy
+4090ceb1-0ff5-5c4d-a53f-3697bc774460 | = | forward-lunge | Afundo para a frente com peso corporal
+b967bba1-fc31-54e5-ae0a-23885edaddbf | = | bodyweight-alternating-lateral-lunge | Afundo lateral com peso corporal
+c4a9e3b4-72d8-539b-a780-bcc7b9a6a4cb | ~ | dumbbell-goblet-alternating-curtsy-lunge | Afundo cruzado com peso corporal
+b3fa30cf-8e2d-5e3d-a7ef-781419d7b23d | - | - | Agachamento unilateral do patinador
+6600e436-ae44-57bc-a329-a826bf58d466 | ~ | single-leg-barbell-squat | Agachamento unilateral até o banco
+85143992-684b-5707-a2de-8df6777abb74 | = | single-leg-step-down | Descida unilateral do degrau
+47c89b8b-e6e0-514c-a107-c8b6d6dedf1d | ~ | kettlebell-calf-raise | Elevação de panturrilhas com peso corporal
+c6e83afa-64f4-5d9e-ad13-0fd3a596f4fd | ~ | single-leg-standing-calf-raise | Elevação unilateral de panturrilha
+3c925f3d-d0b9-5074-acb1-4a6b866fb485 | ~ | glute-bridge | Ponte de glúteos com marcha
+637405b3-105a-5292-a94c-c682329b8788 | = | frog-pump | Elevação pélvica com solas dos pés unidas (Frog Pump)
+f7e69443-2a30-5d8a-acf1-2cd776387b9b | = | quadruped-bent-knee-hip-extension | Extensão de quadril em quatro apoios
+c4906ef3-3d86-5514-ab94-13b04094300c | ~ | glute-bridge | Ponte com afastamento alternado dos pés
+13305715-d0a8-51c7-a895-b1e98e5ba0a3 | = | towel-slide-leg-curl | Flexão de joelhos deslizando na toalha
+acfb89ee-1be2-5eae-ac0c-364c9fbb6f9b | = | stability-ball-leg-curl | Flexão de joelhos na bola suíça
+e5d02991-2c69-577f-a048-d74ef657211a | = | band-glute-bridge | Ponte de glúteos com elástico
+b56190a6-2aec-5be0-a1b2-4726934a62ae | ~ | barbell-hip-thrust | Elevação pélvica no banco com elástico
+55a4549a-3298-5bb3-ab2c-97662041f2c0 | ~ | frog-pump | Elevação pélvica com pés unidos e elástico
+ea75a400-6a65-555f-a015-3a26249b2ecd | = | band-squat | Agachamento com elástico
+8fdcc058-38f6-5cc9-a045-40bf5e1c4e02 | ~ | quadruped-bent-knee-hip-extension | Extensão de quadril em quatro apoios com elástico
+4bd7cb22-99bf-52c4-a650-d861ddee8aec | ~ | cable-kickback | Extensão de quadril para trás com elástico
+31eca5b9-9492-55e1-a508-25673b067c1d | - | - | Abertura de braços com elástico
+a4978f6d-9759-5660-a39a-375f54d52592 | = | band-high-face-pull | Puxada ao rosto com elástico (Face Pull)
+f9cfcc88-c2bc-5bc9-aa78-1b37edefc9d0 | = | band-row | Remada com elástico
+bf1cc7f5-3ed3-5f03-a80e-d9d0c7b862ba | = | band-seated-pulldown | Puxada dorsal com elástico
+11b13c6f-1f4f-5ca6-a8fe-494b670575e5 | ~ | pallof-press | Pressão antirrotação com elástico (Pallof Press)
+36b55e4d-987d-5709-a561-99ec89c0320a | = | band-wood-chopper | Rotação diagonal de tronco com elástico
+0cf7795f-511e-5cd3-a93a-e2dc6c724169 | ~ | dead-bug | Abdominal com extensão alternada e elástico
+b3f1a314-cda1-5802-a674-2a6674c85598 | ~ | hollow-body-hold | Balanço abdominal em posição oca (Hollow Rock)
+079c08e7-7132-5e5d-add6-7723c38f7956 | = | v-up | Abdominal em V
+59986c63-1491-58b8-a957-299ee35ea406 | = | lying-straight-leg-raise | Elevação de pernas deitado
+580599ae-e67c-5928-a8f8-136c73ff92ba | - | - | Abdominal tocando os pés elevados
+d00cba81-4e93-53eb-aad6-b8ae5ce58def | - | - | Abdominal com toque alternado nos calcanhares
+97ce6d65-1e7f-5f31-a765-c589edae7517 | ~ | hand-plank | Prancha com toque nos ombros
+20bb2242-7d7b-5d0d-a999-5de90e9ff47e | - | - | Caminhada das mãos até a prancha
+f0efd517-1ee0-5fcf-a794-ae1066825439 | - | - | Abdominal sentado recolhendo os joelhos
+77daaa9d-3c68-503d-a65b-0b485812f6c9 | ~ | elbow-side-plank | Prancha lateral com descida do quadril
+f1421683-1058-5adc-a253-ca98d47f9b46 | = | bench-dragon-flag | Elevação do corpo em alavanca (Dragon Flag)
+977eb272-a866-4c67-95d7-127db4aa729d | = | single-arm-lat-pulldown | Puxada Unilateral na Polia

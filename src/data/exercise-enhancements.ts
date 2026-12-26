@@ -1,9 +1,10 @@
 import type { Exercise } from '../domain/entities/exercise.js';
+import { SEED_EXERCISES } from './seed-exercises.js';
 
 // Display and search enrichment keyed by stable native IDs. Stored records and history stay intact.
 const enhancements: Record<string, { name?: string; aliases: readonly string[] }> = {
   '3f353d81-231a-52ea-a84d-36ae89aee8b5': {
-    name: 'Remada Apoiada na Máquina',
+    name: 'Remada apoiada na máquina',
     aliases: [
       'remada apoiada',
       'remada máquina',
@@ -35,7 +36,7 @@ const enhancements: Record<string, { name?: string; aliases: readonly string[] }
     ],
   },
   'a58a507a-92fd-5422-a7e4-63b0845af613': {
-    name: 'Supino Inclinado com Barra',
+    name: 'Supino inclinado com barra',
     aliases: [
       'supino inclinado',
       'incline bench',
@@ -50,7 +51,7 @@ const enhancements: Record<string, { name?: string; aliases: readonly string[] }
     aliases: ['supino inclinado', 'incline db', 'incline dumbbell', 'incline dumbbell press'],
   },
   '8a7f4d2d-1a6d-56b1-a4ca-3d453eb8950c': {
-    name: 'Tríceps Francês na Polia',
+    name: 'Tríceps francês na polia',
     aliases: [
       'tríceps francês polia',
       'tríceps francês na polia',
@@ -73,13 +74,39 @@ const enhancements: Record<string, { name?: string; aliases: readonly string[] }
   '00000000-0000-4000-8000-000000000024': { aliases: ['RDL', 'stiff', 'romanian deadlift'] },
 };
 
+const catalog = new Map(SEED_EXERCISES.map((exercise) => [exercise.id, exercise]));
+
+/**
+ * O que está salvo no aparelho não muda. Na tela, um exercício do catálogo usa a ficha atual:
+ * nome, músculos, equipamento e instruções corrigidos valem também para quem já tinha o app.
+ */
 export function enhanceExercise(exercise: Exercise): Exercise {
   if (exercise.source !== 'system') return exercise;
+  const current = catalog.get(exercise.id);
   const enhancement = enhancements[exercise.id];
-  if (!enhancement) return exercise;
+  const base: Exercise = current
+    ? {
+        ...exercise,
+        name: current.name,
+        aliases: current.aliases,
+        primaryMuscle: displayMuscle(current.primaryMuscle),
+        secondaryMuscles: current.secondaryMuscles.map(displayMuscle),
+        equipment: current.equipment,
+        category: current.category === 'Hipertrofia' ? 'Força' : current.category,
+        instructions: current.instructions,
+        roles: current.roles,
+        defaultRestSeconds: current.defaultRestSeconds,
+      }
+    : exercise;
+  if (!enhancement) return base;
   return {
-    ...exercise,
-    name: enhancement.name ?? exercise.name,
-    aliases: [...new Set([...exercise.aliases, ...enhancement.aliases])],
+    ...base,
+    name: enhancement.name ?? base.name,
+    aliases: [...new Set([...base.aliases, ...enhancement.aliases])],
   };
+}
+
+/** Os três primeiros exercícios de posterior foram gravados com o nome curto do músculo. */
+function displayMuscle(muscle: string): string {
+  return /^posteriores( de coxa)?$/i.test(muscle) ? 'Posteriores de coxa' : muscle;
 }

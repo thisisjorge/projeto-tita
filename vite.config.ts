@@ -1,11 +1,29 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
+import path from 'node:path';
+
+/** Em desenvolvimento, os arquivos 3D saem da pasta que vai para o site de mídia. */
+const midia3d = path.resolve(process.env.TITA_MIDIA_3D_DIR ?? '../tita-midia-3d');
 
 export default defineConfig({
   plugins: [
     react(),
+    {
+      name: 'tita-midia-3d-local',
+      configureServer(server) {
+        server.middlewares.use('/midia-3d', (request, response) => {
+          const file = path.join(midia3d, decodeURIComponent((request.url ?? '/').split('?')[0]!));
+          if (!file.startsWith(midia3d) || !existsSync(file) || !statSync(file).isFile()) {
+            response.statusCode = 404;
+            response.end();
+            return;
+          }
+          createReadStream(file).pipe(response);
+        });
+      },
+    },
     {
       name: 'tita-release-metadata',
       generateBundle(_options, bundle) {
@@ -27,7 +45,11 @@ export default defineConfig({
               Object.keys(bundle)
                 .filter(
                   (file) =>
-                    file.endsWith('.js') || file.endsWith('.css') || /-latin-.*\.woff2$/.test(file),
+                    // O leitor 3D só é baixado quando a pessoa abre um exercício.
+                    !file.includes('player-3d') &&
+                    (file.endsWith('.js') ||
+                      file.endsWith('.css') ||
+                      /-latin-\d.*\.woff2$/.test(file)),
                 )
                 .sort()
                 .map((file) => `  ${JSON.stringify('/' + file)},`)
@@ -59,6 +81,8 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: (id) => {
+          if (id.includes('node_modules/three/') || id.includes('/exercise-3d/player/'))
+            return 'player-3d';
           if (
             id.includes('node_modules/react/') ||
             id.includes('node_modules/react-dom/') ||
