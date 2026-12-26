@@ -237,9 +237,9 @@
     grid-area: 1 / 2 / 3 / 3;
   }
   .tita-landing__model > * {
-    inset: -6% -12% -8%;
+    inset: 4% -12% -3%;
     width: 124%;
-    height: 114%;
+    height: 99%;
   }
   .tita-landing__catalog {
     grid-template-columns: repeat(2, minmax(0, 1fr));
