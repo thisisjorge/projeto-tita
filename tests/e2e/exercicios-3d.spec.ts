@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
-import { CELULAR, expect, servirMidia, test } from './apoio.js';
+import { CELULAR, expect, midiaVisivel, servirMidia, test } from './apoio.js';
 
-test.use({ viewport: CELULAR });
+test.use({ ...midiaVisivel, viewport: CELULAR });
 const SUPINO = '00000000-0000-4000-8000-000000000001';
 const palco = (page: Page) => page.locator('.tita-exercise-sheet .tita-3d__stage');
 
@@ -83,7 +83,11 @@ test('uma falha passageira é tentada de novo sozinha', async ({ page }) => {
   expect(falhas).toBe(2);
 });
 
-test('o que já foi visto abre sem internet; o que não foi mostra a imagem', async ({ browser }) => {
+test('o que já foi visto abre sem internet; o que não foi mostra a imagem', async ({
+  browser,
+  browserName,
+}) => {
+  test.skip(browserName === 'webkit', 'o WebKit do Playwright não recarrega com setOffline');
   const contexto = await browser.newContext({ viewport: CELULAR });
   await servirMidia(contexto);
   const page = await contexto.newPage();

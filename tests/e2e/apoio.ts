@@ -40,6 +40,12 @@ export const test = base.extend<{ midia: string[] }>({
 });
 export { expect };
 
+/** No WebKit, o Playwright não enxerga o que o service worker pede, e a mídia falsa não entraria. */
+export const midiaVisivel: Parameters<typeof test.use>[0] = {
+  serviceWorkers: ({ browserName, serviceWorkers }, use) =>
+    use(browserName === 'webkit' ? 'block' : serviceWorkers),
+};
+
 export const CELULAR = { width: 390, height: 844 };
 export const treinoDeExemplo = readFileSync(
   'tests/fixtures/treino-exemplo.titan-program.json',

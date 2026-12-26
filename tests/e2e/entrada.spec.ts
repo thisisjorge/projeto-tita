@@ -1,6 +1,8 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { createProgramLink } from '../../src/backup/program-link.js';
-import { CELULAR, expect, test, treinoDeExemplo } from './apoio.js';
+import { CELULAR, expect, midiaVisivel, test, treinoDeExemplo } from './apoio.js';
+
+test.use(midiaVisivel);
 
 for (const tema of ['dark', 'light'] as const) {
   test(`entrada explica o app e a busca funciona ali mesmo (${tema})`, async ({ page, midia }) => {
