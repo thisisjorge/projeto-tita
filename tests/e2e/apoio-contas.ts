@@ -1,5 +1,12 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { expect } from '@playwright/test';
 
@@ -51,7 +58,7 @@ export const backupDeExemplo = JSON.stringify({
 });
 
 /** Cria as contas no D1 local com o mesmo script usado de verdade e devolve um link por pessoa. */
-export function criarConvites(pessoas: readonly string[]): string[] {
+export function criarConvites(pessoas: readonly string[], quemConvida?: string): string[] {
   const saida = mkdtempSync(join(pasta!, 'convites-'));
   mkdirSync(saida, { recursive: true });
   const backup = process.env.TITA_TREINO ?? join(saida, 'treino.json');
@@ -77,6 +84,12 @@ export function criarConvites(pessoas: readonly string[]): string[] {
       saida,
       readdirSync(saida).find((n) => n.endsWith(fim))!,
     );
+  if (quemConvida) {
+    appendFileSync(
+      arquivo('.sql'),
+      `UPDATE contas SET pode_convidar = 1 WHERE nome = '${quemConvida}';\n`,
+    );
+  }
   rodar(
     process.env.WRANGLER!,
     ...['d1', 'execute', 'tita', '--local', '--yes', '-c', join(pasta!, 'wrangler.json')],

@@ -22,6 +22,13 @@ A conta não aparece no app nativo, onde `/api` não existe.
 ```bash
 npx wrangler d1 create tita-contas
 npx wrangler d1 execute tita-contas --remote --file migracoes/0001_contas.sql
+npx wrangler d1 execute tita-contas --remote --file migracoes/0002_convidar.sql
+```
+
+Convites pelo app, em Ajustes, só aparecem para quem tem permissão. As migrações vão antes do deploy:
+
+```sql
+UPDATE contas SET pode_convidar = 1 WHERE usuario = 'quem-convida';
 ```
 
 ### 3. Ligar no projeto Pages

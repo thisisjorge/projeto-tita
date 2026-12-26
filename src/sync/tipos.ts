@@ -56,6 +56,22 @@ export interface Conta {
   readonly compartilha: boolean;
   /** Nome do grupo, ou `null` para quem não está em nenhum. */
   readonly grupo: string | null;
+  /** Pode criar convites pelo app. Falta em contas guardadas por versões antigas. */
+  readonly podeConvidar?: boolean;
+}
+
+/** Convite recém-criado. `codigo` só aparece aqui: o servidor guarda apenas o hash. */
+export interface ConviteNovo {
+  readonly id: string;
+  readonly nome: string;
+  readonly codigo: string;
+  readonly expiraEm: number;
+}
+
+export interface ConviteEnviado {
+  readonly id: string;
+  readonly nome: string;
+  readonly situacao: 'esperando' | 'vencido' | 'entrou';
 }
 
 export interface Convite {

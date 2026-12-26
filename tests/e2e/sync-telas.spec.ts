@@ -138,3 +138,42 @@ test('pelas telas: convite, cinco dias, treino sem internet, segundo aparelho e 
   // Sem conta, o aparelho volta vazio: os dados dela ficaram guardados à parte.
   await expect(bia.getByTestId('bring-workout-button')).toBeVisible();
 });
+
+test('convidar pelo app: cria, cancela, e quem entra recebe o treino', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const [linkDaCris] = criarConvites(['Cris'], 'Cris');
+  const [, cris] = await aparelho(browser);
+  await aceitar(cris, linkDaCris!, 'Cris', 'cris.telas');
+  await cris.goto('/app/settings');
+  await cris.getByText('Convidar pessoa').click();
+  const link = cris.getByTestId('invite-link');
+  const pessoas = cris.getByTestId('invited-people');
+
+  await cris.getByLabel('Nome da pessoa').fill('Davi');
+  await cris.getByTestId('create-invite').click();
+  await expect(link).toContainText('Convite de Davi');
+  await cris.getByRole('button', { name: 'Cancelar convite de Davi' }).click();
+  await expect(link).toHaveCount(0);
+  await expect(pessoas).toHaveCount(0);
+
+  await cris.getByLabel('Nome da pessoa').fill('Leo');
+  await cris.getByLabel(/Colocar no grupo/).check();
+  await cris.getByTestId('create-invite').click();
+  await expect(pessoas).toContainText('Ainda não entrou');
+  await semFalhasDeAcesso(cris);
+  await cabeNaLargura(cris);
+  await foto(cris, 'convidar');
+  const endereco = await cris.getByLabel('Link do convite').inputValue();
+
+  const [, leo] = await aparelho(browser);
+  await aceitar(leo, endereco, 'Leo', 'leo.telas');
+  await leo.goto('/app/routines');
+  await expect(leo.locator('.tita-routine-card__day')).toHaveCount(5);
+  await leo.goto('/app/settings');
+  await expect(leo.getByTestId('sync-status')).toContainText('Tudo salvo');
+  await expect(leo.getByText('Convidar pessoa')).toHaveCount(0);
+
+  await cris.reload();
+  await cris.getByText('Convidar pessoa').click();
+  await expect(pessoas).toContainText('Já entrou');
+});

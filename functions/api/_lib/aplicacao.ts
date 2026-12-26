@@ -7,6 +7,7 @@ import {
   trocarSenha,
   verConvite,
 } from './contas.js';
+import { cancelarConvite, convidar, listarConvites, refazerConvite } from './convidar.js';
 import { compartilhar, constanciaDoGrupo } from './constancia.js';
 import { Falha, conferirOrigem, lerCorpo, responder } from './http.js';
 import { COOKIE_VAZIO, exigirSessao } from './sessao.js';
@@ -69,6 +70,24 @@ const ROTAS: Record<string, Rota> = {
     maximo: LOTE,
     atender: async (contexto, sessao, corpo) =>
       responder(await sincronizar(contexto, sessao.contaId, corpo)),
+  },
+  'GET /api/convites': {
+    atender: async (contexto, sessao) =>
+      responder({ convites: await listarConvites(contexto, sessao) }),
+  },
+  'POST /api/convites': {
+    atender: async (contexto, sessao, corpo) =>
+      responder({ convite: await convidar(contexto, sessao, corpo) }, 201),
+  },
+  'POST /api/convites/refazer': {
+    atender: async (contexto, sessao, corpo) =>
+      responder({ convite: await refazerConvite(contexto, sessao, corpo) }),
+  },
+  'POST /api/convites/cancelar': {
+    atender: async (contexto, sessao, corpo) => {
+      await cancelarConvite(contexto, sessao, corpo);
+      return responder({ ok: true });
+    },
   },
   'GET /api/constancia': {
     atender: async (contexto, sessao) =>

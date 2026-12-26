@@ -54,3 +54,16 @@
   gap: 12px;
   min-height: 48px;
 }
+.tita-account__invite,
+.tita-account__link {
+  display: grid;
+  gap: 14px;
+}
+.tita-account__link {
+  padding: 16px;
+  border: 1px solid var(--tita-border);
+  border-radius: 12px;
+}
+.tita-account__devices .tita-account__actions {
+  flex-wrap: nowrap;
+}

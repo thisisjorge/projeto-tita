@@ -13,6 +13,7 @@ import {
 } from '../../sync/index.js';
 import { Button, Dialog, Field, StatusBanner } from '../../ui/components/index.js';
 import { plural } from '../year/format.js';
+import { InvitePeople } from './InvitePeople.js';
 import { SignIn } from './SignIn.js';
 import { messageOf, useAccount } from './use-account.js';
 import './account.css';
@@ -132,6 +133,12 @@ function SignedIn({ state }: { state: EstadoDaConta }) {
           Sair da conta
         </Button>
       </div>
+      {conta.podeConvidar && (
+        <details>
+          <summary>Convidar pessoa</summary>
+          <InvitePeople grupo={conta.grupo} />
+        </details>
+      )}
       <details
         onToggle={(event) => {
           if (event.currentTarget.open)

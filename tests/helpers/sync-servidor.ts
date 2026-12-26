@@ -53,7 +53,9 @@ export const ORIGEM = 'https://tita.test';
 export function criarServidor(inicio = Date.parse('2026-06-10T15:00:00Z')) {
   const sqlite = new Sqlite(':memory:');
   sqlite.exec('PRAGMA foreign_keys = ON');
-  sqlite.exec(readFileSync('migracoes/0001_contas.sql', 'utf8'));
+  for (const arquivo of ['0001_contas', '0002_convidar']) {
+    sqlite.exec(readFileSync(`migracoes/${arquivo}.sql`, 'utf8'));
+  }
   const db = criarD1(sqlite);
   const servidor = {
     sqlite,

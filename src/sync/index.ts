@@ -45,8 +45,24 @@ export const definirDias: ServicoDeContas['definirDias'] = (dias) => usar().defi
 export const compartilharConstancia: ServicoDeContas['compartilhar'] = (ativo) =>
   usar().compartilhar(ativo);
 
+export const convites: ServicoDeContas['convites'] = () => usar().convites();
+export const convidar: ServicoDeContas['convidar'] = (dados) => usar().convidar(dados);
+export const refazerConvite: ServicoDeContas['refazerConvite'] = (id) => usar().refazerConvite(id);
+export const cancelarConvite: ServicoDeContas['cancelarConvite'] = (id) =>
+  usar().cancelarConvite(id);
+/** O código vai depois do `#`, que o navegador não manda para nenhum servidor. */
+export const linkDoConvite = (codigo: string): string =>
+  `${window.location.origin}/app#convite=${codigo}`;
+
 export { ErroDaConta } from './api.js';
 export { SENHA_MINIMA, problemaNaSenha, problemaNoUsuario } from './credencial.js';
 export type { DadosDoAparelho, EstadoDaConta } from './servico.js';
-export type { Aparelho, Conta, Convite, PessoaDoGrupo } from './tipos.js';
+export type {
+  Aparelho,
+  Conta,
+  Convite,
+  ConviteEnviado,
+  ConviteNovo,
+  PessoaDoGrupo,
+} from './tipos.js';
 export type { Constancia, DiaTreinado, SemanaDeTreino } from './constancia.js';

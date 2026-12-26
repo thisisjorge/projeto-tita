@@ -1,4 +1,13 @@
-import type { Aparelho, Conta, Convite, PedidoSync, PessoaDoGrupo, RespostaSync } from './tipos.js';
+import type {
+  Aparelho,
+  Conta,
+  Convite,
+  ConviteEnviado,
+  ConviteNovo,
+  PedidoSync,
+  PessoaDoGrupo,
+  RespostaSync,
+} from './tipos.js';
 
 /** Erro com mensagem pronta para a tela. `codigo` é 'sem-rede' quando nem chegou ao servidor. */
 export class ErroDaConta extends Error {
@@ -13,6 +22,12 @@ export class ErroDaConta extends Error {
 
 const semRede = (): ErroDaConta =>
   new ErroDaConta('sem-rede', 'Sem conexão com o servidor. Tente de novo quando tiver internet.');
+
+export interface PedidoDeConvite {
+  nome: string;
+  comTreino: boolean;
+  noGrupo: boolean;
+}
 
 export interface Api {
   verConvite(codigo: string): Promise<Convite>;
@@ -31,6 +46,10 @@ export interface Api {
   sincronizar(contaId: string, pedido: PedidoSync): Promise<RespostaSync>;
   constanciaDoGrupo(contaId: string): Promise<PessoaDoGrupo[]>;
   compartilhar(contaId: string, ativo: boolean): Promise<Conta>;
+  convites(contaId: string): Promise<ConviteEnviado[]>;
+  convidar(contaId: string, dados: PedidoDeConvite): Promise<ConviteNovo>;
+  refazerConvite(contaId: string, id: string): Promise<ConviteNovo>;
+  cancelarConvite(contaId: string, id: string): Promise<void>;
 }
 
 export function criarApi(buscar: typeof fetch = (...pedido) => fetch(...pedido)): Api {
@@ -81,5 +100,14 @@ export function criarApi(buscar: typeof fetch = (...pedido) => fetch(...pedido))
       (await chamar<{ pessoas: PessoaDoGrupo[] }>('constancia', undefined, contaId)).pessoas,
     compartilhar: async (contaId, ativo) =>
       (await chamar<{ conta: Conta }>('compartilhar', { ativo }, contaId)).conta,
+    convites: async (contaId) =>
+      (await chamar<{ convites: ConviteEnviado[] }>('convites', undefined, contaId)).convites,
+    convidar: async (contaId, dados) =>
+      (await chamar<{ convite: ConviteNovo }>('convites', dados, contaId)).convite,
+    refazerConvite: async (contaId, id) =>
+      (await chamar<{ convite: ConviteNovo }>('convites/refazer', { id }, contaId)).convite,
+    cancelarConvite: async (contaId, id) => {
+      await chamar('convites/cancelar', { id }, contaId);
+    },
   };
 }

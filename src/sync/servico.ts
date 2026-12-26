@@ -1,7 +1,7 @@
 import { generateId } from '../domain/common/id.js';
 import { IndexedDBTitaDatabase } from '../repositories/indexeddb/tita-database.js';
 import { CHAVE_REGISTRO, bancoAtivo, lerRegistro, salvarRegistro } from './aparelho.js';
-import { ErroDaConta, criarApi, type Api } from './api.js';
+import { ErroDaConta, criarApi, type Api, type PedidoDeConvite } from './api.js';
 import { Armazem } from './armazem.js';
 import { LOJAS, aoGravar } from './banco.js';
 import { calcularConstancia, type Constancia, type DiaDaSemana } from './constancia.js';
@@ -13,7 +13,15 @@ import {
 } from './credencial.js';
 import { CHAVE_MARCA, Motor, lerTudo, type Marca } from './motor.js';
 import { escolherDias, planoDoAparelho, registrarPlano } from './plano.js';
-import type { Aparelho, Colecao, Conta, Convite, PessoaDoGrupo } from './tipos.js';
+import type {
+  Aparelho,
+  Colecao,
+  Conta,
+  Convite,
+  ConviteEnviado,
+  ConviteNovo,
+  PessoaDoGrupo,
+} from './tipos.js';
 
 export interface EstadoDaConta {
   /** 'sessao-caiu': os dados continuam no aparelho, mas é preciso digitar a senha de novo. */
@@ -482,6 +490,20 @@ export class ServicoDeContas {
     this.mudar({});
     return conta;
   };
+
+  convites = (): Promise<ConviteEnviado[]> => this.comSessao(({ id }) => this.api.convites(id));
+
+  /** Manda antes o que está só no aparelho, para o convite levar o treino como ele está agora. */
+  convidar = async (dados: PedidoDeConvite): Promise<ConviteNovo> => {
+    if (dados.comTreino) await this.sincronizar();
+    return this.comSessao(({ id }) => this.api.convidar(id, dados));
+  };
+
+  refazerConvite = (convite: string): Promise<ConviteNovo> =>
+    this.comSessao(({ id }) => this.api.refazerConvite(id, convite));
+
+  cancelarConvite = (convite: string): Promise<void> =>
+    this.comSessao(({ id }) => this.api.cancelarConvite(id, convite));
 }
 
 /** Só para a pessoa reconhecer o aparelho na lista, por exemplo "Chrome no Android". */
