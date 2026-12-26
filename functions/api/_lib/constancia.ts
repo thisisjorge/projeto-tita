@@ -2,6 +2,8 @@ import {
   CHAVE_PLANO,
   calcularConstancia,
   planoDaPessoa,
+  rotinasValendo,
+  type ProgramaDeTreino,
   type RotinaComDia,
 } from '../../../src/sync/constancia.js';
 import type { PessoaDoGrupo } from '../../../src/sync/tipos.js';
@@ -30,7 +32,7 @@ export async function constanciaDoGrupo(
   return Promise.all(
     pessoas.map(async ({ id, nome, compartilha }) => {
       if (compartilha !== 1) return { nome, compartilha: false, constancia: null };
-      const [treinos, rotinas, plano] = await db.batch<Record<string, unknown>>([
+      const [treinos, rotinas, programas, plano] = await db.batch<Record<string, unknown>>([
         db
           .prepare(
             `SELECT json_extract(dados, '$.startedAt') AS inicio,
@@ -45,8 +47,17 @@ export async function constanciaDoGrupo(
           .prepare(
             `SELECT json_extract(dados, '$.weekday') AS weekday,
                     json_extract(dados, '$.optional') AS optional,
-                    json_extract(dados, '$.deletedAt') AS deletedAt
+                    json_extract(dados, '$.deletedAt') AS deletedAt,
+                    json_extract(dados, '$.programId') AS programId,
+                    json_extract(dados, '$.createdAt') AS createdAt
              FROM registros WHERE conta_id = ?1 AND colecao = 'rotinas' AND excluido = 0`,
+          )
+          .bind(id),
+        db
+          .prepare(
+            `SELECT id, json_extract(dados, '$.active') AS active,
+                    json_extract(dados, '$.deletedAt') AS deletedAt
+             FROM registros WHERE conta_id = ?1 AND colecao = 'programas' AND excluido = 0`,
           )
           .bind(id),
         db
@@ -64,7 +75,10 @@ export async function constanciaDoGrupo(
           treinos!.results as unknown as { inicio: string; titulo: string; duracaoMs: number }[],
           planoDaPessoa(
             typeof salvo === 'string' ? JSON.parse(salvo) : null,
-            rotinas!.results as unknown as RotinaComDia[],
+            rotinasValendo(
+              rotinas!.results as unknown as RotinaComDia[],
+              programas!.results as unknown as ProgramaDeTreino[],
+            ),
             'America/Sao_Paulo',
           ),
           new Date(agora),

@@ -48,7 +48,7 @@ export const WorkoutSessionDetailDialog: React.FC<WorkoutSessionDetailDialogProp
         onClose();
       }}
       title={snapshot.title}
-      description={new Date(snapshot.completedAt).toLocaleString('pt-BR', {
+      description={new Date(snapshot.startedAt).toLocaleString('pt-BR', {
         weekday: 'long',
         day: 'numeric',
         month: 'long',
@@ -96,7 +96,7 @@ export const WorkoutSessionDetailDialog: React.FC<WorkoutSessionDetailDialogProp
                 void run(async () => {
                   const { json } = await exportWorkoutSnapshot(snapshot);
                   await saveOrShareFile(
-                    `tita-treino-${snapshot.completedAt.slice(0, 10)}.json`,
+                    `tita-treino-${snapshot.startedAt.slice(0, 10)}.json`,
                     json,
                     snapshot.title,
                   );

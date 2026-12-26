@@ -6,6 +6,7 @@ import { StatusBanner } from '../components/StatusBanner.js';
 import { getAppDatabase } from '../../services/db-provider.js';
 import { IdbActiveWorkoutRepository } from '../../repositories/indexeddb/idb-workout-repository.js';
 import { prefetchRouteChunks } from '../../services/route-prefetcher.js';
+import { InviteGate } from '../../features/account/InviteGate.js';
 import { ImportProvider } from '../../features/import/ImportProvider.js';
 import {
   DumbbellIcon,
@@ -183,7 +184,9 @@ export const AppShell: React.FC = () => {
             </div>
           )}
           <ImportProvider>
-            <Outlet />
+            <InviteGate>
+              <Outlet />
+            </InviteGate>
           </ImportProvider>
         </main>
 

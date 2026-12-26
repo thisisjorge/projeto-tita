@@ -1,10 +1,11 @@
-import { IndexedDBTitaDatabase } from '../repositories/indexeddb/tita-database.js';
+import type { IndexedDBTitaDatabase } from '../repositories/indexeddb/tita-database.js';
+import { criarBancoDoApp } from '../sync/banco.js';
 
 let instance: IndexedDBTitaDatabase | null = null;
 
 export function getAppDatabase(): IndexedDBTitaDatabase {
   if (!instance) {
-    instance = new IndexedDBTitaDatabase();
+    instance = criarBancoDoApp();
   }
   return instance;
 }

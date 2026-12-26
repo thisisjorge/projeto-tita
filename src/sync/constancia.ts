@@ -59,6 +59,14 @@ export interface RotinaComDia {
   readonly weekday?: string | null;
   readonly optional?: boolean | null;
   readonly deletedAt?: string | null;
+  readonly programId?: string | null;
+  readonly createdAt?: string | null;
+}
+
+export interface ProgramaDeTreino {
+  readonly id: string;
+  readonly active?: boolean | number | null;
+  readonly deletedAt?: string | null;
 }
 
 export const CHAVE_PLANO = 'constancia:plano';
@@ -97,6 +105,28 @@ export function calendarioLocal(fuso: string): (instante: Date) => string {
   };
 }
 
+/** Rotinas que valem agora: as do programa em uso ou, sem programa com dias, todas as que têm dia. */
+export function rotinasValendo<T extends RotinaComDia>(
+  rotinas: readonly T[],
+  programas: readonly ProgramaDeTreino[],
+): readonly T[] {
+  const comDia = rotinas.filter(({ weekday, deletedAt }) => weekday && !deletedAt);
+  const emUso = programas.find(({ active, deletedAt }) => active && !deletedAt);
+  const doPrograma = emUso ? comDia.filter(({ programId }) => programId === emUso.id) : [];
+  return doPrograma.length ? doPrograma : comDia;
+}
+
+/** Segunda-feira da semana em que as rotinas foram criadas. Antes disso não havia o que cobrar. */
+export function inicioDasRotinas(rotinas: readonly RotinaComDia[], fuso: string): string {
+  const datas = rotinas
+    .filter(({ weekday, optional, deletedAt }) => weekday && !optional && !deletedAt)
+    .map(({ createdAt }) => Date.parse(createdAt ?? ''));
+  const primeira = Math.min(...datas);
+  return Number.isFinite(primeira)
+    ? segundaDaSemana(calendarioLocal(fuso)(new Date(primeira)))
+    : DESDE_SEMPRE;
+}
+
 export function diasDasRotinas(rotinas: readonly RotinaComDia[]): DiaDaSemana[] {
   const dias = new Set<number>();
   for (const { weekday, optional, deletedAt } of rotinas) {
@@ -125,11 +155,13 @@ export function lerPlano(valor: unknown): PlanoDeDias | null {
 export function comDias(
   plano: PlanoDeDias | null,
   dias: readonly DiaDaSemana[],
-  opcoes: { hoje: string; fuso: string; manual: boolean },
+  opcoes: { hoje: string; fuso: string; manual: boolean; desde?: string },
 ): PlanoDeDias {
   const novos = [...new Set(dias)].sort();
   const { fuso, manual } = opcoes;
-  if (!plano) return { fuso, manual, versoes: [{ desde: DESDE_SEMPRE, dias: novos }] };
+  if (!plano) {
+    return { fuso, manual, versoes: [{ desde: opcoes.desde ?? DESDE_SEMPRE, dias: novos }] };
+  }
   if (String(plano.versoes.at(-1)?.dias) === String(novos)) {
     return plano.manual === manual ? plano : { ...plano, manual };
   }
@@ -148,9 +180,24 @@ export function planoDaPessoa(
     lerPlano(salvo) ?? {
       fuso: fusoPadrao,
       manual: false,
-      versoes: [{ desde: DESDE_SEMPRE, dias: diasDasRotinas(rotinas) }],
+      versoes: [{ desde: inicioDasRotinas(rotinas, fusoPadrao), dias: diasDasRotinas(rotinas) }],
     }
   );
+}
+
+/** Dias planejados da semana que começa em `segunda`. */
+const diasDaSemanaDe = (plano: PlanoDeDias, segunda: number): readonly DiaDaSemana[] => {
+  const data = paraData(segunda);
+  let vale: VersaoDoPlano | undefined;
+  for (const versao of plano.versoes) {
+    if (versao.desde <= data && (!vale || versao.desde >= vale.desde)) vale = versao;
+  }
+  return vale?.dias ?? [];
+};
+
+export function diaPlanejado(plano: PlanoDeDias, data: string): boolean {
+  const dia = paraNumero(data);
+  return diasDaSemanaDe(plano, segundaDe(dia)).includes(diaDaSemana(dia));
 }
 
 export function calcularConstancia(
@@ -161,11 +208,7 @@ export function calcularConstancia(
 ): Constancia {
   const local = calendarioLocal(plano.fuso);
   const hoje = paraNumero(local(agora));
-  const versoes = [...plano.versoes].sort((a, b) => (a.desde < b.desde ? -1 : 1));
-  const diasDoPlano = (segunda: number): readonly DiaDaSemana[] => {
-    const data = paraData(segunda);
-    return versoes.filter(({ desde }) => desde <= data).at(-1)?.dias ?? [];
-  };
+  const diasDoPlano = (segunda: number) => diasDaSemanaDe(plano, segunda);
 
   const feitos: DiaTreinado[] = [];
   const porSemana = new Map<number, Set<number>>();

@@ -11,7 +11,8 @@ import { SettingsService } from '../../services/settings-service.js';
 import { Button, StatusBanner } from '../../ui/components/index.js';
 import { DownloadIcon, UploadIcon } from '../../ui/components/icons.js';
 import { APP_VERSION } from '../../version.js';
-import { AccountSection, type AccountSectionProps } from '../account/AccountSection.js';
+import { AccountSection } from '../account/AccountSection.js';
+import { accountsAvailable, useAccount } from '../account/use-account.js';
 import { useImport } from '../import/ImportProvider.js';
 import { LegacyData } from './LegacyData.js';
 import './settings.css';
@@ -29,7 +30,8 @@ const FIELDS: ReadonlyArray<readonly [keyof AdvancedTrackingSettings, string, st
 const megabytes = (bytes: number) =>
   `${(bytes / 1_048_576).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} MB`;
 
-export const SettingsView: React.FC<{ account?: AccountSectionProps }> = ({ account }) => {
+export const SettingsView: React.FC = () => {
+  const { conta } = useAccount();
   const { pickFile, version } = useImport();
   const [service] = useState(() => new SettingsService(getAppDatabase()));
   const [advanced, setAdvanced] = useState<AdvancedTrackingSettings>(
@@ -96,12 +98,13 @@ export const SettingsView: React.FC<{ account?: AccountSectionProps }> = ({ acco
           onDismiss={() => setNotice(null)}
         />
       )}
-      {account && <AccountSection {...account} />}
+      {accountsAvailable() && <AccountSection />}
       <section>
         <h2>Seus dados</h2>
         <p>
-          Tudo fica neste aparelho. Guarde um backup antes de trocar de celular ou limpar o
-          navegador.
+          {conta
+            ? 'Seus treinos ficam neste aparelho e na sua conta. O backup é uma cópia em arquivo, para guardar onde quiser.'
+            : 'Tudo fica neste aparelho. Guarde um backup antes de trocar de celular ou limpar o navegador.'}
         </p>
         <div className="tita-settings__actions">
           <Button

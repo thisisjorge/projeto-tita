@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { dayOfIso, type Constancia } from '../../domain/consistency.js';
+import { dayOfIso } from '../../domain/consistency.js';
 import { dayParts } from '../../domain/year/calendar.js';
+import type { Constancia } from '../../sync/index.js';
 import { dayLabel } from '../year/format.js';
 import { MonthCalendar } from './MonthCalendar.js';
 import { WeekStrip } from './WeekStrip.js';

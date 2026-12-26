@@ -1,4 +1,4 @@
-import type { Constancia, SemanaDeTreino } from '../../domain/consistency.js';
+import type { Constancia, SemanaDeTreino } from '../../sync/index.js';
 import { plural } from '../year/format.js';
 
 export const weekSentence = ({ feitos, planejados }: SemanaDeTreino): string =>

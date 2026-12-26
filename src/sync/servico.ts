@@ -1,22 +1,10 @@
 import { generateId } from '../domain/common/id.js';
 import { IndexedDBTitaDatabase } from '../repositories/indexeddb/tita-database.js';
-import type { MetadataRecord } from '../repositories/interfaces/database.interface.js';
 import { CHAVE_REGISTRO, bancoAtivo, lerRegistro, salvarRegistro } from './aparelho.js';
 import { ErroDaConta, criarApi, type Api } from './api.js';
 import { Armazem } from './armazem.js';
 import { LOJAS, aoGravar } from './banco.js';
-import {
-  CHAVE_PLANO,
-  calcularConstancia,
-  calendarioLocal,
-  comDias,
-  diasDasRotinas,
-  lerPlano,
-  planoDaPessoa,
-  type Constancia,
-  type DiaDaSemana,
-  type RotinaComDia,
-} from './constancia.js';
+import { calcularConstancia, type Constancia, type DiaDaSemana } from './constancia.js';
 import {
   derivarChave,
   normalizarUsuario,
@@ -24,6 +12,7 @@ import {
   problemaNoUsuario,
 } from './credencial.js';
 import { CHAVE_MARCA, Motor, lerTudo, type Marca } from './motor.js';
+import { escolherDias, planoDoAparelho, registrarPlano } from './plano.js';
 import type { Aparelho, Colecao, Conta, Convite, PessoaDoGrupo } from './tipos.js';
 
 export interface EstadoDaConta {
@@ -189,7 +178,7 @@ export class ServicoDeContas {
       const motor = new Motor(conta.id, db, armazem, this.api, this.agora);
       let resultado = await motor.ciclo(opcoes);
       let { recebidos } = resultado;
-      if (await this.registrarPlano(db)) {
+      if (await registrarPlano(db, new Date(this.agora()))) {
         resultado = await motor.ciclo({ soSeMudou: true });
         recebidos += resultado.recebidos;
       }
@@ -442,67 +431,29 @@ export class ServicoDeContas {
     this.comBanco(bancoAtivo(), async (db) => {
       const { conta } = lerRegistro();
       // Num aparelho recém-conectado, espera as rotinas chegarem antes de gravar um plano.
-      if (!conta) await this.registrarPlano(db);
-      const { treinos, rotinas, plano } = await this.lerParaConstancia(db);
+      if (!conta) await registrarPlano(db, new Date(this.agora()));
+      const snapshots = await db.transaction(['workoutSnapshots'], 'readonly', (tx) =>
+        tx
+          .getStore<{ startedAt: string; title: string; activeDurationMs: number }>(
+            'workoutSnapshots',
+          )
+          .getAll(),
+      );
       return calcularConstancia(
-        treinos,
-        planoDaPessoa(plano, rotinas, fusoDoAparelho()),
+        snapshots.map(({ startedAt, title, activeDurationMs }) => ({
+          inicio: startedAt,
+          titulo: title,
+          duracaoMs: activeDurationMs,
+        })),
+        await planoDoAparelho(db),
         new Date(this.agora()),
         semanas,
       );
     });
 
-  private lerParaConstancia(db: IndexedDBTitaDatabase) {
-    return db.transaction(['workoutSnapshots', 'routines', 'metadata'], 'readonly', async (tx) => {
-      const snapshots = await tx
-        .getStore<{ startedAt: string; title: string; activeDurationMs: number }>(
-          'workoutSnapshots',
-        )
-        .getAll();
-      return {
-        treinos: snapshots.map(({ startedAt, title, activeDurationMs }) => ({
-          inicio: startedAt,
-          titulo: title,
-          duracaoMs: activeDurationMs,
-        })),
-        rotinas: await tx.getStore<RotinaComDia>('routines').getAll(),
-        plano: (await tx.getStore<MetadataRecord>('metadata').get(CHAVE_PLANO))?.value,
-      };
-    });
-  }
-
-  /** Anota a mudança de dias das rotinas, para as semanas passadas não mudarem de resultado. */
-  private async registrarPlano(db: IndexedDBTitaDatabase): Promise<boolean> {
-    const { rotinas, plano } = await this.lerParaConstancia(db);
-    const salvo = lerPlano(plano);
-    const dias = diasDasRotinas(rotinas);
-    if (salvo?.manual || (!salvo && !dias.length)) return false;
-    return this.salvarPlano(db, dias, false);
-  }
-
-  private async salvarPlano(
-    db: IndexedDBTitaDatabase,
-    dias: readonly DiaDaSemana[],
-    manual: boolean,
-  ): Promise<boolean> {
-    return db.transaction(['metadata'], 'readwrite', async (tx) => {
-      const loja = tx.getStore<MetadataRecord>('metadata');
-      const salvo = lerPlano((await loja.get(CHAVE_PLANO))?.value);
-      const fuso = salvo?.fuso ?? fusoDoAparelho();
-      const agora = new Date(this.agora());
-      const novo = comDias(salvo, dias, { hoje: calendarioLocal(fuso)(agora), fuso, manual });
-      if (novo === salvo) return false;
-      await loja.put({ key: CHAVE_PLANO, value: novo, updatedAt: agora.toISOString() });
-      return true;
-    });
-  }
-
   /** Dias que a pessoa pretende treinar (0 é segunda). `null` volta a seguir as rotinas. */
   definirDias = async (dias: readonly DiaDaSemana[] | null): Promise<void> => {
-    await this.comBanco(bancoAtivo(), async (db) => {
-      const { rotinas } = await this.lerParaConstancia(db);
-      await this.salvarPlano(db, dias ?? diasDasRotinas(rotinas), dias !== null);
-    });
+    await this.comBanco(bancoAtivo(), (db) => escolherDias(db, dias, new Date(this.agora())));
     this.agendar(0);
   };
 
@@ -532,8 +483,6 @@ export class ServicoDeContas {
     return conta;
   };
 }
-
-const fusoDoAparelho = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 
 /** Só para a pessoa reconhecer o aparelho na lista, por exemplo "Chrome no Android". */
 export function nomeDoAparelho(agente = globalThis.navigator?.userAgent ?? ''): string {

@@ -76,7 +76,7 @@ export const HistoryView: React.FC = () => {
                 <h2>{group.monthLabel}</h2>
                 <ul>
                   {group.snapshots.map((snapshot) => {
-                    const date = new Date(snapshot.completedAt);
+                    const date = new Date(snapshot.startedAt);
                     const minutes = Math.round(snapshot.activeDurationMs / 60_000);
                     return (
                       <li key={snapshot.id}>
@@ -85,7 +85,7 @@ export const HistoryView: React.FC = () => {
                           onClick={() => setOpened(snapshot)}
                           data-testid={`history-session-card-${snapshot.id}`}
                         >
-                          <time dateTime={snapshot.completedAt}>
+                          <time dateTime={snapshot.startedAt}>
                             <strong>{date.getDate()}</strong>
                             {date
                               .toLocaleDateString('pt-BR', { weekday: 'short' })

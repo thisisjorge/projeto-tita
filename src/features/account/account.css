@@ -14,3 +14,26 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+.tita-account details {
+  border-top: 1px solid var(--tita-border);
+}
+.tita-account summary {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tita-account__devices {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+}
+.tita-account__devices li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+}

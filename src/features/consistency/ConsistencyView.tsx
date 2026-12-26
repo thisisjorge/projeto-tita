@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { dayOfIso, isPlanned, isoDay } from '../../domain/consistency.js';
+import { dayOfIso, isoDay } from '../../domain/consistency.js';
 import type { WorkoutSnapshot } from '../../domain/entities/workout-snapshot.js';
 import { WEEKDAYS, routineDisplayTitle } from '../../domain/weekday.js';
-import { dayNumber, dayParts, weekdayIndex } from '../../domain/year/calendar.js';
+import { dayParts, weekdayIndex } from '../../domain/year/calendar.js';
 import { loadTrainingWeek, type TrainingWeek } from '../../services/consistency-service.js';
 import { HistoryService } from '../../services/history-service.js';
 import { Button, EmptyState, LoadingFallback, StatusBanner } from '../../ui/components/index.js';
@@ -15,17 +15,18 @@ import { YearHomeSection } from '../year/YearHomeSection.js';
 import { dayLabel, plural } from '../year/format.js';
 import { MonthCalendar } from './MonthCalendar.js';
 import { PairConsistency, type PersonConsistency } from './PairConsistency.js';
+import { useGroup } from './use-group.js';
 import { streakSentence, weekSentence } from './format.js';
 import './consistency.css';
 
 export const ConsistencyView: React.FC<{ partner?: PersonConsistency }> = ({ partner }) => {
   const navigate = useNavigate();
   const { version } = useImport();
+  const group = useGroup();
   const [week, setWeek] = useState<TrainingWeek | null>(null);
   const [failed, setFailed] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);
   const [opened, setOpened] = useState<WorkoutSnapshot | null>(null);
-  const today = dayNumber(new Date());
 
   const load = useCallback(async () => {
     try {
@@ -47,13 +48,12 @@ export const ConsistencyView: React.FC<{ partner?: PersonConsistency }> = ({ par
     );
   if (!week) return <LoadingFallback message="Carregando seus dias..." />;
 
-  const { constancia, planned, plan, snapshots } = week;
+  const { constancia, isPlanned, dayOf, plan, snapshots } = week;
+  const today = dayOf(new Date().toISOString());
   const workoutsOn = (day: number) =>
-    snapshots.filter((snapshot) => dayNumber(new Date(snapshot.completedAt)) === day);
+    snapshots.filter((snapshot) => dayOf(snapshot.startedAt) === day);
   const routinesOn = (day: number) =>
-    isPlanned(day, planned)
-      ? plan.filter((routine) => routine.weekday === WEEKDAYS[weekdayIndex(day)])
-      : [];
+    isPlanned(day) ? plan.filter((routine) => routine.weekday === WEEKDAYS[weekdayIndex(day)]) : [];
   const weekOf = (day: number) =>
     constancia.semanas.find(({ inicio }) => inicio === isoDay(day - weekdayIndex(day)));
   const stateOf = (day: number) => {
@@ -174,9 +174,14 @@ export const ConsistencyView: React.FC<{ partner?: PersonConsistency }> = ({ par
           </p>
         </>
       )}
-      {partner && (
-        <PairConsistency me={{ nome: 'Você', constancia }} partner={partner} today={today} />
-      )}
+      {(partner ? [partner] : group).map((person, index) => (
+        <PairConsistency
+          key={index}
+          me={{ nome: 'Você', constancia }}
+          partner={person}
+          today={today}
+        />
+      ))}
       <YearHomeSection always />
       <WorkoutSessionDetailDialog
         snapshot={opened}

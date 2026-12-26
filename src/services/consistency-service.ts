@@ -1,10 +1,4 @@
-import {
-  buildConsistency,
-  currentPlan,
-  plannedDays,
-  type Constancia,
-  type PlannedDay,
-} from '../domain/consistency.js';
+import { dayOfIso, isoDay } from '../domain/consistency.js';
 import type { Routine } from '../domain/entities/routine.js';
 import type { WorkoutSnapshot } from '../domain/entities/workout-snapshot.js';
 import { IdbExerciseRepository } from '../repositories/indexeddb/idb-exercise-repository.js';
@@ -12,13 +6,24 @@ import { IdbProgramRepository } from '../repositories/indexeddb/idb-program-repo
 import { IdbRoutineRepository } from '../repositories/indexeddb/idb-routine-repository.js';
 import { IdbWorkoutSnapshotRepository } from '../repositories/indexeddb/idb-workout-repository.js';
 import type { TitaDatabase } from '../repositories/interfaces/database.interface.js';
+import { lerRegistro } from '../sync/aparelho.js';
+import {
+  calcularConstancia,
+  calendarioLocal,
+  diaPlanejado,
+  rotinasValendo,
+  type Constancia,
+} from '../sync/constancia.js';
+import { planoDoAparelho, registrarPlano } from '../sync/plano.js';
 import { getAppDatabase } from './db-provider.js';
 
 export interface TrainingWeek {
   readonly constancia: Constancia;
   /** Rotinas que valem agora, na ordem da semana. */
   readonly plan: readonly Routine[];
-  readonly planned: readonly PlannedDay[];
+  readonly isPlanned: (day: number) => boolean;
+  /** Dia do calendário em que um instante caiu, no fuso do plano. */
+  readonly dayOf: (instant: string) => number;
   readonly routines: readonly Routine[];
   readonly snapshots: readonly WorkoutSnapshot[];
   /** Nome dos exercícios criados pela pessoa. */
@@ -37,19 +42,24 @@ export async function loadTrainingWeek(
     new IdbWorkoutSnapshotRepository(db).getAll(),
     new IdbExerciseRepository(db).getAll(true),
   ]);
-  const plan = currentPlan(routines, programs);
-  const planned = plannedDays(plan);
+  // Num aparelho recém-conectado a sincronização grava o plano, depois que as rotinas chegam.
+  if (!lerRegistro().conta) await registrarPlano(db, now);
+  const saved = await planoDoAparelho(db);
+  const localDay = calendarioLocal(saved.fuso);
   return {
-    constancia: buildConsistency(
-      snapshots.map((snapshot) => ({
-        date: new Date(snapshot.completedAt),
-        title: snapshot.title,
+    constancia: calcularConstancia(
+      snapshots.map(({ startedAt, title, activeDurationMs }) => ({
+        inicio: startedAt,
+        titulo: title,
+        duracaoMs: activeDurationMs,
       })),
-      planned,
+      saved,
       now,
+      Infinity,
     ),
-    plan,
-    planned,
+    plan: rotinasValendo(routines, programs),
+    isPlanned: (day) => diaPlanejado(saved, isoDay(day)),
+    dayOf: (instant) => dayOfIso(localDay(new Date(instant))),
     routines,
     snapshots,
     exerciseNames: Object.fromEntries(exercises.map(({ id, name }) => [id, name])),

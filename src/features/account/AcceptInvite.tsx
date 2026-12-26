@@ -1,80 +1,153 @@
-import React, { useState } from 'react';
-import { Button, Field, StatusBanner } from '../../ui/components/index.js';
+import React, { useEffect, useState } from 'react';
+import {
+  aceitarConvite,
+  problemaNaSenha,
+  problemaNoUsuario,
+  SENHA_MINIMA,
+  verConvite,
+  type Convite,
+} from '../../sync/index.js';
+import { Button, Field, LoadingFallback, StatusBanner } from '../../ui/components/index.js';
+import { LocalDataChoice, useLocalData } from './LocalDataChoice.js';
+import { messageOf } from './use-account.js';
 import './account.css';
 
-export interface InviteForm {
-  readonly nome: string;
-  readonly usuario: string;
-  readonly senha: string;
+/** Link de convite: a pessoa escolhe usuário e senha. Na recuperação, só a senha nova. */
+export function AcceptInvite({ codigo, onClose }: { codigo: string; onClose: () => void }) {
+  const [convite, setConvite] = useState<Convite | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let live = true;
+    setFailure(null);
+    verConvite(codigo)
+      .then((found) => live && setConvite(found))
+      .catch((reason: unknown) => live && setFailure(messageOf(reason)));
+    return () => {
+      live = false;
+    };
+  }, [codigo, attempt]);
+
+  if (failure)
+    return (
+      <div className="tita-account tita-stack">
+        <h1 className="tita-page-title">Convite</h1>
+        <StatusBanner type="error" message={failure} testId="invite-error" />
+        <div className="tita-account__actions">
+          <Button onClick={() => setAttempt((current) => current + 1)}>Tentar de novo</Button>
+          <Button variant="secondary" onClick={onClose}>
+            Usar sem conta
+          </Button>
+        </div>
+      </div>
+    );
+  if (!convite) return <LoadingFallback message="Abrindo o convite..." />;
+  return <InviteForm codigo={codigo} convite={convite} onClose={onClose} />;
 }
 
-export interface AcceptInviteProps {
-  /** Nome sugerido por quem convidou. */
-  readonly nome?: string;
-  readonly grupo?: string | null;
-  /** Rejeita com a mensagem que a pessoa deve ler. */
-  readonly onAccept: (form: InviteForm) => Promise<void>;
-}
-
-export const MIN_PASSWORD = 10;
-
-/** Quem recebeu o link escolhe como quer ser chamado, o usuário e a senha. */
-export function AcceptInvite({ nome: suggested = '', grupo, onAccept }: AcceptInviteProps) {
-  const [nome, setNome] = useState(suggested);
-  const [usuario, setUsuario] = useState('');
+function InviteForm({
+  codigo,
+  convite,
+  onClose,
+}: {
+  codigo: string;
+  convite: Convite;
+  onClose: () => void;
+}) {
+  const recovery = convite.tipo === 'recuperacao';
+  const [usuario, setUsuario] = useState(convite.usuario ?? '');
   const [senha, setSenha] = useState('');
+  const [share, setShare] = useState(true);
+  const [join, setJoin] = useState(true);
+  const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const local = useLocalData();
+  const userProblem = recovery ? null : problemaNoUsuario(usuario);
+  const passwordProblem = problemaNaSenha(senha, usuario);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!nome.trim() || !usuario.trim()) return setError('Preencha o nome e o usuário.');
-    if (senha.length < MIN_PASSWORD)
-      return setError(`A senha precisa de pelo menos ${MIN_PASSWORD} caracteres.`);
+    setChecked(true);
+    if (userProblem || passwordProblem) return;
     setBusy(true);
     setError(null);
     try {
-      await onAccept({ nome: nome.trim(), usuario: usuario.trim(), senha });
+      await aceitarConvite({
+        codigo,
+        usuario,
+        senha,
+        ...(convite.grupo && !recovery ? { compartilhar: share } : {}),
+        ...(local && !recovery ? { dadosDoAparelho: join ? 'juntar' : 'deixar' } : {}),
+      });
+      onClose();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'O convite não foi aceito.');
-    } finally {
+      setError(messageOf(reason));
       setBusy(false);
     }
   };
 
   return (
-    <form className="tita-account tita-stack" onSubmit={(event) => void submit(event)} noValidate>
-      <h1 className="tita-page-title">Criar sua conta</h1>
+    <form
+      className="tita-account tita-stack"
+      onSubmit={(event) => void submit(event)}
+      noValidate
+      data-testid="invite-form"
+    >
+      <h1 className="tita-page-title">
+        {recovery ? 'Escolha uma senha nova' : `Conta de ${convite.nome}`}
+      </h1>
       <p>
-        {grupo
-          ? `Você e ${grupo} vão ver os dias de treino um do outro. As cargas não aparecem.`
-          : 'Seus treinos ficam salvos na conta e iguais em outro aparelho.'}
+        {recovery
+          ? 'Os aparelhos conectados vão precisar entrar de novo com ela.'
+          : 'Escolha como você vai entrar. Seus treinos ficam salvos na conta e iguais nos seus aparelhos.'}
       </p>
-      {error && <StatusBanner type="error" message={error} />}
-      <Field
-        label="Seu nome"
-        autoComplete="name"
-        value={nome}
-        onChange={(event) => setNome(event.target.value)}
-      />
+      {error && <StatusBanner type="error" message={error} testId="account-error" />}
       <Field
         label="Usuário"
         autoComplete="username"
         autoCapitalize="none"
         spellCheck={false}
         value={usuario}
+        readOnly={recovery}
+        errorMessage={(checked && userProblem) || undefined}
         onChange={(event) => setUsuario(event.target.value)}
       />
       <Field
-        label={`Senha, com ${MIN_PASSWORD} caracteres ou mais`}
+        label={`Senha, com ${SENHA_MINIMA} caracteres ou mais`}
         type="password"
         autoComplete="new-password"
         value={senha}
+        errorMessage={(checked && passwordProblem) || undefined}
         onChange={(event) => setSenha(event.target.value)}
       />
-      <Button type="submit" size="lg" isLoading={busy}>
-        Criar conta
+      {convite.grupo && !recovery && (
+        <label className="tita-check">
+          <input
+            type="checkbox"
+            checked={share}
+            onChange={(event) => setShare(event.target.checked)}
+            data-testid="invite-share"
+          />
+          <span>
+            Mostrar meus dias para o grupo {convite.grupo}
+            <small>
+              O grupo vê os dias, o nome e a duração dos seus treinos. As cargas nunca aparecem. Dá
+              para mudar em Ajustes.
+            </small>
+          </span>
+        </label>
+      )}
+      {local && !recovery && <LocalDataChoice data={local} join={join} onChange={setJoin} />}
+      <Button type="submit" size="lg" isLoading={busy} data-testid="accept-invite">
+        {recovery ? 'Salvar senha e entrar' : 'Criar conta'}
       </Button>
+      {!recovery && (
+        <Button variant="ghost" onClick={onClose} disabled={busy}>
+          Usar sem conta
+        </Button>
+      )}
     </form>
   );
 }

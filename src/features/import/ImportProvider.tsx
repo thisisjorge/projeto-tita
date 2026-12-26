@@ -34,6 +34,7 @@ import {
 import { getAppDatabase } from '../../services/db-provider.js';
 import { ExerciseLibraryService } from '../../services/exercise-library-service.js';
 import { Button, Dialog, LoadingFallback, StatusBanner } from '../../ui/components/index.js';
+import { useAccount } from '../account/use-account.js';
 import { formatPlan } from '../../ui/set-format.js';
 import { SetType } from '../../domain/enums/set-type.js';
 import './import.css';
@@ -49,7 +50,7 @@ type Preview =
 interface ImportContextValue {
   /** Abre o seletor de arquivo do aparelho. */
   readonly pickFile: () => void;
-  /** Muda a cada importação, para as telas lerem os dados de novo. */
+  /** Muda a cada importação ou sincronização, para as telas lerem os dados de novo. */
   readonly version: number;
 }
 
@@ -204,7 +205,12 @@ export function ImportProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const value = useMemo(() => ({ pickFile: () => input.current?.click(), version }), [version]);
+  // O que chega de outro aparelho pela conta também pede para reler a tela.
+  const { versaoDados } = useAccount();
+  const value = useMemo(
+    () => ({ pickFile: () => input.current?.click(), version: version + versaoDados }),
+    [version, versaoDados],
+  );
   const ready = preview?.kind === 'program' || preview?.kind === 'backup';
   return (
     <ImportContext.Provider value={value}>

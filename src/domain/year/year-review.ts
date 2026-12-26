@@ -86,7 +86,8 @@ export function datedWorkouts(snapshots: readonly WorkoutSnapshot[], now: Date):
   const today = dayNumber(now);
   return snapshots
     .map((snapshot) => {
-      const date = new Date(snapshot.completedAt);
+      // Conta no dia em que o treino começou, como na Constância.
+      const date = new Date(snapshot.startedAt);
       return { day: dayNumber(date), time: date.getTime(), snapshot };
     })
     .filter(({ day }) => Number.isFinite(day) && day <= today)

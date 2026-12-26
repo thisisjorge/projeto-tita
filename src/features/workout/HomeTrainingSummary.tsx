@@ -58,7 +58,7 @@ export function HomeTrainingSummary({
   }, [version, reload]);
 
   const now = new Date();
-  const today = dayNumber(now);
+  const today = week?.dayOf(now.toISOString()) ?? dayNumber(now);
   const todays = week?.plan.filter((routine) => routine.weekday === localWeekday(now)) ?? [];
   const others = sortRoutinesByWeekday(
     week?.routines.filter((routine) => !todays.includes(routine)) ?? [],
@@ -71,12 +71,12 @@ export function HomeTrainingSummary({
       routine.weekday,
     );
   const doneToday = week?.snapshots.filter(
-    (snapshot) => dayNumber(new Date(snapshot.completedAt)) === today,
+    ({ startedAt }) => week.dayOf(startedAt) === today,
   );
   const lastOf = (routine: Routine) =>
     week?.snapshots
       .filter((snapshot) => snapshot.sourceRoutineId === routine.id)
-      .reduce((latest, { completedAt }) => (completedAt > latest ? completedAt : latest), '');
+      .reduce((latest, { startedAt }) => (startedAt > latest ? startedAt : latest), '');
   const isNew = week !== null && week.routines.length === 0 && week.snapshots.length === 0;
 
   if (!week && !failed) return <LoadingFallback message="Carregando seu treino..." />;
@@ -108,7 +108,7 @@ export function HomeTrainingSummary({
               onClick={() => navigate('/consistency')}
               data-testid="home-week"
             >
-              <WeekStrip constancia={week.constancia} planned={week.planned} today={today} />
+              <WeekStrip constancia={week.constancia} isPlanned={week.isPlanned} today={today} />
               <span>
                 {[weekSentence(week.constancia.semana), streakSentence(week.constancia)]
                   .filter(Boolean)

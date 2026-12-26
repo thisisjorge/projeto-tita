@@ -2,9 +2,11 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { App } from './App.js';
 import { serviceWorkerManager } from './services/service-worker-manager.js';
+import { iniciarSync } from './sync/index.js';
 import { applyTheme, readTheme } from './ui/theme.js';
 
 applyTheme(readTheme());
+iniciarSync();
 
 const rootElement = document.getElementById('root');
 
