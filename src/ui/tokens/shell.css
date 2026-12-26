@@ -199,12 +199,10 @@
   max-width: 640px !important;
   height: min(90dvh, 850px);
 }
-.tita-exercise-sheet .tita-dialog,
-.tita-picker .tita-dialog {
+.tita-dialog {
   padding-bottom: 0 !important;
 }
-.tita-exercise-sheet .tita-dialog > div:last-child,
-.tita-picker .tita-dialog > div:last-child {
+.tita-dialog > div:last-child {
   position: sticky;
   bottom: 0;
   z-index: 6;

@@ -257,6 +257,10 @@
 .tita-stepper input::-webkit-inner-spin-button {
   appearance: none;
 }
+.tita-stepper input::placeholder {
+  color: var(--tita-text-muted);
+  opacity: 0.55;
+}
 .tita-stepper label span {
   position: absolute;
   inset: auto 0 3px;

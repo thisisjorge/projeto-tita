@@ -122,6 +122,7 @@ function NumberStepper({
           min="0"
           inputMode={decimal ? 'decimal' : 'numeric'}
           enterKeyHint="done"
+          placeholder="0"
           {...draft.input}
           disabled={disabled}
           aria-label={label}

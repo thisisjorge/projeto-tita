@@ -83,7 +83,7 @@ async function readPreview(text: string): Promise<Preview> {
 
 /** Tudo que entra no app passa por aqui: arquivo, link, compartilhamento do sistema e backup. */
 export function ImportProvider({ children }: { children: React.ReactNode }) {
-  const { hash } = useLocation();
+  const { hash, pathname } = useLocation();
   const input = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -110,6 +110,9 @@ export function ImportProvider({ children }: { children: React.ReactNode }) {
       }),
     [open],
   );
+
+  // O aviso vale para a tela em que apareceu.
+  useEffect(() => setNotice(null), [pathname]);
 
   useEffect(() => {
     if (!isProgramLink(hash)) return;

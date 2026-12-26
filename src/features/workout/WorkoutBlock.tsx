@@ -98,10 +98,11 @@ export function WorkoutBlock(props: WorkoutBlockProps) {
             ))}
           </span>
           <span>
-            <strong>{names.join(' + ')}</strong>
+            <strong>{[...new Set(names)].join(' + ')}</strong>
             <span>
-              {formatPlan(slots[0]!.sets, isTimedExercise(slots[0]!.exerciseId))}
-              {group ? ' de cada' : ''}
+              {group
+                ? `${Math.max(...slots.map((slot) => slot.sets.length))} voltas`
+                : formatPlan(slots[0]!.sets, isTimedExercise(slots[0]!.exerciseId))}
             </span>
           </span>
           <span className="tita-block__count">
