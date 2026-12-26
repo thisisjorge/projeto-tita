@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useTransition } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useTransition } from 'react';
 import { builtinExerciseName } from '../../data/builtin-display.js';
 import { HomeTrainingSummary } from './HomeTrainingSummary.js';
 import { workoutErrorMessage } from '../../ui/workout-error.js';
@@ -13,6 +13,7 @@ import { PlusIcon } from '../../ui/components/icons.js';
 import { formatSet } from '../../ui/set-format.js';
 import { isTimedExercise } from '../../exercise-3d/media.js';
 import { ExerciseThumb } from '../../exercise-3d/ExerciseThumb.js';
+import { useMedia } from '../../ui/use-media.js';
 import { ExercisePicker } from '../library/ExercisePicker.js';
 import { WorkoutBar } from './WorkoutBar.js';
 import { WorkoutBlock, type SetChange } from './WorkoutBlock.js';
@@ -57,9 +58,12 @@ import {
 
 const PLAIN_SETS: readonly SetType[] = [SetType.NORMAL, SetType.TOP_SET, SetType.BACKOFF];
 
+const Exercise3D = lazy(() => import('../../exercise-3d/Exercise3D.js'));
+
 export const WorkoutView: React.FC = () => {
   const [, startTransition] = useTransition();
 
+  const wide = useMedia('(min-width: 1100px)');
   const [service, setService] = useState<ActiveWorkoutService | null>(null);
   const [exerciseLibService] = useState(() => new ExerciseLibraryService());
   const [settingsService] = useState(() => new SettingsService(getAppDatabase()));
@@ -818,28 +822,30 @@ export const WorkoutView: React.FC = () => {
     );
     return (
       <div className="tita-workout-done" data-testid="workout-completion-summary">
-        <div>
-          <h1 className="tita-page-title">Treino salvo</h1>
-          <p>{completedSnapshot.title}</p>
-        </div>
-        <dl className="tita-facts" data-testid="completion-extra-stats">
+        <header className="tita-workout-done__hero">
           <div>
-            <dt>Volume</dt>
-            <dd>{completedSnapshot.totalVolumeKg.toLocaleString('pt-BR')} kg</dd>
+            <h1 className="tita-page-title">Treino salvo</h1>
+            <p>{completedSnapshot.title}</p>
           </div>
-          <div>
-            <dt>Séries</dt>
-            <dd>{completedSnapshot.completedSetsCount}</dd>
-          </div>
-          <div>
-            <dt>Repetições</dt>
-            <dd>{completedSnapshot.totalReps}</dd>
-          </div>
-          <div>
-            <dt>Duração</dt>
-            <dd>{Math.round(completedSnapshot.activeDurationMs / 60000)} min</dd>
-          </div>
-        </dl>
+          <dl className="tita-facts" data-testid="completion-extra-stats">
+            <div>
+              <dt>Volume</dt>
+              <dd>{completedSnapshot.totalVolumeKg.toLocaleString('pt-BR')} kg</dd>
+            </div>
+            <div>
+              <dt>Séries</dt>
+              <dd>{completedSnapshot.completedSetsCount}</dd>
+            </div>
+            <div>
+              <dt>Repetições</dt>
+              <dd>{completedSnapshot.totalReps}</dd>
+            </div>
+            <div>
+              <dt>Duração</dt>
+              <dd>{Math.round(completedSnapshot.activeDurationMs / 60000)} min</dd>
+            </div>
+          </dl>
+        </header>
         <ul>
           {done.map((exercise, index) => (
             <li key={`${exercise.exerciseId}-${index}`}>
@@ -1099,6 +1105,18 @@ export const WorkoutView: React.FC = () => {
       </div>
 
       <aside className="tita-workout__queue" aria-label="Exercícios deste treino">
+        {wide && currentSet && (
+          <div className="tita-workout__stage">
+            <Suspense fallback={<ExerciseThumb exerciseId={currentSet.slot.exerciseId} eager />}>
+              <Exercise3D
+                key={currentSet.slot.exerciseId}
+                exerciseId={currentSet.slot.exerciseId}
+                name={builtinExerciseName(currentSet.slot.exerciseId, currentSet.slot.exerciseName)}
+                stageOnly
+              />
+            </Suspense>
+          </div>
+        )}
         <h2>Neste treino</h2>
         <ol>
           {activeWorkout.exercises.map((slot) => {
@@ -1108,6 +1126,7 @@ export const WorkoutView: React.FC = () => {
                 <a
                   href={`#exercicio-${slot.id}`}
                   data-done={done === slot.sets.length || undefined}
+                  aria-current={slot.id === currentSet?.slot.id ? 'step' : undefined}
                   onClick={(event) => {
                     event.preventDefault();
                     document.getElementById(`exercicio-${slot.id}`)?.scrollIntoView();

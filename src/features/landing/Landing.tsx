@@ -9,6 +9,7 @@ import { filterExercises } from '../../services/exercise-library-service.js';
 import { Button, SearchIcon, TitaBrandMonogram } from '../../ui/components/index.js';
 import { useMedia } from '../../ui/use-media.js';
 import { PairConsistency } from '../consistency/PairConsistency.js';
+import { InstallNotice } from '../install/InstallNotice.js';
 import { ExerciseSummary } from '../library/ExerciseBrowser.js';
 import { sampleConsistency } from './sample.js';
 import './landing.css';
@@ -31,6 +32,7 @@ const FIRST_LOOK = [
 export function Landing({ onStart, onSignIn }: { onStart: () => void; onSignIn: () => void }) {
   return (
     <div className="tita-landing" data-testid="landing">
+      <InstallNotice />
       <Hero onStart={onStart} onSignIn={onSignIn} />
       <main>
         <Catalog />
@@ -76,7 +78,14 @@ function Hero({ onStart, onSignIn }: { onStart: () => void; onSignIn: () => void
         Titã
       </p>
       <div className="tita-landing__pitch">
-        <h1>Veja o movimento. Anote a série.</h1>
+        <h1>
+          <span>
+            <b>Veja o movimento.</b>
+          </span>{' '}
+          <span>
+            <b>Anote a série.</b>
+          </span>
+        </h1>
         <p>
           Cada exercício gira na tela com o músculo aceso, e a carga da última vez já vem
           preenchida.

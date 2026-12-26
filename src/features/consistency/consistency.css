@@ -17,17 +17,40 @@
 .tita-stack > nav.tita-segmented {
   justify-self: start;
 }
+.tita-consistency__week {
+  display: grid;
+  gap: 18px;
+  padding: 28px 24px 24px;
+  border-radius: var(--tita-radius-xl);
+  background: var(--tita-brand);
+  color: var(--tita-ink);
+}
+.tita-consistency__week .tita-muted {
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--tita-ink);
+}
+.tita-consistency__week .tita-week-strip {
+  --tita-accent: var(--tita-ink);
+  --tita-accent-contrast: #fff;
+  --tita-border-strong: rgb(27 20 8 / 62%);
+  --tita-surface-3: rgb(27 20 8 / 62%);
+  --tita-bg: var(--tita-brand);
+  --tita-text: var(--tita-ink);
+  --tita-text-muted: var(--tita-ink);
+}
 .tita-consistency__week p:first-child {
   display: flex;
   align-items: baseline;
-  gap: 10px;
+  gap: 12px;
   font-family: var(--tita-font-display);
-  font-size: 26px;
+  font-size: 30px;
+  line-height: 1;
   font-weight: 700;
 }
 .tita-consistency__week strong {
-  font-size: 64px;
-  line-height: 0.9;
+  font-size: clamp(7rem, 26vw, 11rem);
+  line-height: 0.78;
 }
 .tita-consistency__day {
   display: grid;
@@ -51,8 +74,7 @@
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 4px;
-  max-width: 620px;
-  margin-top: 4px;
+  margin-top: 8px;
 }
 .tita-month__grid[data-weeks] {
   grid-template-columns: repeat(7, minmax(0, 1fr)) 48px;
@@ -82,10 +104,14 @@
   position: relative;
   display: grid;
   place-items: center;
+  justify-self: center;
+  width: 100%;
   min-height: 46px;
+  max-width: 76px;
+  aspect-ratio: 1;
   padding: 0;
   border: 2px solid transparent;
-  border-radius: var(--tita-radius-md);
+  border-radius: 50%;
   background: none;
   color: var(--tita-text);
   font-size: 16px;
@@ -101,6 +127,7 @@
 }
 .tita-day[data-state='done'] {
   background: var(--tita-accent);
+  box-shadow: inset 0 0 0 4px rgb(27 20 8 / 14%);
   color: var(--tita-accent-contrast);
   font-weight: 700;
 }
@@ -128,7 +155,7 @@
   width: 16px;
   height: 16px;
   border: 2px solid transparent;
-  border-radius: 5px;
+  border-radius: 50%;
 }
 .tita-legend [data-state='done']::before {
   background: var(--tita-accent);
@@ -140,40 +167,84 @@
   background: var(--tita-surface-2);
 }
 
+/* A semana é uma barra. Cada treino feito coloca uma anilha. */
 .tita-week-strip {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 4px;
   max-width: 420px;
   list-style: none;
 }
+.tita-week-strip::before {
+  content: '';
+  position: absolute;
+  inset: 25px 0 auto;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--tita-border-strong);
+}
 .tita-week-strip li {
+  position: relative;
   display: grid;
   justify-items: center;
-  gap: 4px;
-  font-size: 14px;
+  gap: 6px;
+  font-size: 15px;
   color: var(--tita-text-muted);
 }
-.tita-week-strip li[data-today] {
+.tita-week-strip li > span:first-child {
+  order: 2;
+  min-width: 24px;
+  border-radius: 8px;
+  line-height: 22px;
+  text-align: center;
+}
+.tita-week-strip li[data-today] > span:first-child {
+  background: var(--tita-text);
+  color: var(--tita-bg);
   font-weight: 700;
-  color: var(--tita-text);
 }
 .tita-week-strip i {
   display: grid;
   place-items: center;
-  width: 100%;
-  height: 30px;
-  border: 2px solid transparent;
-  border-radius: 8px;
-  background: var(--tita-surface-2);
+  align-self: center;
+  width: 10px;
+  height: 20px;
+  margin-block: 18px;
+  border-radius: 4px;
+  background: var(--tita-surface-3);
+}
+.tita-week-strip [data-state='planned'] i,
+.tita-week-strip [data-state='done'] i {
+  width: min(30px, 82%);
+  height: 56px;
+  margin-block: 0;
+  border-radius: 9px;
 }
 .tita-week-strip [data-state='planned'] i {
-  border-color: var(--tita-border-strong);
-  background: none;
+  border: 2px solid var(--tita-border-strong);
+  background: var(--tita-bg);
 }
 .tita-week-strip [data-state='done'] i {
   background: var(--tita-accent);
+  box-shadow: inset -5px 0 rgb(0 0 0 / 13%);
   color: var(--tita-accent-contrast);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tita-week-strip [data-state='done'] i {
+    animation: tita-plate 0.55s 0.25s var(--tita-arrive) backwards;
+  }
+  .tita-week-strip [data-state='done']:nth-child(2) i {
+    animation-delay: 0.33s;
+  }
+  .tita-week-strip [data-state='done']:nth-child(3) i {
+    animation-delay: 0.41s;
+  }
+  .tita-week-strip [data-state='done']:nth-child(4) i {
+    animation-delay: 0.49s;
+  }
+  .tita-week-strip [data-state='done']:nth-child(n + 5) i {
+    animation-delay: 0.57s;
+  }
 }
 
 .tita-pair {
@@ -244,21 +315,66 @@
 .tita-consistency__side {
   gap: 40px;
 }
+.tita-consistency .tita-month {
+  padding: 16px 12px 20px;
+  border-radius: var(--tita-radius-xl);
+  background: var(--tita-surface);
+}
+.tita-consistency .tita-month__head h2 {
+  padding-left: 8px;
+  font-size: 24px;
+}
+@media (min-width: 700px) {
+  .tita-consistency .tita-month {
+    padding: 24px 28px 28px;
+  }
+}
 @media (min-width: 1100px) {
   .tita-consistency[data-wide] {
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    gap: 24px clamp(48px, 5vw, 96px);
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 28px clamp(24px, 2.5vw, 40px);
     max-width: none;
   }
   .tita-consistency[data-wide] > :not(.tita-consistency__main, .tita-consistency__side) {
     grid-column: 1 / -1;
   }
-  .tita-consistency__main .tita-month__grid {
-    gap: 6px;
-    max-width: none;
+  .tita-consistency[data-wide] .tita-consistency__main {
+    display: contents;
+  }
+  .tita-consistency[data-wide] .tita-consistency__week {
+    align-content: space-between;
+    grid-column: 1;
+    grid-row: 3;
+    padding: 40px 36px 32px;
+  }
+  .tita-consistency[data-wide] .tita-consistency__main > .tita-month {
+    grid-column: 2;
+    grid-row: 3;
+  }
+  .tita-consistency[data-wide] .tita-legend,
+  .tita-consistency[data-wide] .tita-consistency__rule {
+    grid-row: 4;
+    align-self: start;
+  }
+  .tita-consistency[data-wide] .tita-legend {
+    grid-column: 2;
+  }
+  .tita-consistency[data-wide] .tita-consistency__rule {
+    grid-column: 1;
+  }
+  .tita-consistency[data-wide] .tita-consistency__day {
+    grid-column: 1 / -1;
+  }
+  .tita-consistency[data-wide] .tita-consistency__side {
+    grid-column: 1 / -1;
+  }
+  .tita-consistency[data-wide] .tita-consistency__week strong {
+    font-size: clamp(12rem, 20vw, 20rem);
+  }
+  .tita-consistency[data-wide] .tita-consistency__week p:first-child {
+    font-size: 36px;
   }
   .tita-consistency__main .tita-day {
-    min-height: clamp(64px, 9vh, 92px);
-    font-size: 20px;
+    font-size: 19px;
   }
 }

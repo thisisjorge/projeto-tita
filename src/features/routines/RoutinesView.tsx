@@ -465,7 +465,11 @@ export const RoutinesView: React.FC = () => {
             );
             const totalSets = routine.exercises.reduce((sum, slot) => sum + slot.sets.length, 0);
             return (
-              <li key={routine.id} data-testid={`routine-card-${routine.id}`}>
+              <li
+                key={routine.id}
+                data-testid={`routine-card-${routine.id}`}
+                data-today={(activeTab === 'active' && routine.weekday === today) || undefined}
+              >
                 <div className="tita-routine-card__head">
                   <div>
                     {routine.weekday && (
@@ -519,7 +523,7 @@ export const RoutinesView: React.FC = () => {
                   </p>
                 ) : null}
                 {routine.notes && <p className="tita-routine-card__notes">{routine.notes}</p>}
-                <ol>
+                <ol tabIndex={0} aria-label={`Exercícios de ${routine.name}`}>
                   {routine.exercises.map((slot) => (
                     <li key={slot.id}>
                       <ExerciseThumb exerciseId={slot.exerciseId} />

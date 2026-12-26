@@ -63,29 +63,69 @@
   font-size: 15px;
 }
 .tita-nav-item {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 20px;
   width: 100%;
-  min-height: 46px;
-  padding: 0 12px;
+  height: 48px;
+  padding: 0 14px;
   border: 0;
   border-radius: var(--tita-radius-md);
   background: none;
   color: var(--tita-text-muted);
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 500;
   text-align: left;
   cursor: pointer;
 }
 .tita-nav-item:hover {
   color: var(--tita-text);
-  background: var(--tita-surface);
 }
-.tita-nav-item[aria-current='page'] {
-  background: var(--tita-surface-2);
+.tita-nav-item[aria-current='page'],
+.tita-bottom-nav button[aria-current='page'] {
   color: var(--tita-text);
-  font-weight: 600;
+  font-weight: 700;
+}
+.tita-nav-item[aria-current='page'] svg,
+.tita-bottom-nav button[aria-current='page'] svg {
+  color: var(--tita-ink);
+  stroke-width: 2.3;
+}
+/* A mesma peça ocre anda até a aba escolhida. */
+.tita-nav-pill {
+  position: absolute;
+  border-radius: var(--tita-radius-md);
+  background: var(--tita-brand);
+  transition:
+    transform 0.45s var(--tita-arrive),
+    opacity 0.2s;
+}
+.tita-nav-pill[data-off] {
+  opacity: 0;
+}
+.tita-sidebar nav {
+  position: relative;
+}
+.tita-sidebar .tita-nav-pill {
+  top: 0;
+  left: 5px;
+  width: 40px;
+  height: 40px;
+  margin-top: 4px;
+  transform: translateY(calc(var(--at) * 52px));
+}
+.tita-sidebar__foot .tita-nav-item[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 4px auto 4px 5px;
+  width: 40px;
+  border-radius: var(--tita-radius-md);
+  background: var(--tita-brand);
+}
+.tita-sidebar__foot .tita-nav-item {
+  isolation: isolate;
 }
 .tita-bottom-nav {
   position: fixed;
@@ -94,38 +134,46 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   height: calc(var(--tita-nav-height-mobile) + env(safe-area-inset-bottom, 0px));
-  padding: 0 4px env(safe-area-inset-bottom, 0px);
-  border-top: 1px solid var(--tita-border);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
   background: var(--tita-surface);
+  box-shadow: 0 -10px 30px rgb(0 0 0 / 12%);
+}
+.tita-bottom-nav .tita-nav-pill {
+  top: 7px;
+  left: calc(12.5% - 28px);
+  width: 56px;
+  height: 32px;
+  border-radius: 16px;
+  transform: translateX(calc(var(--at) * 25vw));
 }
 .tita-bottom-nav > button {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 4px;
+  justify-content: flex-start;
+  gap: 8px;
   width: 100%;
   height: var(--tita-nav-height-mobile);
-  padding: 0;
+  padding: 12px 0 0;
   border: 0;
   background: none;
   color: var(--tita-text-muted);
   font-size: 13px;
   font-weight: 500;
+  line-height: 1.2;
   cursor: pointer;
-}
-.tita-bottom-nav button[aria-current='page'] {
-  color: var(--tita-text);
-  font-weight: 700;
-}
-.tita-bottom-nav button[aria-current='page'] svg {
-  stroke-width: 2.4;
 }
 .tita-top-header__tools {
   display: flex;
 }
-.tita-button:hover:not(:disabled) {
-  filter: brightness(1.06);
+@media (hover: hover) {
+  .tita-button--primary:hover:not(:disabled) {
+    background-color: var(--tita-primary-hover) !important;
+  }
+  .tita-button--secondary:hover:not(:disabled) {
+    background-color: var(--tita-surface-3) !important;
+  }
 }
 .tita-spinner {
   display: inline-block;
@@ -142,7 +190,7 @@
     display: none;
   }
   .tita-shell main {
-    padding: 28px 28px 48px;
+    padding: 28px clamp(24px, 4vw, 40px) 48px;
   }
   .tita-sidebar {
     position: sticky;
@@ -156,7 +204,7 @@
     height: 100dvh;
     padding: 16px 14px;
     overflow-y: auto;
-    border-right: 1px solid var(--tita-border);
+    background: var(--tita-surface);
   }
   .tita-sidebar nav {
     display: grid;
@@ -172,7 +220,7 @@
     margin-top: auto;
   }
   .tita-nav-item {
-    justify-content: center;
+    padding: 0 14px;
   }
 }
 @media (min-width: 1025px) {
@@ -213,6 +261,14 @@
   background: var(--tita-surface);
 }
 @media (max-width: 768px) {
+  .tita-dialog-backdrop {
+    align-items: flex-end !important;
+    padding: 24px 0 0 !important;
+  }
+  .tita-dialog {
+    border: 0 !important;
+    border-radius: var(--tita-radius-xl) var(--tita-radius-xl) 0 0 !important;
+  }
   .tita-exercise-sheet.tita-dialog-backdrop,
   .tita-picker.tita-dialog-backdrop {
     padding: 0 !important;

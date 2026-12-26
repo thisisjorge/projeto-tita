@@ -67,3 +67,90 @@
 .tita-account__devices .tita-account__actions {
   flex-wrap: nowrap;
 }
+
+.tita-invite {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  grid-template-rows: minmax(150px, 30svh) auto;
+  align-content: start;
+  overflow-y: auto;
+  background: var(--tita-brand);
+}
+.tita-invite__stage {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--tita-ink);
+}
+.tita-invite__stage p {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 20px;
+  font-size: 24px;
+  font-weight: 700;
+}
+.tita-invite__stage img {
+  position: absolute;
+  inset: 4% 0 auto;
+  width: 100%;
+  height: 210%;
+  object-fit: contain;
+  object-position: top;
+}
+.tita-invite__side {
+  position: relative;
+  padding: 32px 20px calc(32px + env(safe-area-inset-bottom, 0px));
+  border-radius: var(--tita-radius-xl) var(--tita-radius-xl) 0 0;
+  background: var(--tita-bg);
+}
+.tita-invite .tita-account {
+  max-width: 480px;
+  margin-inline: auto;
+}
+.tita-invite .tita-page-title {
+  font-size: clamp(3.25rem, 2.4rem + 3vw, 5rem);
+  line-height: 0.88;
+}
+@media (max-width: 599px), (max-aspect-ratio: 1) {
+  .tita-invite__side {
+    min-height: 70svh;
+  }
+}
+@media (min-width: 600px) and (min-aspect-ratio: 1) {
+  .tita-invite {
+    grid-template-columns: minmax(0, 1fr) minmax(min(460px, 56%), 1fr);
+    grid-template-rows: minmax(100%, auto);
+  }
+  .tita-invite__stage {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+  }
+  .tita-invite__stage p {
+    padding: 32px 40px;
+  }
+  .tita-invite__stage img {
+    inset: 6% -20% 2%;
+    width: 140%;
+    height: 92%;
+  }
+  .tita-invite__side {
+    display: grid;
+    align-content: center;
+    padding: clamp(24px, 5vw, 48px);
+    border-radius: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tita-invite__stage img {
+    animation: tita-pop 0.9s var(--tita-arrive) backwards;
+  }
+  .tita-invite .tita-account > * {
+    animation: tita-rise 0.6s 0.1s var(--tita-arrive) backwards;
+  }
+}

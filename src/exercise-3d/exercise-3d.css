@@ -113,6 +113,7 @@
 }
 .tita-3d__bar i {
   display: block;
+  transform-origin: left;
   height: 100%;
   border-radius: inherit;
   background: var(--tita-muscle);
@@ -169,8 +170,8 @@
   box-shadow:
     -8px 0 var(--tita-surface),
     8px 0 var(--tita-surface),
-    -8px -24px var(--tita-surface),
-    8px -24px var(--tita-surface);
+    -8px -12px var(--tita-surface),
+    8px -12px var(--tita-surface);
 }
 .tita-3d__compare {
   position: absolute;
@@ -208,10 +209,10 @@
 }
 .tita-chip {
   min-height: 44px;
-  padding: 0 14px;
-  border: 1px solid var(--tita-border-strong);
-  border-radius: var(--tita-radius-md);
-  background: none;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: 22px;
+  background: var(--tita-surface-2);
   color: var(--tita-text);
   font-size: 15px;
   font-weight: 500;
@@ -266,4 +267,19 @@
 .tita-live-thumb .tita-3d__stage {
   max-height: none;
   pointer-events: none;
+}
+@keyframes tita-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tita-3d__bar i {
+    animation: tita-fill 0.9s 0.25s var(--tita-arrive) backwards;
+  }
+}
+/* A ficha abre no palco ocre. */
+.tita-3d[data-details] .tita-3d__stage {
+  border-radius: var(--tita-radius-lg);
+  background: var(--tita-brand);
 }

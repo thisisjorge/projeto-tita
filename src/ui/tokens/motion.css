@@ -1,0 +1,90 @@
+/* Movimento: uma curva de chegada, uma de mola, e só o que muda na tela se mexe.
+   As animações entram com "backwards": terminadas, não deixam transform preso no elemento. */
+:root {
+  --tita-arrive: cubic-bezier(0.16, 1, 0.3, 1);
+  --tita-spring: cubic-bezier(0.34, 1.5, 0.64, 1);
+}
+@keyframes tita-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+@keyframes tita-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes tita-sheet {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes tita-pop {
+  from {
+    transform: scale(0.94);
+    opacity: 0;
+  }
+}
+@keyframes tita-bump {
+  40% {
+    transform: scale(1.22);
+  }
+}
+/* A anilha entra pela ponta da barra. */
+@keyframes tita-plate {
+  from {
+    opacity: 0;
+    transform: translateX(56px);
+  }
+  70% {
+    transform: translateX(-3px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tita-page > :not(.tita-workout) > *,
+  .tita-workout .tita-block,
+  .tita-workout__head {
+    animation: tita-rise 0.5s var(--tita-arrive) backwards;
+  }
+  .tita-page > * > :nth-child(2),
+  .tita-workout .tita-block:nth-of-type(2) {
+    animation-delay: 0.05s;
+  }
+  .tita-page > * > :nth-child(3),
+  .tita-workout .tita-block:nth-of-type(3) {
+    animation-delay: 0.1s;
+  }
+  .tita-page > * > :nth-child(n + 4),
+  .tita-workout .tita-block:nth-of-type(n + 4) {
+    animation-delay: 0.15s;
+  }
+  .tita-dialog-backdrop {
+    animation: tita-fade 0.2s ease-out;
+  }
+  .tita-dialog {
+    animation: tita-pop 0.32s var(--tita-arrive);
+  }
+  .tita-anchored-menu__panel {
+    animation: tita-pop 0.16s var(--tita-arrive);
+  }
+  .tita-button,
+  .tita-chip,
+  .tita-icon-button {
+    transition:
+      transform 0.25s var(--tita-spring),
+      background-color 0.15s,
+      border-color 0.15s,
+      color 0.15s !important;
+  }
+  .tita-button:active:not(:disabled),
+  .tita-chip:active,
+  .tita-icon-button:active {
+    transform: scale(0.96);
+  }
+  @media (max-width: 768px) {
+    .tita-dialog {
+      animation: tita-sheet 0.42s var(--tita-arrive);
+    }
+  }
+}

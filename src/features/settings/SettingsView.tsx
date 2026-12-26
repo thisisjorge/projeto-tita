@@ -13,6 +13,7 @@ import { DownloadIcon, UploadIcon } from '../../ui/components/icons.js';
 import { APP_VERSION } from '../../version.js';
 import { AccountSection } from '../account/AccountSection.js';
 import { accountsAvailable, useAccount } from '../account/use-account.js';
+import { InstallSection } from '../install/InstallNotice.js';
 import { useImport } from '../import/ImportProvider.js';
 import { LegacyData } from './LegacyData.js';
 import './settings.css';
@@ -102,6 +103,7 @@ export const SettingsView: React.FC = () => {
         />
       )}
       {accountsAvailable() && <AccountSection />}
+      <InstallSection />
       <section>
         <h2>Seus dados</h2>
         <p>

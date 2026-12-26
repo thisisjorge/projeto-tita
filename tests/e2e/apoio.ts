@@ -131,6 +131,19 @@ export async function finalizar(page: Page) {
 }
 
 export async function semFalhasDeAcesso(page: Page) {
+  // No meio da entrada o texto ainda está transparente e o contraste sai errado.
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter(
+          (animacao) =>
+            animacao.timeline === document.timeline &&
+            animacao.effect?.getTiming().iterations !== Infinity,
+        )
+        .map((animacao) => animacao.finished.catch(() => undefined)),
+    ),
+  );
   const { violations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze();

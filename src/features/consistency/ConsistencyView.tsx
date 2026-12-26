@@ -16,6 +16,7 @@ import { dayLabel, plural } from '../year/format.js';
 import { MonthCalendar } from './MonthCalendar.js';
 import { PairConsistency, type PersonConsistency } from './PairConsistency.js';
 import { useGroup } from './use-group.js';
+import { WeekStrip } from './WeekStrip.js';
 import { streakSentence, weekSentence } from './format.js';
 import './consistency.css';
 
@@ -102,6 +103,7 @@ export const ConsistencyView: React.FC<{ partner?: PersonConsistency }> = ({ par
                 .
               </p>
             )}
+            <WeekStrip constancia={constancia} isPlanned={isPlanned} today={today} />
           </section>
           <MonthCalendar
             today={today}

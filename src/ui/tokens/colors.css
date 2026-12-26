@@ -1,23 +1,23 @@
 /* Duas cores com função. Ocre, o da anilha de 15 kg: ação principal, dia feito, série concluída.
-   Vermelho: só o músculo aceso no modelo. O resto é grafite quente, que não briga com o corpo cinza. */
+   Vermelho: só o músculo aceso no modelo. O resto é grafite frio, o mesmo tom do corpo. */
 :root {
-  --tita-bg: #171412;
-  --tita-surface: #211d1a;
-  --tita-surface-1: #211d1a;
-  --tita-surface-2: #2e2924;
-  --tita-surface-3: #38322c;
-  --tita-surface-hover: #38322c;
-  --tita-surface-active: #453e37;
-  --tita-surface-raised: #51483f;
-  --tita-border: #38322c;
-  --tita-border-subtle: #2e2924;
-  --tita-border-strong: #75695d;
+  --tita-bg: #101417;
+  --tita-surface: #1a2024;
+  --tita-surface-1: #1a2024;
+  --tita-surface-2: #262e33;
+  --tita-surface-3: #313b41;
+  --tita-surface-hover: #313b41;
+  --tita-surface-active: #3d484f;
+  --tita-surface-raised: #4a565e;
+  --tita-border: #313b41;
+  --tita-border-subtle: #262e33;
+  --tita-border-strong: #697781;
   --tita-border-focus: #ffd98a;
 
-  --tita-text: #f7f3ee;
-  --tita-text-secondary: #ddd5cb;
-  --tita-text-muted: #b9afa3;
-  --tita-text-subtle: #a89e92;
+  --tita-text: #f3f6f8;
+  --tita-text-secondary: #d3dbe0;
+  --tita-text-muted: #a9b5bd;
+  --tita-text-subtle: #9ca9b2;
 
   --tita-brand: #f2b233;
   --tita-ink: #1b1408;
@@ -48,30 +48,30 @@
   --tita-danger-hover: #ffb8b2;
   --tita-danger-bg: rgba(222, 58, 46, 0.2);
   --tita-info: #a9c8e4;
-  --tita-info-bg: #2e2924;
+  --tita-info-bg: #262e33;
 
-  --tita-shadow-md: 0 12px 32px rgba(8, 5, 3, 0.5);
-  --tita-backdrop: rgba(12, 9, 7, 0.74);
+  --tita-shadow-md: 0 12px 32px rgba(3, 6, 8, 0.5);
+  --tita-backdrop: rgba(7, 10, 12, 0.76);
 }
 
 [data-theme='light'] {
-  --tita-bg: #f5f3f1;
+  --tita-bg: #edf1f3;
   --tita-surface: #ffffff;
   --tita-surface-1: #ffffff;
-  --tita-surface-2: #e9e5e1;
-  --tita-surface-3: #ded8d2;
-  --tita-surface-hover: #ded8d2;
-  --tita-surface-active: #cfc7bf;
+  --tita-surface-2: #e0e6ea;
+  --tita-surface-3: #d3dbe0;
+  --tita-surface-hover: #d3dbe0;
+  --tita-surface-active: #c3cdd3;
   --tita-surface-raised: #ffffff;
-  --tita-border: #dbd5cf;
-  --tita-border-subtle: #e9e5e1;
-  --tita-border-strong: #97897b;
-  --tita-border-focus: #1c1713;
+  --tita-border: #d3dbe0;
+  --tita-border-subtle: #e0e6ea;
+  --tita-border-strong: #7b8a94;
+  --tita-border-focus: #12181c;
 
-  --tita-text: #1c1713;
-  --tita-text-secondary: #40372f;
-  --tita-text-muted: #5b5148;
-  --tita-text-subtle: #62574d;
+  --tita-text: #12181c;
+  --tita-text-secondary: #333e45;
+  --tita-text-muted: #4a565e;
+  --tita-text-subtle: #505d65;
 
   --tita-muscle: #dd3c2f;
   --tita-muscle-text: #b3261b;
@@ -91,8 +91,8 @@
   --tita-danger-hover: #841a13;
   --tita-danger-bg: rgba(206, 46, 36, 0.1);
   --tita-info: #1c4f77;
-  --tita-info-bg: #e9e5e1;
+  --tita-info-bg: #e0e6ea;
 
-  --tita-shadow-md: 0 12px 32px rgba(60, 46, 32, 0.2);
-  --tita-backdrop: rgba(28, 23, 19, 0.52);
+  --tita-shadow-md: 0 12px 32px rgba(24, 38, 48, 0.18);
+  --tita-backdrop: rgba(18, 24, 28, 0.54);
 }

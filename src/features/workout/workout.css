@@ -58,7 +58,9 @@
   min-width: 0;
 }
 .tita-block[data-open] {
-  padding-block: 4px 12px;
+  padding: 12px 12px 8px;
+  border-radius: var(--tita-radius-xl);
+  background: var(--tita-surface);
 }
 .tita-block__closed {
   display: grid;
@@ -66,7 +68,8 @@
   align-items: center;
   gap: 12px;
   width: 100%;
-  padding: 10px 14px 10px 10px;
+  min-height: 84px;
+  padding: 10px 18px 10px 10px;
   border: 0;
   border-radius: var(--tita-radius-lg);
   background: var(--tita-surface);
@@ -114,29 +117,32 @@
 }
 .tita-block__sets {
   display: grid;
+  gap: 4px;
 }
 .tita-block__add {
   justify-self: start;
 }
 .tita-workout-exercise {
   display: grid;
-  grid-template-columns: 104px minmax(0, 1fr) auto;
+  grid-template-columns: 132px minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
 }
 .tita-workout-exercise__thumb {
-  padding: 0;
+  padding: 6px;
   border: 0;
-  background: none;
+  border-radius: var(--tita-radius-lg);
+  background: var(--tita-brand);
   cursor: pointer;
 }
 .tita-workout-exercise__thumb:disabled {
   cursor: default;
 }
 .tita-workout-exercise h2 {
-  font-size: 21px;
+  font-family: var(--tita-font-display);
+  font-size: 28px;
   font-weight: 700;
-  line-height: 1.15;
+  line-height: 1;
 }
 .tita-workout-exercise h2 > span {
   margin-right: 8px;
@@ -169,8 +175,13 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 4px 10px;
-  padding: 6px 0;
-  border-top: 1px solid var(--tita-border);
+  padding: 5px 6px 5px 2px;
+  border-radius: var(--tita-radius-md);
+  background: linear-gradient(var(--tita-accent-bg), var(--tita-accent-bg)) no-repeat 0 / 0 100%;
+  transition: background-size 0.5s var(--tita-arrive);
+}
+.tita-set-row[data-done] {
+  background-size: 100% 100%;
 }
 .tita-set-row__heading {
   display: flex;
@@ -283,6 +294,13 @@
   background: none;
   color: transparent;
   cursor: pointer;
+  transition:
+    transform 0.3s var(--tita-spring),
+    background-color 0.15s,
+    border-color 0.15s;
+}
+.tita-set-row__check:active {
+  transform: scale(0.88);
 }
 .tita-set-row__check:hover {
   color: var(--tita-text-muted);
@@ -296,38 +314,39 @@
   color: var(--tita-accent-contrast);
 }
 .tita-set-row[data-done] .tita-stepper {
-  background: var(--tita-accent-bg);
+  background: none;
 }
 .tita-set-row[data-done] .tita-set-row__number {
   color: var(--tita-accent-text);
 }
 .tita-set-row[data-current] {
   grid-template-columns: minmax(0, 1fr);
-  padding: 8px 0 14px;
+  padding: 6px 0 12px;
 }
 .tita-set-row[data-current] .tita-set-row__number {
   color: var(--tita-text);
-  font-size: 28px;
+  font-size: 34px;
 }
 .tita-set-row[data-current] .tita-set-row__references {
   flex: 1;
   font-size: 16px;
 }
 .tita-set-row[data-current] .tita-set-row__controls {
-  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr) 64px;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr) 72px;
 }
 .tita-set-row[data-current] .tita-stepper,
 .tita-set-row[data-current] .tita-set-row__check {
-  height: 64px;
+  height: 76px;
 }
 .tita-set-row[data-current] .tita-set-row__check {
-  width: 64px;
-  border-color: var(--tita-text);
-  color: var(--tita-text);
+  width: 100%;
+  border-color: var(--tita-primary);
+  background: var(--tita-primary);
+  color: var(--tita-primary-contrast);
 }
 .tita-set-row[data-current] .tita-stepper input {
-  padding-bottom: 16px;
-  font-size: 34px;
+  padding-bottom: 18px;
+  font-size: 44px;
 }
 .tita-set-row[data-current] .tita-stepper label span {
   bottom: 6px;
@@ -387,15 +406,62 @@
   color: var(--tita-text);
   font-size: 16px;
 }
-@media (max-width: 359px) {
+/* No celular, marcar a série é um botão inteiro embaixo dos números. */
+.tita-set-row__check span {
+  display: none;
+}
+@media (max-width: 559px) {
   .tita-set-row[data-current] .tita-set-row__controls {
-    grid-template-columns: minmax(0, 1fr) 56px;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   }
   .tita-set-row[data-current] .tita-set-row__check {
-    grid-column: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    grid-column: 1 / -1;
+    height: 60px;
+    font-size: 18px;
+    font-weight: 700;
+  }
+  .tita-set-row[data-current] .tita-set-row__check span {
+    display: inline;
+  }
+  .tita-set-row[data-current] .tita-stepper input {
+    font-size: clamp(34px, 10vw, 44px);
+  }
+  .tita-set-row[data-current] .tita-stepper button {
+    flex-basis: 44px;
+  }
+  .tita-workout-exercise {
+    grid-template-columns: 104px minmax(0, 1fr);
+    gap: 0 12px;
+  }
+  .tita-workout-exercise h2 {
+    font-size: clamp(22px, 7vw, 28px);
+  }
+  .tita-workout-exercise__thumb {
     grid-row: 1 / 3;
-    width: 56px;
-    height: 100%;
+    align-self: start;
+  }
+  .tita-workout-exercise__title {
+    align-self: end;
+  }
+  .tita-workout-exercise__tools {
+    grid-column: 2;
+    grid-auto-flow: column;
+    justify-content: start;
+    margin-left: -12px;
+  }
+}
+
+/* Em tela muito estreita, carga e repetições ficam uma embaixo da outra. */
+@media (max-width: 359px) {
+  .tita-set-row[data-current] .tita-set-row__controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tita-set-row[data-current] .tita-stepper {
+    height: 64px;
   }
 }
 
@@ -432,6 +498,9 @@
   border-color: transparent;
   background: var(--tita-primary);
   color: var(--tita-primary-contrast);
+}
+.tita-set-row__controls[data-split] .tita-set-row__check span {
+  display: inline;
 }
 .tita-set-row:has([data-split]) {
   grid-template-columns: minmax(0, 1fr);
@@ -489,13 +558,23 @@
   gap: 12px;
   min-height: 72px;
   padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
-  border-top: 1px solid var(--tita-border);
   background: var(--tita-surface);
+  box-shadow: 0 -10px 30px rgb(0 0 0 / 14%);
+  transition: background-color 0.35s;
+}
+/* No descanso a barra inteira acende, para dar para ler o relógio de longe. */
+.tita-workout-bar[data-resting] {
+  background: var(--tita-brand);
+  color: var(--tita-ink);
+}
+.tita-workout-bar[data-resting] :focus-visible {
+  outline-color: var(--tita-ink);
 }
 .tita-workout-bar__track {
   position: absolute;
-  inset: -1px 0 auto;
-  height: 3px;
+  inset: 0 0 auto;
+  height: 5px;
+  background: rgb(127 140 148 / 22%);
   overflow: hidden;
 }
 .tita-workout-bar__track i {
@@ -506,7 +585,7 @@
   transition: transform 0.5s linear;
 }
 .tita-workout-bar[data-resting] .tita-workout-bar__track i {
-  background: var(--tita-text);
+  background: var(--tita-ink);
 }
 .tita-workout-bar p {
   font-size: 15px;
@@ -528,10 +607,10 @@
   min-height: 52px;
   border: 0;
   border-radius: var(--tita-radius-md);
-  background: var(--tita-surface-2);
-  color: var(--tita-text);
-  font-size: 16px;
-  font-weight: 600;
+  background: rgb(27 20 8 / 12%);
+  color: var(--tita-ink);
+  font-size: 17px;
+  font-weight: 700;
   touch-action: manipulation;
   cursor: pointer;
 }
@@ -546,20 +625,19 @@
 }
 .tita-workout-bar__clock strong {
   font-family: var(--tita-font-display);
-  font-size: 42px;
+  font-size: 52px;
   font-weight: 700;
-  line-height: 1;
+  line-height: 0.9;
   font-variant-numeric: tabular-nums;
 }
 .tita-workout-bar__clock span {
   font-size: 15px;
-  font-weight: 500;
-  color: var(--tita-text-muted);
+  font-weight: 600;
 }
 .tita-workout-bar__rest .tita-workout-bar__skip {
-  min-width: 72px;
-  background: var(--tita-primary);
-  color: var(--tita-primary-contrast);
+  min-width: 76px;
+  background: var(--tita-ink);
+  color: #fff;
 }
 
 /* Sugestão de carga */
@@ -607,8 +685,31 @@
 .tita-workout-done {
   display: grid;
   gap: 24px;
-  max-width: 560px;
+  max-width: 720px;
   margin: 0 auto;
+}
+.tita-workout-done__hero {
+  display: grid;
+  gap: 24px;
+  padding: 28px 24px;
+  border-radius: var(--tita-radius-xl);
+  background: var(--tita-brand);
+  color: var(--tita-ink);
+}
+.tita-workout-done__hero h1 {
+  font-size: clamp(4rem, 18vw, 7rem);
+  line-height: 0.86;
+}
+.tita-workout-done__hero p {
+  margin-top: 10px;
+  font-size: 19px;
+  font-weight: 500;
+}
+.tita-workout-done__hero .tita-facts dt {
+  color: var(--tita-ink);
+}
+.tita-workout-done__hero .tita-facts dd {
+  font-size: 38px;
 }
 .tita-workout-done ul {
   list-style: none;
@@ -671,66 +772,102 @@
   .tita-workout-bar {
     position: sticky;
     bottom: 16px;
-    border: 1px solid var(--tita-border);
+    padding-inline: 20px;
+    overflow: hidden;
     border-radius: var(--tita-radius-lg);
     box-shadow: var(--tita-shadow-md);
   }
-  .tita-workout-bar__track {
-    inset: 0 14px auto;
+  .tita-block[data-open] {
+    padding: 20px 20px 12px;
   }
   .tita-workout-exercise {
-    grid-template-columns: 148px minmax(0, 1fr) auto;
+    grid-template-columns: 176px minmax(0, 1fr) auto;
+    gap: 20px;
   }
   .tita-workout-exercise h2 {
-    font-size: 24px;
+    font-size: 36px;
   }
 }
 @media (min-width: 1100px) {
   .tita-workout {
     display: grid;
-    grid-template-columns: minmax(0, 720px) minmax(220px, 1fr);
-    gap: 56px;
+    grid-template-columns: minmax(0, 7fr) minmax(320px, 5fr);
+    gap: clamp(24px, 2.5vw, 40px);
     max-width: none;
   }
   .tita-workout__queue {
-    display: block;
+    display: grid;
+    gap: 14px;
     align-self: start;
     position: sticky;
-    top: 36px;
+    top: 28px;
+  }
+  .tita-workout__stage {
+    height: clamp(300px, 46dvh, 560px);
+    border-radius: var(--tita-radius-xl);
+    background: var(--tita-brand);
+    overflow: hidden;
+  }
+  .tita-workout__stage > * {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    aspect-ratio: auto;
+  }
+  /* O modelo já está grande ao lado. */
+  .tita-workout-exercise__thumb {
+    background: var(--tita-surface-2);
   }
   .tita-workout__queue h2 {
-    margin-bottom: 8px;
     font-size: 17px;
   }
   .tita-workout__queue ol {
-    margin-bottom: 12px;
+    display: grid;
     list-style: none;
   }
   .tita-workout__queue a {
     display: grid;
-    grid-template-columns: 56px minmax(0, 1fr) auto;
+    grid-template-columns: 60px minmax(0, 1fr) auto;
     align-items: center;
-    gap: 10px;
-    padding: 6px 0;
-    font-size: 15px;
+    gap: 12px;
+    padding: 4px 14px 4px 8px;
+    border-radius: var(--tita-radius-md);
+    font-size: 16px;
     line-height: 1.25;
     text-decoration: none;
+    transition: background-color 0.2s;
   }
-  .tita-workout__queue li {
-    border-top: 1px solid var(--tita-border);
+  .tita-workout__queue a:hover,
+  .tita-workout__queue a[aria-current] {
+    background: var(--tita-surface);
+  }
+  .tita-workout__queue a[aria-current] {
+    font-weight: 600;
   }
   .tita-workout__queue a span:last-child {
+    font-family: var(--tita-font-display);
+    font-size: 19px;
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
     color: var(--tita-text-muted);
   }
   .tita-workout__queue [data-done] span:last-child {
     color: var(--tita-accent-text);
-    font-weight: 600;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
   .tita-set-row[data-done] .tita-set-row__check svg {
-    animation: tita-set-check 0.18s ease-out;
+    animation: tita-bump 0.35s var(--tita-spring);
+  }
+  .tita-workout-bar p strong {
+    display: inline-block;
+    animation: tita-bump 0.35s var(--tita-arrive);
+  }
+  .tita-workout-bar__rest {
+    animation: tita-rise 0.4s var(--tita-arrive);
+  }
+  .tita-workout-done li {
+    animation: tita-rise 0.5s var(--tita-arrive) backwards;
   }
 }
 @media (prefers-reduced-motion: reduce) {

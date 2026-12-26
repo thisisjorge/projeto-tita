@@ -87,7 +87,7 @@ export function WorkoutBar({
       ) : (
         <>
           <p>
-            <strong data-testid="completed-sets-counter">
+            <strong key={done} data-testid="completed-sets-counter">
               {done} / {total}
             </strong>{' '}
             séries feitas

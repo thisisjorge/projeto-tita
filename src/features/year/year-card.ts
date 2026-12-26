@@ -9,10 +9,10 @@ export const CARD_HEIGHT = 1920;
 const MARGIN = 72;
 const INNER = CARD_WIDTH - 2 * MARGIN;
 
-const INK = '#171412';
-const TEXT = '#f7f3ee';
-const MUTED = '#b9afa3';
-const STEEL = '#51483f';
+const INK = '#101417';
+const TEXT = '#f3f6f8';
+const MUTED = '#a9b5bd';
+const STEEL = '#4a565e';
 const BRAND = '#f2b233';
 const DISPLAY = '"Barlow Condensed"';
 const SANS = 'Barlow';

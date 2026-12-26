@@ -476,7 +476,9 @@ export const SetRow: React.FC<SetRowProps> = ({
             }
           >
             <CheckIcon size={24} strokeWidth={2.6} />
-            {withDrops && <span>{completed ? 'Série feita' : 'Fiz a série e as quedas'}</span>}
+            <span>
+              {completed ? 'Série feita' : withDrops ? 'Fiz a série e as quedas' : 'Fiz a série'}
+            </span>
           </button>
         )}
       </div>

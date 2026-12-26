@@ -32,16 +32,32 @@
 }
 .tita-routines__list {
   display: grid;
-  gap: 32px;
+  gap: 12px;
   list-style: none;
 }
 .tita-routines__list > li {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
   min-width: 0;
-  padding-top: 20px;
-  border-top: 1px solid var(--tita-border);
+  padding: 20px;
+  border-radius: var(--tita-radius-xl);
+  background: var(--tita-surface);
+}
+/* O treino de hoje é o cartão aceso. */
+.tita-routines__list > li[data-today] {
+  --tita-text: var(--tita-ink);
+  --tita-text-muted: var(--tita-ink);
+  --tita-border-focus: var(--tita-ink);
+  background: var(--tita-brand);
+  color: var(--tita-ink);
+}
+.tita-routines__list > li[data-today] .tita-button {
+  background: var(--tita-ink) !important;
+  color: #fff !important;
+}
+.tita-routines__list > li[data-today] .tita-icon-button:hover {
+  background: rgb(27 20 8 / 12%);
 }
 .tita-routine-card__head {
   display: grid;
@@ -49,8 +65,9 @@
   align-items: start;
 }
 .tita-routine-card__head h3 {
-  font-size: 22px;
-  line-height: 1.2;
+  font-family: var(--tita-font-display);
+  font-size: 38px;
+  line-height: 0.95;
   overflow-wrap: anywhere;
 }
 .tita-routine-card__head p,
@@ -60,8 +77,13 @@
 }
 .tita-routines__list ol {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-  gap: 12px 8px;
+  grid-auto-flow: column;
+  grid-auto-columns: 104px;
+  gap: 8px;
+  margin-inline: -20px;
+  padding-inline: 20px;
+  overflow-x: auto;
+  scrollbar-width: none;
   list-style: none;
 }
 .tita-routines__list ol span {
@@ -265,8 +287,8 @@
     order: 0;
   }
   .tita-routines__list {
-    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
-    gap: 40px;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 16px;
   }
   .tita-routine-card__actions > .tita-button {
     flex: 0 1 auto;
@@ -276,32 +298,52 @@
 .tita-routine-card__day {
   font-weight: 600;
 }
+@media (min-width: 769px) {
+  .tita-routines__list ol {
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+  }
+  .tita-routines__list ol li {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+  }
+  .tita-routines__list ol span {
+    font-size: 16px;
+  }
+  .tita-routine-card__actions > .tita-button {
+    flex: 1 1 140px;
+  }
+}
 @media (min-width: 1200px) {
   .tita-routines__list {
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 40px 28px;
+    grid-template-columns: repeat(auto-fill, minmax(268px, 1fr));
+  }
+}
+@media (min-width: 1600px) {
+  .tita-routines__list[data-count='4'] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .tita-routines__list[data-count='5'] {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
-  .tita-routines__list[data-count='4'] {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tita-routines__list > li {
+    animation: tita-rise 0.55s var(--tita-arrive) backwards;
   }
-  .tita-routines__list ol {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 4px;
+  .tita-routines__list > li:nth-child(2) {
+    animation-delay: 0.06s;
   }
-  .tita-routines__list ol li {
-    display: grid;
-    grid-template-columns: 68px minmax(0, 1fr);
-    align-items: center;
-    gap: 10px;
+  .tita-routines__list > li:nth-child(3) {
+    animation-delay: 0.12s;
   }
-  .tita-routines__list ol span {
-    font-size: 15px;
-  }
-  .tita-routine-card__actions > .tita-button {
-    flex: 1 1 100%;
+  .tita-routines__list > li:nth-child(n + 4) {
+    animation-delay: 0.18s;
   }
 }
 .tita-routine-card__actions > .tita-link {

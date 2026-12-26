@@ -65,7 +65,7 @@ export const Button: React.FC<ButtonProps> = ({
         };
       case 'lg':
         return {
-          minHeight: '52px',
+          minHeight: '56px',
           padding: '0 var(--tita-space-6)',
           fontSize: 'var(--tita-text-lg)',
         };

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { TitaBrandMonogram } from '../../ui/components/icons.js';
 import {
   aceitarConvite,
   problemaNaSenha,
@@ -11,6 +12,22 @@ import { Button, Field, LoadingFallback, StatusBanner } from '../../ui/component
 import { LocalDataChoice, useLocalData } from './LocalDataChoice.js';
 import { messageOf } from './use-account.js';
 import './account.css';
+
+/** Palco ocre de um lado, formulário do outro. Cobre a navegação: aqui só existe uma coisa a fazer. */
+function InviteStage({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="tita-invite">
+      <div className="tita-invite__stage">
+        <p>
+          <TitaBrandMonogram size={34} color="currentColor" />
+          Titã
+        </p>
+        <img src="/entrada/agachamento.webp" alt="" width={1200} height={900} />
+      </div>
+      <div className="tita-invite__side">{children}</div>
+    </div>
+  );
+}
 
 /** Link de convite: a pessoa escolhe usuário e senha. Na recuperação, só a senha nova. */
 export function AcceptInvite({ codigo, onClose }: { codigo: string; onClose: () => void }) {
@@ -31,16 +48,18 @@ export function AcceptInvite({ codigo, onClose }: { codigo: string; onClose: () 
 
   if (failure)
     return (
-      <div className="tita-account tita-stack">
-        <h1 className="tita-page-title">Convite</h1>
-        <StatusBanner type="error" message={failure} testId="invite-error" />
-        <div className="tita-account__actions">
-          <Button onClick={() => setAttempt((current) => current + 1)}>Tentar de novo</Button>
-          <Button variant="secondary" onClick={onClose}>
-            Usar sem conta
-          </Button>
+      <InviteStage>
+        <div className="tita-account tita-stack">
+          <h1 className="tita-page-title">Convite</h1>
+          <StatusBanner type="error" message={failure} testId="invite-error" />
+          <div className="tita-account__actions">
+            <Button onClick={() => setAttempt((current) => current + 1)}>Tentar de novo</Button>
+            <Button variant="secondary" onClick={onClose}>
+              Usar sem conta
+            </Button>
+          </div>
         </div>
-      </div>
+      </InviteStage>
     );
   if (!convite) return <LoadingFallback message="Abrindo o convite..." />;
   return <InviteForm codigo={codigo} convite={convite} onClose={onClose} />;
@@ -89,65 +108,67 @@ function InviteForm({
   };
 
   return (
-    <form
-      className="tita-account tita-stack"
-      onSubmit={(event) => void submit(event)}
-      noValidate
-      data-testid="invite-form"
-    >
-      <h1 className="tita-page-title">
-        {recovery ? 'Escolha uma senha nova' : `Conta de ${convite.nome}`}
-      </h1>
-      <p>
-        {recovery
-          ? 'Os aparelhos conectados vão precisar entrar de novo com ela.'
-          : 'Escolha como você vai entrar. Seus treinos ficam salvos na conta e iguais nos seus aparelhos.'}
-      </p>
-      {error && <StatusBanner type="error" message={error} testId="account-error" />}
-      <Field
-        label="Usuário"
-        autoComplete="username"
-        autoCapitalize="none"
-        spellCheck={false}
-        value={usuario}
-        readOnly={recovery}
-        errorMessage={(checked && userProblem) || undefined}
-        onChange={(event) => setUsuario(event.target.value)}
-      />
-      <Field
-        label={`Senha, com ${SENHA_MINIMA} caracteres ou mais`}
-        type="password"
-        autoComplete="new-password"
-        value={senha}
-        errorMessage={(checked && passwordProblem) || undefined}
-        onChange={(event) => setSenha(event.target.value)}
-      />
-      {convite.grupo && !recovery && (
-        <label className="tita-check">
-          <input
-            type="checkbox"
-            checked={share}
-            onChange={(event) => setShare(event.target.checked)}
-            data-testid="invite-share"
-          />
-          <span>
-            Mostrar meus dias para o grupo {convite.grupo}
-            <small>
-              O grupo vê os dias, o nome e a duração dos seus treinos. As cargas nunca aparecem. Dá
-              para mudar em Ajustes.
-            </small>
-          </span>
-        </label>
-      )}
-      {local && !recovery && <LocalDataChoice data={local} join={join} onChange={setJoin} />}
-      <Button type="submit" size="lg" isLoading={busy} data-testid="accept-invite">
-        {recovery ? 'Salvar senha e entrar' : 'Criar conta'}
-      </Button>
-      {!recovery && (
-        <Button variant="ghost" onClick={onClose} disabled={busy}>
-          Usar sem conta
+    <InviteStage>
+      <form
+        className="tita-account tita-stack"
+        onSubmit={(event) => void submit(event)}
+        noValidate
+        data-testid="invite-form"
+      >
+        <h1 className="tita-page-title">
+          {recovery ? 'Escolha uma senha nova' : `Conta de ${convite.nome}`}
+        </h1>
+        <p>
+          {recovery
+            ? 'Os aparelhos conectados vão precisar entrar de novo com ela.'
+            : 'Escolha como você vai entrar. Seus treinos ficam salvos na conta e iguais nos seus aparelhos.'}
+        </p>
+        {error && <StatusBanner type="error" message={error} testId="account-error" />}
+        <Field
+          label="Usuário"
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          value={usuario}
+          readOnly={recovery}
+          errorMessage={(checked && userProblem) || undefined}
+          onChange={(event) => setUsuario(event.target.value)}
+        />
+        <Field
+          label={`Senha, com ${SENHA_MINIMA} caracteres ou mais`}
+          type="password"
+          autoComplete="new-password"
+          value={senha}
+          errorMessage={(checked && passwordProblem) || undefined}
+          onChange={(event) => setSenha(event.target.value)}
+        />
+        {convite.grupo && !recovery && (
+          <label className="tita-check">
+            <input
+              type="checkbox"
+              checked={share}
+              onChange={(event) => setShare(event.target.checked)}
+              data-testid="invite-share"
+            />
+            <span>
+              Mostrar meus dias para o grupo {convite.grupo}
+              <small>
+                O grupo vê os dias, o nome e a duração dos seus treinos. As cargas nunca aparecem.
+                Dá para mudar em Ajustes.
+              </small>
+            </span>
+          </label>
+        )}
+        {local && !recovery && <LocalDataChoice data={local} join={join} onChange={setJoin} />}
+        <Button type="submit" size="lg" isLoading={busy} data-testid="accept-invite">
+          {recovery ? 'Salvar senha e entrar' : 'Criar conta'}
         </Button>
-      )}
-    </form>
+        {!recovery && (
+          <Button variant="ghost" onClick={onClose} disabled={busy}>
+            Usar sem conta
+          </Button>
+        )}
+      </form>
+    </InviteStage>
   );
 }

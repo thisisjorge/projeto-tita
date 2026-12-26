@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { builtinExerciseName } from '../../data/builtin-display.js';
 import type { Routine } from '../../domain/entities/routine.js';
 import { isOptionalRoutine } from '../../domain/weekday.js';
@@ -11,7 +11,11 @@ import { plural } from '../year/format.js';
 
 const Exercise3D = lazy(() => import('../../exercise-3d/Exercise3D.js'));
 
-/** O treino do dia. No computador, o exercício escolhido na lista aparece grande em 3D ao lado. */
+/** Quem pediu economia de dados fica com a imagem parada. */
+const savesData = () =>
+  (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
+
+/** O treino do dia no palco: o exercício escolhido aparece grande, em 3D, em qualquer tela. */
 export function TodayRoutine({
   routine,
   title,
@@ -25,7 +29,14 @@ export function TodayRoutine({
   disabled: boolean;
   onStart: () => void;
 }) {
-  const wide = useMedia('(min-width: 1024px)');
+  const still = useMedia('(prefers-reduced-motion: reduce)');
+  const [live, setLive] = useState(false);
+  // O texto e o botão aparecem primeiro. O modelo entra logo depois.
+  useEffect(() => {
+    if (still || savesData()) return;
+    const timer = window.setTimeout(() => setLive(true), 350);
+    return () => window.clearTimeout(timer);
+  }, [still]);
   const [selected, setSelected] = useState(0);
   const nameOf = (id: string) => builtinExerciseName(id, exerciseNames[id] ?? 'Exercício');
   const shown = routine.exercises[selected] ?? routine.exercises[0];
@@ -50,46 +61,45 @@ export function TodayRoutine({
           Começar treino
         </Button>
       </div>
-      {wide && shown && (
+      {shown && (
         <div className="tita-today__stage">
-          <Suspense fallback={<ExerciseThumb exerciseId={shown.exerciseId} eager />}>
-            <Exercise3D
-              key={shown.exerciseId}
-              exerciseId={shown.exerciseId}
-              name={nameOf(shown.exerciseId)}
-              stageOnly
-            />
-          </Suspense>
-          <p>{nameOf(shown.exerciseId)}</p>
+          {live ? (
+            <Suspense fallback={<ExerciseThumb exerciseId={shown.exerciseId} eager />}>
+              <Exercise3D
+                key={shown.exerciseId}
+                exerciseId={shown.exerciseId}
+                name={nameOf(shown.exerciseId)}
+                stageOnly
+              />
+            </Suspense>
+          ) : (
+            <ExerciseThumb exerciseId={shown.exerciseId} eager />
+          )}
         </div>
       )}
       <ol>
-        {routine.exercises.map((slot, index) => {
-          const content = (
-            <>
+        {routine.exercises.map((slot, index) => (
+          <li key={slot.id}>
+            <button
+              type="button"
+              aria-pressed={index === selected}
+              onClick={(event) => {
+                setSelected(index);
+                event.currentTarget.scrollIntoView({
+                  block: 'nearest',
+                  inline: 'center',
+                  behavior: still ? 'auto' : 'smooth',
+                });
+              }}
+            >
               <ExerciseThumb exerciseId={slot.exerciseId} />
               <span>
                 <strong>{nameOf(slot.exerciseId)}</strong>
                 <span>{formatPlan(slot.sets, isTimedExercise(slot.exerciseId))}</span>
               </span>
-            </>
-          );
-          return (
-            <li key={slot.id}>
-              {wide ? (
-                <button
-                  type="button"
-                  aria-pressed={index === selected}
-                  onClick={() => setSelected(index)}
-                >
-                  {content}
-                </button>
-              ) : (
-                <div>{content}</div>
-              )}
-            </li>
-          );
-        })}
+            </button>
+          </li>
+        ))}
       </ol>
     </section>
   );

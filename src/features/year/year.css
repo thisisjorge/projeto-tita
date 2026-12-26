@@ -1,16 +1,16 @@
 /* A poster, not a page: always dark, in both themes, so it matches the saved image. */
 .tita-year {
-  --tita-bg: #171412;
-  --tita-surface: #211d1a;
-  --tita-surface-2: #2e2924;
-  --tita-border: #38322c;
-  --tita-border-strong: #51483f;
-  --tita-border-focus: #f7f3ee;
-  --tita-text: #f7f3ee;
-  --tita-text-muted: #b9afa3;
-  --tita-text-subtle: #a89e92;
+  --tita-bg: #101417;
+  --tita-surface: #1a2024;
+  --tita-surface-2: #262e33;
+  --tita-border: #313b41;
+  --tita-border-strong: #4a565e;
+  --tita-border-focus: #f3f6f8;
+  --tita-text: #f3f6f8;
+  --tita-text-muted: #a9b5bd;
+  --tita-text-subtle: #9ca9b2;
   --tita-primary: #f2b233;
-  --tita-primary-contrast: #171412;
+  --tita-primary-contrast: #101417;
   --tita-year-bar-height: clamp(96px, 17dvh, 160px);
 
   position: fixed;
@@ -25,13 +25,13 @@
 }
 .tita-year.is-brand {
   --tita-bg: #f2b233;
-  --tita-text: #171412;
-  --tita-text-muted: #171412;
+  --tita-text: #101417;
+  --tita-text-muted: #101417;
   --tita-surface-2: transparent;
-  --tita-border: #171412;
-  --tita-border-focus: #171412;
-  --tita-primary: #171412;
-  --tita-primary-contrast: #f7f3ee;
+  --tita-border: #101417;
+  --tita-border-focus: #101417;
+  --tita-primary: #101417;
+  --tita-primary-contrast: #f3f6f8;
 }
 .tita-year__top {
   padding: calc(12px + env(safe-area-inset-top, 0px)) 20px 0;

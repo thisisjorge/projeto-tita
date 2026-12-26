@@ -4,6 +4,7 @@
 @import './animations.css';
 @import './rc-polish.css';
 @import './shell.css';
+@import './motion.css';
 
 /* Global Box Sizing and Reset */
 *,

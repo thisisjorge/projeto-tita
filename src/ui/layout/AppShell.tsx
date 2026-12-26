@@ -7,6 +7,7 @@ import { getAppDatabase } from '../../services/db-provider.js';
 import { IdbActiveWorkoutRepository } from '../../repositories/indexeddb/idb-workout-repository.js';
 import { prefetchRouteChunks } from '../../services/route-prefetcher.js';
 import { InviteGate } from '../../features/account/InviteGate.js';
+import { InstallNotice } from '../../features/install/InstallNotice.js';
 import { ImportProvider } from '../../features/import/ImportProvider.js';
 import {
   DumbbellIcon,
@@ -85,6 +86,15 @@ export const AppShell: React.FC = () => {
       ? WITHIN_CONSISTENCY.includes(location.pathname)
       : location.pathname === path;
 
+  const at = MAIN.findIndex(({ path }) => isActive(path));
+  const pill = (
+    <i
+      className="tita-nav-pill"
+      aria-hidden="true"
+      data-off={at < 0 || undefined}
+      style={{ '--at': Math.max(0, at) } as React.CSSProperties}
+    />
+  );
   const item = ({ path, label, icon: Icon }: NavItem, className?: string) => (
     <button
       key={path}
@@ -120,12 +130,15 @@ export const AppShell: React.FC = () => {
         Pular para o conteúdo principal
       </a>
 
+      <InstallNotice />
+
       <aside className="tita-sidebar">
         <span className="tita-brand">
           <TitaBrandMonogram size={28} />
           <span className="nav-label">Titã</span>
         </span>
         <nav aria-label="Navegação principal">
+          {pill}
           {MAIN.map((entry) => item(entry, 'tita-nav-item'))}
         </nav>
         <div className="tita-sidebar__foot">
@@ -185,12 +198,15 @@ export const AppShell: React.FC = () => {
           )}
           <ImportProvider>
             <InviteGate>
-              <Outlet />
+              <div key={location.pathname} className="tita-page">
+                <Outlet />
+              </div>
             </InviteGate>
           </ImportProvider>
         </main>
 
         <nav aria-label="Navegação inferior" className="tita-bottom-nav">
+          {pill}
           {MAIN.map((entry) => item(entry))}
         </nav>
       </div>

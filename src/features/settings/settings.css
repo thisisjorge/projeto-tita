@@ -1,11 +1,23 @@
 .tita-settings {
-  max-width: 680px;
-  gap: 32px;
+  max-width: 760px;
+  gap: 12px;
 }
 .tita-settings section {
   display: grid;
+  align-content: start;
   justify-items: start;
-  gap: 12px;
+  gap: 14px;
+  padding: 24px 20px;
+  border-radius: var(--tita-radius-xl);
+  background: var(--tita-surface);
+}
+.tita-settings > .tita-page-title {
+  margin-bottom: 12px;
+}
+.tita-settings section > h2 {
+  font-family: var(--tita-font-display);
+  font-size: 30px;
+  line-height: 1;
 }
 .tita-settings p {
   color: var(--tita-text-muted);
@@ -31,31 +43,29 @@
 .tita-settings__about {
   font-size: 15px;
 }
-@media (min-width: 1025px) {
+@media (min-width: 769px) {
+  .tita-settings section {
+    padding: 28px 32px 32px;
+  }
+}
+@media (min-width: 1100px) {
   .tita-settings {
-    max-width: 1040px;
-    gap: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    max-width: 1320px;
   }
-  .tita-settings > .tita-page-title {
-    margin-bottom: 32px;
+  .tita-settings > :not(section) {
+    grid-column: 1 / -1;
   }
-  .tita-settings > section {
-    position: relative;
-    min-height: 120px;
-    padding: 32px 0 40px 340px;
-    border-top: 1px solid var(--tita-border);
+  .tita-settings > section:first-of-type {
+    grid-row: span 2;
   }
-  .tita-settings > section > h2 {
-    position: absolute;
-    top: 32px;
-    left: 0;
-    width: 300px;
+  .tita-settings > section:last-of-type {
+    grid-column: 1 / -1;
   }
-  .tita-settings > section p,
-  .tita-check {
-    font-size: 17px;
-  }
-  .tita-settings__actions .tita-button {
-    flex: 0 1 auto;
+  .tita-settings__fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px 32px;
+    width: 100%;
   }
 }
