@@ -1,6 +1,6 @@
 /**
  * Ponta a ponta das contas: compila o app, sobe `wrangler pages dev` com um D1 local descartável e
- * roda sync-contas.spec.ts. Não fala com a Cloudflare.
+ * roda sync-contas.spec.ts (o motor) e sync-telas.spec.ts (as telas). Não fala com a Cloudflare.
  *
  *   node tests/e2e/sync-rodar.mjs
  *
@@ -80,7 +80,7 @@ try {
   }
   rodar(
     process.execPath,
-    ['node_modules/@playwright/test/cli.js', 'test', 'tests/e2e/sync-contas.spec.ts'],
+    ['node_modules/@playwright/test/cli.js', 'test', 'tests/e2e/sync-', ...process.argv.slice(2)],
     { env: { ...opcoes.env, TITA_BASE_URL: endereco, TITA_SYNC_PASTA: pasta } },
   );
 } catch (erro) {

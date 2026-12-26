@@ -37,6 +37,7 @@ export const SettingsView: React.FC = () => {
   const [advanced, setAdvanced] = useState<AdvancedTrackingSettings>(
     DEFAULT_ADVANCED_TRACKING_SETTINGS,
   );
+  const [loaded, setLoaded] = useState(false);
   const [notice, setNotice] = useState<{ ok: boolean; message: string } | null>(null);
   const [exporting, setExporting] = useState(false);
   const [bytes3D, setBytes3D] = useState(storedBytes);
@@ -48,7 +49,9 @@ export const SettingsView: React.FC = () => {
       if (!db.isOpen()) await db.open();
       const saved = await service.getAdvancedTrackingSettings();
       if (live) setAdvanced(saved);
-    })().catch(() => {});
+    })()
+      .catch(() => {})
+      .finally(() => live && setLoaded(true));
     return () => {
       live = false;
     };
@@ -157,6 +160,7 @@ export const SettingsView: React.FC = () => {
             <label key={key} className="tita-check">
               <input
                 type="checkbox"
+                disabled={!loaded}
                 checked={advanced.enabled && advanced[key]}
                 onChange={(event) => void toggle(key, event.target.checked)}
                 data-testid={`toggle-${key}`}

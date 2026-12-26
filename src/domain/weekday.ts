@@ -92,6 +92,6 @@ export function sortRoutinesByWeekday<T extends Pick<Routine, 'weekday' | 'name'
   return [...routines].sort((a, b) => {
     const dayA = a.weekday ? WEEKDAYS.indexOf(a.weekday) : 7;
     const dayB = b.weekday ? WEEKDAYS.indexOf(b.weekday) : 7;
-    return dayA - dayB || a.id.localeCompare(b.id);
+    return dayA - dayB || a.name.localeCompare(b.name) || a.id.localeCompare(b.id);
   });
 }

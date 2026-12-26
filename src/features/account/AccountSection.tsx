@@ -25,11 +25,11 @@ export function syncText({
 }: Pick<EstadoDaConta, 'sincronizacao' | 'pendentes' | 'recusados' | 'ultimaVez'>): string {
   const waiting =
     pendentes > 0
-      ? ` ${plural(pendentes, 'registro espera', 'registros esperam')} para ir para a conta.`
+      ? ` ${plural(pendentes, 'mudança ainda não foi', 'mudanças ainda não foram')} para a conta.`
       : '';
   const refused =
     recusados > 0
-      ? ` ${plural(recusados, 'registro ficou', 'registros ficaram')} só neste aparelho.`
+      ? ` ${plural(recusados, 'mudança ficou', 'mudanças ficaram')} só neste aparelho.`
       : '';
   switch (sincronizacao) {
     case 'sincronizando':

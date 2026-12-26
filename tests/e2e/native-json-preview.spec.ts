@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { expect, test } from './apoio.js';
 
 test('JSON pendente no bridge Android abre a confirmação sem importar sozinho', async ({
   page,
@@ -70,9 +70,11 @@ test('JSON pendente no bridge Android abre a confirmação sem importar sozinho'
     };
   });
   await page.goto('/app');
-  const dialog = page.getByRole('dialog', { name: 'Importar JSON' });
-  await expect(dialog).toContainText('treino.json');
+  const dialog = page.getByRole('dialog', { name: 'Android' });
+  await expect(dialog).toContainText('Rotina recebida do Android');
   await expect(page.getByTestId('routines-grid')).toHaveCount(0);
   await page.getByTestId('confirm-json-import').click();
+  await expect(page.getByTestId('import-notice')).toHaveText(/Rotina guardada/);
+  await page.goto('/app/routines');
   await expect(page.getByTestId('routines-grid')).toContainText('Rotina recebida do Android');
 });

@@ -1,13 +1,10 @@
-import { spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import type * as Sync from '../../src/sync/index.js';
 import type { ActiveWorkoutService } from '../../src/services/active-workout-service.js';
 import type { HistoryService } from '../../src/services/history-service.js';
 import type { RoutineService } from '../../src/services/routine-service.js';
+import { SENHA, criarConvites, pasta } from './apoio-contas.js';
 
-const pasta = process.env.TITA_SYNC_PASTA;
 // Precisa do servidor com D1. Rode com `node tests/e2e/sync-rodar.mjs`.
 test.skip(!pasta, 'só roda por sync-rodar.mjs');
 
@@ -17,57 +14,6 @@ declare const teste: {
   rotinas: RoutineService;
   historico: HistoryService;
 };
-
-const SENHA = 'cavalo bateria grampo';
-
-function criarConvites(): string[] {
-  const saida = join(pasta!, 'convites');
-  mkdirSync(saida, { recursive: true });
-  const backup = join(saida, 'treino.json');
-  const data = '2026-01-05T10:00:00.000Z';
-  writeFileSync(
-    backup,
-    JSON.stringify({
-      records: {
-        routines: ['SEGUNDA', 'TERÇA', 'QUARTA', 'QUINTA', 'SEXTA'].map((weekday, i) => ({
-          id: `ficha-${i}`,
-          schemaVersion: 1,
-          createdAt: data,
-          updatedAt: data,
-          name: `Ficha d'água ${i}`,
-          weekday,
-          exercises: [],
-        })),
-      },
-    }),
-  );
-  const rodar = (...argumentos: string[]) => {
-    const { status, stderr, stdout } = spawnSync(process.execPath, argumentos, {
-      encoding: 'utf8',
-      env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1' },
-      shell: false,
-    });
-    expect(status, stderr + stdout).toBe(0);
-    return stdout;
-  };
-  const texto = rodar(
-    'src/sync/ferramentas/criar-convites.mjs',
-    ...['--saida', saida, '--url', `${process.env.TITA_BASE_URL}/app`, '--grupo', 'Dupla'],
-    ...['--pessoa', 'Ana Teste', '--pessoa', 'Bia Teste', '--treino', backup],
-  );
-  expect(texto).not.toContain('convite=');
-  const arquivo = (fim: string) =>
-    join(
-      saida,
-      readdirSync(saida).find((n) => n.endsWith(fim))!,
-    );
-  rodar(
-    process.env.WRANGLER!,
-    ...['d1', 'execute', 'tita', '--local', '--yes', '-c', join(pasta!, 'wrangler.json')],
-    ...['--persist-to', join(pasta!, 'estado'), '--file', arquivo('.sql')],
-  );
-  return [...readFileSync(arquivo('-links.txt'), 'utf8').matchAll(/https?:\S+/g)].map(([l]) => l);
-}
 
 async function novoAparelho(browser: Browser, endereco = '/app'): Promise<Page> {
   const contexto = await browser.newContext();
@@ -107,7 +53,7 @@ const nomesDasRotinas = (pagina: Page) =>
 
 test('duas pessoas, dois aparelhos, sem misturar nada', async ({ browser }) => {
   test.setTimeout(120_000);
-  const [linkDaAna, linkDaBia] = criarConvites();
+  const [linkDaAna, linkDaBia] = criarConvites(['Ana Teste', 'Bia Teste']);
 
   const celular = await novoAparelho(browser, linkDaAna);
   const aceito = await aceitar(celular, 'ana.teste');

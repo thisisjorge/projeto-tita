@@ -200,7 +200,7 @@ export const PlanView: React.FC = () => {
 
   return (
     <div className="tita-plan" data-testid="plan-view">
-      <h2>Plano de {year}</h2>
+      <h1>Plano de {year}</h1>
       {error && <StatusBanner type="error" message={error} onDismiss={() => setError(null)} />}
 
       {progress && !draft && (

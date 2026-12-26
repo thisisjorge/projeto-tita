@@ -93,7 +93,7 @@
   width: 100%;
   max-width: 720px;
 }
-.tita-plan > h2 {
+.tita-plan > h1 {
   font-family: var(--tita-font-display);
   font-size: 36px;
   font-weight: 700;

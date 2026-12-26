@@ -1,6 +1,7 @@
 import { AxeBuilder } from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { expect, test } from './apoio.js';
 import type { WorkoutSnapshot } from '../../src/domain/entities/workout-snapshot.js';
 import { plausibleYear, workoutOn } from '../helpers/year-fixture.js';
 
@@ -105,7 +106,7 @@ test.describe('Seu ano de treino e plano do ano', () => {
       await expect(plan).toContainText('No ritmo da meta');
       await expect(plan).toContainText('85 de 90 kg');
       // Em janeiro a retrospectiva do ano que acabou continua à mão.
-      await expect(page.getByTestId('home-year-review')).toContainText('2026 em');
+      await expect(page.getByTestId('home-year-review')).toContainText('treinos em 2026');
       await expectAccessible(page);
       expect(await fitsWidth(page)).toBe(true);
       expect(errors).toEqual([]);
@@ -116,8 +117,8 @@ test.describe('Seu ano de treino e plano do ano', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.clock.setFixedTime(new Date(2026, 11, 26, 12));
     await seed(page, plausibleYear(2026));
-    await page.goto('/app/progress');
-    await page.getByRole('button', { name: 'Seu ano' }).click();
+    await page.goto('/app/consistency');
+    await page.getByRole('button', { name: /Seu ano de treino|Ver meu ano/ }).click();
     const step = (n: number) => expect(page.getByText(`${n} de 7`)).toBeVisible();
     await step(1);
     await page.keyboard.press('ArrowRight');
@@ -132,7 +133,7 @@ test.describe('Seu ano de treino e plano do ano', () => {
     await page.mouse.up();
     await step(3);
     await page.keyboard.press('Escape');
-    await expect(page).toHaveURL(/\/app\/progress$/);
+    await expect(page).toHaveURL(/\/app\/consistency$/);
   });
 
   test('sem treino: nada na tela inicial, e as duas telas explicam o que falta', async ({
@@ -140,7 +141,7 @@ test.describe('Seu ano de treino e plano do ano', () => {
   }) => {
     await page.clock.setFixedTime(new Date(2026, 11, 26, 12));
     await page.goto('/app');
-    await expect(page.getByText('Sua primeira marca vem agora.')).toBeVisible();
+    await expect(page.getByTestId('bring-workout-button')).toBeVisible();
     await expect(page.getByTestId('home-year-review')).toHaveCount(0);
     await page.goto('/app/year');
     await expect(page.getByRole('heading', { name: '2026 ainda não tem treino' })).toBeVisible();

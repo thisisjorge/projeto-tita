@@ -60,7 +60,9 @@ export function HomeTrainingSummary({
 
   const now = new Date();
   const today = week?.dayOf(now.toISOString()) ?? dayNumber(now);
-  const todays = week?.plan.filter((routine) => routine.weekday === localWeekday(now)) ?? [];
+  const todays = sortRoutinesByWeekday(
+    week?.plan.filter((routine) => routine.weekday === localWeekday(now)) ?? [],
+  );
   const others = sortRoutinesByWeekday(
     week?.routines.filter((routine) => !todays.includes(routine)) ?? [],
   );

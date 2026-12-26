@@ -46,6 +46,12 @@ export async function loadTrainingWeek(
   if (!lerRegistro().conta) await registrarPlano(db, now);
   const saved = await planoDoAparelho(db);
   const localDay = calendarioLocal(saved.fuso);
+  const dayOf = (instant: string) => dayOfIso(localDay(new Date(instant)));
+  // Mesma regra da conta: quem começou no meio da semana não deve os dias que já tinham passado.
+  const firstDay = Math.min(
+    dayOf(now.toISOString()),
+    ...snapshots.map(({ startedAt }) => dayOf(startedAt)).filter(Number.isFinite),
+  );
   return {
     constancia: calcularConstancia(
       snapshots.map(({ startedAt, title, activeDurationMs }) => ({
@@ -58,8 +64,8 @@ export async function loadTrainingWeek(
       Infinity,
     ),
     plan: rotinasValendo(routines, programs),
-    isPlanned: (day) => diaPlanejado(saved, isoDay(day)),
-    dayOf: (instant) => dayOfIso(localDay(new Date(instant))),
+    isPlanned: (day) => day >= firstDay && diaPlanejado(saved, isoDay(day)),
+    dayOf,
     routines,
     snapshots,
     exerciseNames: Object.fromEntries(exercises.map(({ id, name }) => [id, name])),

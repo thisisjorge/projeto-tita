@@ -29,6 +29,19 @@
   font-weight: 600;
   cursor: pointer;
 }
+.tita-account summary::after {
+  content: '';
+  width: 9px;
+  height: 9px;
+  margin: -4px 4px 0 auto;
+  border: solid var(--tita-text-muted);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.tita-account details[open] > summary::after {
+  margin-top: 4px;
+  transform: rotate(-135deg);
+}
 .tita-account__devices {
   display: grid;
   gap: 8px;

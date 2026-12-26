@@ -216,7 +216,7 @@ export class DoubleProgressionStrategy implements ProgressionStrategy {
         strategyType: this.type,
         title: 'Double Progression (Adicionar Reps)',
         summary: `Manter ${lastWeight}kg e buscar ${targetReps} reps rumo ao teto de ${config.maxReps}`,
-        evidence: `Sessão anterior: repetições entre ${minPrevReps} e ${maxPrevReps} reps com ${lastWeight}kg.${!rirSuitable ? ' RIR abaixo do alvo ou não registrado; mantenha a carga.' : ''}`,
+        evidence: `Da última vez foram ${minPrevReps === maxPrevReps ? minPrevReps : `${minPrevReps} a ${maxPrevReps}`} reps com ${lastWeight} kg.${!rirSuitable ? ' RIR abaixo do alvo ou não registrado; mantenha a carga.' : ''}`,
         suggestedSets,
         status: 'PENDING',
         createdAt: new Date().toISOString(),

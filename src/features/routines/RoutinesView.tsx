@@ -98,6 +98,13 @@ export const RoutinesView: React.FC = () => {
     }
   };
 
+  // A lista some na troca: senão, por um instante, "Excluir de vez" valeria para uma rotina ativa.
+  const showTab = (tab: typeof activeTab) => {
+    setRoutines([]);
+    setIsLoading(true);
+    setActiveTab(tab);
+  };
+
   const loadData = useCallback(async () => {
     setIsLoading(true);
     try {
@@ -315,7 +322,7 @@ export const RoutinesView: React.FC = () => {
                 </>
               )}
               <button
-                onClick={() => setActiveTab(activeTab === 'active' ? 'archived' : 'active')}
+                onClick={() => showTab(activeTab === 'active' ? 'archived' : 'active')}
                 data-testid={
                   activeTab === 'active' ? 'tab-archived-routines' : 'tab-active-routines'
                 }
@@ -428,7 +435,7 @@ export const RoutinesView: React.FC = () => {
             <button
               type="button"
               className="tita-link"
-              onClick={() => setActiveTab('archived')}
+              onClick={() => showTab('archived')}
               data-testid="tab-archived-routines"
             >
               Ver arquivadas
@@ -440,7 +447,7 @@ export const RoutinesView: React.FC = () => {
             description="Rotinas arquivadas saem da lista, mas o histórico delas continua."
             action={{
               label: 'Ver ativas',
-              onClick: () => setActiveTab('active'),
+              onClick: () => showTab('active'),
               testId: 'tab-active-routines',
             }}
           />
@@ -576,7 +583,7 @@ export const RoutinesView: React.FC = () => {
         templateService={templateService}
         onTemplateCloned={() => {
           loadData();
-          setActiveTab('active');
+          showTab('active');
         }}
       />
     </div>
