@@ -1,3 +1,5 @@
+import { storedBytes } from '../exercise-3d/store.js';
+
 /**
  * Route prefetcher: downloads secondary route chunks asynchronously during idle time
  * to populate the browser cache and Service Worker shell cache for offline readiness (REQ-8).
@@ -14,4 +16,6 @@ export const prefetchRouteChunks = async (): Promise<void> => {
     import('../features/year/YearView.js'),
     import('../features/year/PlanView.js'),
   ]);
+  // Quem já viu exercícios em 3D continua vendo sem internet depois de atualizar o app.
+  if (storedBytes() > 0) await import('../exercise-3d/player/index.js').catch(() => {});
 };

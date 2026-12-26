@@ -44,9 +44,9 @@ describe('ExerciseLibraryService (Task 6.1)', () => {
     });
 
     await service.initialize();
-    expect((await service.getExerciseById(seed.id))?.name).toBe('Remada Apoiada na Máquina');
+    expect((await service.getExerciseById(seed.id))?.name).toBe('Remada apoiada na máquina');
     expect((await service.getExercises()).find((exercise) => exercise.id === seed.id)?.name).toBe(
-      'Remada Apoiada na Máquina',
+      'Remada apoiada na máquina',
     );
     expect((await repo.getById(seed.id))?.name).toBe('Row Chest');
     expect((await service.getExerciseById(custom.id))?.name).toBe('Row Chest pessoal');
@@ -200,7 +200,7 @@ describe('ExerciseLibraryService (Task 6.1)', () => {
   it('finds alternative exercises with shared roles or primary muscle', async () => {
     await service.initialize();
 
-    const benchPress = (await service.getExercises({ search: 'Supino Reto com Barra' }))[0];
+    const benchPress = (await service.getExercises({ search: 'Supino reto com barra' }))[0];
     const alternatives = await service.getAlternatives(benchPress);
 
     expect(alternatives.length).toBeGreaterThan(0);
@@ -212,7 +212,7 @@ describe('ExerciseLibraryService (Task 6.1)', () => {
 
   it('calculates personal history and metrics from completed workout snapshots', async () => {
     await service.initialize();
-    const benchPress = (await service.getExercises({ search: 'Supino Reto com Barra' }))[0];
+    const benchPress = (await service.getExercises({ search: 'Supino reto com barra' }))[0];
 
     // Seed a workout snapshot containing bench press
     const snapshotRepo = new IdbWorkoutSnapshotRepository(db);

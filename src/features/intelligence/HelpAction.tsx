@@ -23,7 +23,7 @@ export function HelpAction({
   const [open, setOpen] = useState(false);
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState('');
-  const [source, setSource] = useState('Resposta local · sem chamada externa');
+  const [source, setSource] = useState('Resposta do próprio app, sem enviar nada');
   const [preview, setPreview] = useState<StructuredSummary | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -59,7 +59,7 @@ export function HelpAction({
     const local = localHelp(value, exercise);
     if (local) {
       setAnswer(local);
-      setSource('Resposta local · sem chamada externa');
+      setSource('Resposta do próprio app, sem enviar nada');
       return;
     }
     if (!session.enabled) {
@@ -98,7 +98,7 @@ export function HelpAction({
       const result = await intelligenceSession.generateInsight(preview, controller.signal);
       if (!controller.signal.aborted) {
         setAnswer(result.summary);
-        setSource('Titã Intelligence · modelo principal');
+        setSource('Titã Intelligence, modelo principal');
       }
     } catch (e) {
       if (!controller.signal.aborted)
@@ -201,12 +201,11 @@ export function HelpAction({
           setOpen(true);
         }}
       >
-        {' '}
-        ? Ajude-me
+        Ajuda
       </Button>
       {embedded
         ? open && (
-            <section aria-label="Ajude-me" className="tita-help-embedded">
+            <section aria-label="Ajuda" className="tita-help-embedded">
               {content}
               <Button variant="secondary" onClick={close}>
                 Fechar ajuda
@@ -214,7 +213,7 @@ export function HelpAction({
             </section>
           )
         : createPortal(
-            <Dialog isOpen={open} onClose={close} title="Ajude-me" className="tita-help-dialog">
+            <Dialog isOpen={open} onClose={close} title="Ajuda" className="tita-help-dialog">
               {content}
             </Dialog>,
             document.body,

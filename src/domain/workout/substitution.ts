@@ -37,6 +37,8 @@ export function substitutionCatalogId(id: string): string {
     )[id] ?? id
   );
 }
+const kind = ({ category }: Exercise) =>
+  category === 'Cardio' || category === 'Mobilidade' ? category : 'Força';
 export function sameMovement(a: Exercise, b: Exercise): boolean {
   return (
     normalize(a.primaryMuscle) === normalize(b.primaryMuscle) &&
@@ -69,6 +71,8 @@ export function rankSubstitutions(
       const muscle = normalize(candidate.primaryMuscle) === normalize(current.primaryMuscle);
       const role = current.roles.some((r) => candidate.roles.includes(r));
       if (!muscle && !role) return [];
+      // Alongamento e cardio não substituem série com carga, nem o contrário.
+      if (kind(current) !== kind(candidate)) return [];
       const secondary = current.secondaryMuscles.filter((m) =>
         candidate.secondaryMuscles.map(normalize).includes(normalize(m)),
       ).length;

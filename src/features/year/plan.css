@@ -3,7 +3,7 @@
   margin: 8px 0 4px;
   font-family: var(--tita-font-display);
   font-size: 52px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
 }
 .tita-plan .tita-plan-progress h3 span,
@@ -13,7 +13,7 @@
 }
 .tita-plan-progress p {
   margin-bottom: 16px;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.5;
   color: var(--tita-text-muted);
 }
@@ -48,7 +48,9 @@
   grid-column: 1 / -1;
   display: block;
   height: 6px;
-  background: var(--tita-border-strong);
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--tita-surface-2);
 }
 .tita-plan-progress i > i {
   display: block;
@@ -58,19 +60,13 @@
 
 .tita-year-home {
   display: grid;
-  gap: 16px;
+  gap: 32px;
 }
 .tita-year-home section {
-  padding: 20px;
-  border: 1px solid var(--tita-border);
-  border-radius: var(--tita-radius-md);
-  background: var(--tita-surface);
+  min-width: 0;
 }
-.tita-year-home section > h3 {
-  margin-bottom: 16px;
-}
-.tita-year-home section > p {
-  margin-top: -8px;
+.tita-year-home section > h2 {
+  margin-bottom: 12px;
 }
 .tita-year-home__actions {
   display: flex;
@@ -80,11 +76,8 @@
 }
 @media (min-width: 1025px) {
   .tita-year-home {
-    grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
-    gap: 24px;
-  }
-  .tita-year-home section {
-    padding: 24px;
+    grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+    gap: 48px;
   }
 }
 
@@ -104,7 +97,7 @@
 .tita-plan > h2 {
   font-family: var(--tita-font-display);
   font-size: 36px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.1;
 }
 .tita-plan__basis {
@@ -124,12 +117,12 @@
   font-weight: 700;
 }
 .tita-plan__panel > p {
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.5;
   color: var(--tita-text-muted);
 }
 .tita-plan .tita-plan__hint {
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.5;
   color: var(--tita-text-muted);
 }
@@ -145,19 +138,19 @@
   min-height: 88px;
   padding: 12px 10px;
   border: 1px solid var(--tita-border-strong);
-  border-radius: var(--tita-radius-sm);
-  background: var(--tita-surface-2);
+  border-radius: var(--tita-radius-md);
+  background: none;
   text-align: left;
   cursor: pointer;
 }
 .tita-plan__options strong {
   font-family: var(--tita-font-display);
   font-size: 34px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
 }
 .tita-plan__options span {
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.3;
 }
 .tita-plan__options [aria-pressed='true'] {
@@ -207,7 +200,7 @@
 }
 .tita-plan__lifts small {
   display: block;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 400;
   color: var(--tita-text-muted);
 }

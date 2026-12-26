@@ -364,6 +364,7 @@ export class ActiveWorkoutService {
         type: init?.type ?? SetType.NORMAL,
         weight: init?.weight,
         reps: init?.reps,
+        durationSeconds: init?.durationSeconds,
         completed: false,
       });
     }
@@ -417,6 +418,7 @@ export class ActiveWorkoutService {
       type,
       weight: inheritedWeight,
       reps: inheritedReps,
+      durationSeconds: lastSet?.durationSeconds,
       completed: false,
     };
 
@@ -432,6 +434,33 @@ export class ActiveWorkoutService {
       updatedAt: new Date().toISOString(),
     };
 
+    await this.activeRepo.save(updated);
+    return updated;
+  }
+
+  /**
+   * Tira do treino um exercício que ainda não teve série feita, e desfaz o grupo que ficar com um só.
+   */
+  async removeExercise(workoutId: EntityId, slotId: EntityId): Promise<ActiveWorkout> {
+    const workout = await this.activeRepo.getById(workoutId);
+    if (!workout) throw new Error(`Workout not found: ${workoutId}`);
+    const slot = workout.exercises.find((exercise) => exercise.id === slotId);
+    if (!slot) throw new Error(`Exercise not found: ${slotId}`);
+    if (slot.sets.some((set) => set.completed))
+      throw new Error('Este exercício já tem séries feitas e fica no treino.');
+    const updated: ActiveWorkout = {
+      ...workout,
+      exercises: workout.exercises
+        .filter((exercise) => exercise.id !== slotId)
+        .map((exercise, index) => ({ ...exercise, order: index + 1 })),
+      groups: (workout.groups ?? [])
+        .map((group) => ({
+          ...group,
+          exerciseSlotIds: group.exerciseSlotIds.filter((id) => id !== slotId),
+        }))
+        .filter((group) => group.exerciseSlotIds.length > 1),
+      updatedAt: new Date().toISOString(),
+    };
     await this.activeRepo.save(updated);
     return updated;
   }

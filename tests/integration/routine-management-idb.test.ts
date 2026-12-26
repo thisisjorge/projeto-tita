@@ -66,7 +66,7 @@ describe('Routine Management IndexedDB Integration (Task 7.1, 7.2)', () => {
           })),
         })),
         {
-          exerciseId: '00000000-0000-4000-8000-000000000005', // Flexão de Braços
+          exerciseId: '00000000-0000-4000-8000-000000000005', // Flexão de braços
           restSeconds: 60,
           sets: [{ type: SetType.NORMAL, targetReps: 15 }],
         },
@@ -91,7 +91,7 @@ describe('Routine Management IndexedDB Integration (Task 7.1, 7.2)', () => {
     // Add first exercise from routine to the active workout
     activeWorkout = await workoutService.addExercise(activeWorkout.id, {
       exerciseId: updatedRoutine.exercises[0]!.exerciseId,
-      exerciseName: 'Supino Reto com Barra',
+      exerciseName: 'Supino reto com barra',
       initialSetsCount: 3,
     });
     expect(activeWorkout.exercises).toHaveLength(1);

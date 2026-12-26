@@ -29,7 +29,7 @@ test.describe('Projeto Titã — React Routine Management & Discovery E2E (REQ-5
     await addExBtn.click();
 
     // Exercise picker dialog opens
-    const pickerExercise = page.locator('text=Supino Reto com Barra').first();
+    const pickerExercise = page.locator('text=Supino reto com barra').first();
     await expect(pickerExercise).toBeVisible();
     await pickerExercise.click();
 

@@ -78,7 +78,7 @@ describe('Reviews & Plateau IDB Integration Tests', () => {
       'snap_1',
       '2026-09-02T10:00:00.000Z',
       'ex_bench',
-      'Supino Reto com Barra',
+      'Supino reto com barra',
       90,
       8,
     );
@@ -86,7 +86,7 @@ describe('Reviews & Plateau IDB Integration Tests', () => {
       'snap_2',
       '2026-09-09T10:00:00.000Z',
       'ex_bench',
-      'Supino Reto com Barra',
+      'Supino reto com barra',
       90,
       8,
     );
@@ -94,7 +94,7 @@ describe('Reviews & Plateau IDB Integration Tests', () => {
       'snap_3',
       '2026-09-16T10:00:00.000Z',
       'ex_bench',
-      'Supino Reto com Barra',
+      'Supino reto com barra',
       90,
       8,
     );
@@ -102,7 +102,7 @@ describe('Reviews & Plateau IDB Integration Tests', () => {
       'snap_4',
       '2026-09-23T10:00:00.000Z',
       'ex_bench',
-      'Supino Reto com Barra',
+      'Supino reto com barra',
       90,
       8,
     );

@@ -32,17 +32,18 @@ import {
 } from '../../backup/program-sharing.js';
 import { fileShareAdapter } from '../../platform/index.js';
 import {
-  Card,
   Button,
-  EmptyState,
-  PlusIcon,
-  CompassIcon,
-  ClipboardIcon,
-  DumbbellIcon,
-  DownloadIcon,
-  UploadIcon,
   Dialog,
+  EmptyState,
+  LoadingFallback,
+  PlusIcon,
+  StatusBanner,
 } from '../../ui/components/index.js';
+import { APP_VERSION } from '../../version.js';
+import { ExerciseThumb } from '../../exercise-3d/ExerciseThumb.js';
+import { AnchoredMenu } from '../../ui/components/AnchoredMenu.js';
+import { PlayIcon } from '../../ui/components/icons.js';
+import './routines.css';
 import { RoutineEditorDialog } from './RoutineEditorDialog.js';
 import { TemplateBrowserDialog } from './TemplateBrowserDialog.js';
 import { DiscoveryWizardDialog } from './DiscoveryWizardDialog.js';
@@ -70,7 +71,6 @@ export const RoutinesView: React.FC = () => {
   const [showOrganizer, setShowOrganizer] = useState(false);
   const [excludedSuggestionIds, setExcludedSuggestionIds] = useState<string[]>([]);
   const [organizing, setOrganizing] = useState(false);
-  const [showMoreActions, setShowMoreActions] = useState(false);
   const [pendingImport, setPendingImport] = useState<{ name: string; text: string } | null>(null);
   const [importPreview, setImportPreview] = useState<{
     valid: boolean;
@@ -169,14 +169,14 @@ export const RoutinesView: React.FC = () => {
     window.addEventListener('tita-native-json-received', receiveNative);
     receiveNative();
     if (new URLSearchParams(window.location.search).has('shareError'))
-      setShareNotice('Arquivo compartilhado inválido ou maior que 5 MB. Use Importar JSON.');
+      setShareNotice('Arquivo compartilhado inválido ou maior que 5 MB. Use Importar arquivo.');
     void takeIncomingShare()
       .then((incoming) => {
         if (mounted && incoming) setPendingImport(incoming);
       })
       .catch(() => {
         if (mounted)
-          setShareNotice('Não foi possível receber o arquivo compartilhado. Use Importar JSON.');
+          setShareNotice('Não foi possível receber o arquivo compartilhado. Use Importar arquivo.');
       });
     const launchWindow = window as Window & {
       launchQueue?: {
@@ -222,7 +222,7 @@ export const RoutinesView: React.FC = () => {
         if (mounted)
           setImportPreview({
             valid: backup.valid,
-            type: backup.sourceFormat === 'legacy-v1' ? 'JSON legado' : 'Backup Titã',
+            type: backup.sourceFormat === 'legacy-v1' ? 'Backup da versão antiga' : 'Backup Titã',
             errors: backup.valid ? [] : [...program.errors, ...backup.errors],
           });
       })().catch((error: unknown) => {
@@ -255,7 +255,7 @@ export const RoutinesView: React.FC = () => {
       await routineService.duplicateRoutine(routine.id);
       loadData();
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Erro ao duplicar rotina.');
+      setShareNotice(err instanceof Error ? err.message : 'Erro ao duplicar rotina.');
     }
   };
 
@@ -264,7 +264,7 @@ export const RoutinesView: React.FC = () => {
       await routineService.archiveRoutine(routine.id);
       loadData();
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Erro ao arquivar rotina.');
+      setShareNotice(err instanceof Error ? err.message : 'Erro ao arquivar rotina.');
     }
   };
 
@@ -273,7 +273,7 @@ export const RoutinesView: React.FC = () => {
       await routineService.restoreRoutine(routine.id);
       loadData();
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Erro ao restaurar rotina.');
+      setShareNotice(err instanceof Error ? err.message : 'Erro ao restaurar rotina.');
     }
   };
 
@@ -285,7 +285,7 @@ export const RoutinesView: React.FC = () => {
         await routineService.deleteRoutine(routine.id);
         loadData();
       } catch (err) {
-        alert(err instanceof Error ? err.message : 'Erro ao excluir rotina.');
+        setShareNotice(err instanceof Error ? err.message : 'Erro ao excluir rotina.');
       }
     }
   };
@@ -329,7 +329,7 @@ export const RoutinesView: React.FC = () => {
         programWrapper,
         selectedRoutines,
         usedExercises,
-        '1.0.3',
+        APP_VERSION,
         wholeWeek ? 'program' : 'routine',
       );
       const blob = new Blob([json], { type: 'application/json' });
@@ -356,7 +356,7 @@ export const RoutinesView: React.FC = () => {
         wholeWeek ? 'Programa semanal exportado.' : `Rotina "${routine.name}" exportada.`,
       );
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Erro ao exportar ficha.');
+      setShareNotice(err instanceof Error ? err.message : 'Erro ao exportar ficha.');
     }
   };
 
@@ -368,7 +368,7 @@ export const RoutinesView: React.FC = () => {
         throw new Error('Selecione um JSON de até 5 MB.');
       setPendingImport({ name: file.name, text: await file.text() });
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Erro ao importar ficha.');
+      setShareNotice(err instanceof Error ? err.message : 'Erro ao importar ficha.');
     } finally {
       if (importFileInputRef.current) importFileInputRef.current.value = '';
     }
@@ -390,14 +390,12 @@ export const RoutinesView: React.FC = () => {
           throw new Error([...program.errors, ...backup.errors].join('; '));
         const result = await executeImport(db, backup.backup, { mode: 'merge_keep_existing' });
         if (!result.success) throw new Error(result.error ?? 'Falha ao importar backup.');
-        setShareNotice(
-          'Backup importado sem sobrescrever registros locais, com ponto de recuperação.',
-        );
+        setShareNotice('Backup importado. O que já estava no aparelho continua igual.');
       }
       setPendingImport(null);
       await loadData();
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Erro ao importar JSON.');
+      setShareNotice(err instanceof Error ? err.message : 'Erro ao importar JSON.');
     }
   };
 
@@ -413,165 +411,73 @@ export const RoutinesView: React.FC = () => {
       const result = await startRoutineWorkout(routine, workoutService, libraryService);
       if (result.type === 'failed') throw result.error;
       if (result.type === 'mustResume')
-        throw new Error('Já existe uma sessão ativa. Retome ou finalize antes de iniciar outra.');
+        throw new Error(
+          'Você já tem um treino aberto. Finalize ou descarte antes de começar outro.',
+        );
 
       navigate('/');
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Erro ao iniciar treino da rotina.');
+      setShareNotice(err instanceof Error ? err.message : 'Erro ao iniciar treino da rotina.');
       setStartingRoutineId(null);
     }
   };
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 'var(--tita-space-5)',
-        paddingBottom: 'var(--tita-space-8)',
-        maxWidth: 'var(--tita-max-width-content)',
-        margin: '0 auto',
-        width: '100%',
-      }}
-    >
-      {/* Header */}
-      <div
-        className="tita-routines-header"
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'flex-start',
-          flexWrap: 'wrap',
-          gap: 'var(--tita-space-4)',
-          borderBottom: '1px solid var(--tita-border-subtle)',
-          paddingBottom: 'var(--tita-space-4)',
-        }}
-      >
+    <div className="tita-routines">
+      <header className="tita-routines__head">
+        <h1 className="tita-page-title">Rotinas</h1>
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--tita-space-3)' }}>
-            <h2
-              style={{
-                fontFamily: 'var(--tita-font-display)',
-                fontSize: 'clamp(1.5rem, 3.5vw, 2.1rem)',
-                fontWeight: 'var(--tita-weight-black)',
-                letterSpacing: '-0.02em',
-                color: 'var(--tita-text)',
-                margin: 0,
-                textTransform: 'uppercase',
-              }}
-            >
-              Minhas Rotinas
-            </h2>
-            <span
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                padding: '2px 8px',
-                borderRadius: 'var(--tita-radius-xs)',
-                fontSize: 'var(--tita-text-2xs)',
-                fontWeight: 'var(--tita-weight-bold)',
-                letterSpacing: '0.08em',
-                textTransform: 'uppercase',
-                backgroundColor: 'var(--tita-accent-subtle, rgba(16, 185, 129, 0.1))',
-                color: 'var(--tita-accent)',
-                border: '1px solid var(--tita-border-focus, rgba(16, 185, 129, 0.25))',
-                fontVariantNumeric: 'tabular-nums',
-              }}
-            >
-              {routines.length} {routines.length === 1 ? 'rotina' : 'rotinas'}
-            </span>
-          </div>
-          <p
-            style={{
-              fontSize: 'var(--tita-text-sm)',
-              color: 'var(--tita-text-muted)',
-              margin: 'var(--tita-space-1) 0 0 0',
-              maxWidth: '560px',
-              lineHeight: 1.4,
-            }}
+          <AnchoredMenu
+            label="Mais opções de rotinas"
+            trigger={<span data-testid="routine-more-actions">Mais opções</span>}
           >
-            Sua ficha, pronta para o próximo treino.
-            <span className="sr-only">100% offline</span>
-          </p>
-        </div>
-
-        <Button
-          variant="primary"
-          onClick={handleOpenCreate}
-          data-testid="create-routine-btn"
-          leftIcon={<PlusIcon size={18} />}
-        >
-          Nova Rotina
-        </Button>
-        <div className="tita-routines-secondary">
+            <button onClick={() => setIsDiscoveryOpen(true)} data-testid="open-discovery-btn">
+              Ajudar a escolher uma ficha
+            </button>
+            <button
+              onClick={() => importFileInputRef.current?.click()}
+              data-testid="import-routine-btn"
+            >
+              Importar arquivo
+            </button>
+            {routines.length > 0 && activeTab === 'active' && (
+              <button
+                onClick={() => void handleExportRoutine(routines[0]!, true)}
+                data-testid="export-week-btn"
+              >
+                Exportar a semana
+              </button>
+            )}
+          </AnchoredMenu>
           <Button
             variant="secondary"
             onClick={() => setIsTemplateBrowserOpen(true)}
             data-testid="open-templates-btn"
-            leftIcon={<ClipboardIcon size={16} />}
           >
-            Modelos
+            Fichas prontas
           </Button>
           <Button
-            variant="secondary"
-            onClick={() => importFileInputRef.current?.click()}
-            data-testid="import-routine-btn"
-            leftIcon={<UploadIcon size={16} />}
+            onClick={handleOpenCreate}
+            data-testid="create-routine-btn"
+            leftIcon={<PlusIcon size={18} />}
           >
-            Importar
+            Nova rotina
           </Button>
-          <Button
-            variant="secondary"
-            onClick={() => setShowMoreActions((value) => !value)}
-            aria-expanded={showMoreActions}
-            aria-controls="routine-more-actions"
-            data-testid="routine-more-actions"
-          >
-            Mais
-          </Button>
-          {showMoreActions && (
-            <div id="routine-more-actions" className="tita-routines-more">
-              <Button
-                variant="ghost"
-                onClick={() => {
-                  setShowMoreActions(false);
-                  setIsDiscoveryOpen(true);
-                }}
-                data-testid="open-discovery-btn"
-                leftIcon={<CompassIcon size={16} />}
-              >
-                Descobrir
-              </Button>
-              {routines.length > 0 && activeTab === 'active' && (
-                <Button
-                  variant="ghost"
-                  onClick={() => {
-                    setShowMoreActions(false);
-                    void handleExportRoutine(routines[0]!, true);
-                  }}
-                  data-testid="export-week-btn"
-                  leftIcon={<DownloadIcon size={16} />}
-                >
-                  Exportar semana
-                </Button>
-              )}
-            </div>
-          )}
-          <input
-            ref={importFileInputRef}
-            type="file"
-            accept=".json,application/json"
-            style={{ display: 'none' }}
-            onChange={handleImportRoutineFile}
-            data-testid="import-routine-file-input"
-          />
         </div>
-      </div>
+        <input
+          ref={importFileInputRef}
+          type="file"
+          accept=".json,application/json"
+          hidden
+          onChange={handleImportRoutineFile}
+          data-testid="import-routine-file-input"
+        />
+      </header>
 
       <Dialog
         isOpen={Boolean(pendingImport)}
         onClose={() => setPendingImport(null)}
-        title="Importar JSON"
+        title="Importar arquivo"
         footer={
           <div style={{ display: 'flex', gap: 'var(--tita-space-2)' }}>
             <Button variant="secondary" onClick={() => setPendingImport(null)}>
@@ -599,10 +505,7 @@ export const RoutinesView: React.FC = () => {
             {error}
           </p>
         ))}
-        <p>
-          O conteúdo será validado e importado somente após sua confirmação. Backups preservam
-          registros locais com IDs existentes e criam um ponto de recuperação.
-        </p>
+        <p>Nada do que já está no aparelho é substituído.</p>
       </Dialog>
 
       {activeTab === 'active' && weekdaySuggestions.length > 0 && (
@@ -611,8 +514,8 @@ export const RoutinesView: React.FC = () => {
             <div>
               <strong>Organizar suas rotinas</strong>
               <p>
-                Encontramos dias prováveis para {weekdaySuggestions.length}{' '}
-                {weekdaySuggestions.length === 1 ? 'rotina' : 'rotinas'}. Confira antes de aplicar.
+                Achei o dia da semana no nome de {weekdaySuggestions.length}{' '}
+                {weekdaySuggestions.length === 1 ? 'rotina' : 'rotinas'}. Quer usar?
               </p>
             </div>
             <Button
@@ -664,108 +567,38 @@ export const RoutinesView: React.FC = () => {
         </section>
       )}
 
-      {/* Share/Import Notification */}
       {shareNotice && (
-        <div
-          style={{
-            backgroundColor: 'rgba(16, 185, 129, 0.15)',
-            color: '#10B981',
-            border: '1px solid rgba(16, 185, 129, 0.3)',
-            borderRadius: 'var(--tita-radius-sm)',
-            padding: 'var(--tita-space-3) var(--tita-space-4)',
-            fontSize: 'var(--tita-text-sm)',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-          }}
-          data-testid="share-notice-banner"
-        >
-          <span>{shareNotice}</span>
-          <button
-            type="button"
-            onClick={() => setShareNotice(null)}
-            style={{
-              background: 'none',
-              border: 'none',
-              color: 'inherit',
-              cursor: 'pointer',
-              fontWeight: 'bold',
-              padding: '0 var(--tita-space-1)',
-            }}
-          >
-            ✕
-          </button>
-        </div>
+        <StatusBanner
+          type="info"
+          message={shareNotice}
+          onDismiss={() => setShareNotice(null)}
+          testId="share-notice-banner"
+        />
       )}
 
-      {/* Tabs */}
-      <div
-        role="tablist"
-        aria-label="Filtro de rotinas ativas ou arquivadas"
-        style={{
-          display: 'flex',
-          gap: 'var(--tita-space-2)',
-          borderBottom: '1px solid var(--tita-border-subtle)',
-          paddingBottom: 'var(--tita-space-1)',
-        }}
-      >
-        <Button
-          size="sm"
-          variant={activeTab === 'active' ? 'primary' : 'ghost'}
-          onClick={() => setActiveTab('active')}
-          data-testid="tab-active-routines"
-          role="tab"
-          aria-selected={activeTab === 'active'}
-          style={{
-            letterSpacing: '0.04em',
-            textTransform: 'uppercase',
-            fontSize: 'var(--tita-text-xs)',
-          }}
-        >
-          Ativas ({activeTab === 'active' ? routines.length : '...'})
-        </Button>
-        <Button
-          size="sm"
-          variant={activeTab === 'archived' ? 'primary' : 'ghost'}
-          onClick={() => setActiveTab('archived')}
-          data-testid="tab-archived-routines"
-          role="tab"
-          aria-selected={activeTab === 'archived'}
-          style={{
-            letterSpacing: '0.04em',
-            textTransform: 'uppercase',
-            fontSize: 'var(--tita-text-xs)',
-          }}
-        >
-          Arquivadas
-        </Button>
+      <div className="tita-segmented" role="tablist" aria-label="Rotinas ativas ou arquivadas">
+        {(
+          [
+            ['active', 'Ativas'],
+            ['archived', 'Arquivadas'],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === id}
+            aria-pressed={undefined}
+            onClick={() => setActiveTab(id)}
+            data-testid={`tab-${id}-routines`}
+          >
+            {label}
+          </button>
+        ))}
       </div>
 
-      {/* Routines Grid */}
-      {isLoading ? (
-        <div
-          style={{
-            textAlign: 'center',
-            padding: 'var(--tita-space-8)',
-            color: 'var(--tita-text-muted)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 'var(--tita-space-3)',
-          }}
-        >
-          <div
-            style={{
-              width: '18px',
-              height: '18px',
-              borderRadius: '50%',
-              border: '2px solid var(--tita-accent)',
-              borderTopColor: 'transparent',
-              animation: 'spin 0.8s linear infinite',
-            }}
-          />
-          <span>Carregando programas de treino...</span>
-        </div>
+      {isLoading && routines.length === 0 ? (
+        <LoadingFallback message="Carregando rotinas..." />
       ) : routines.length === 0 ? (
         <EmptyState
           title={
@@ -773,326 +606,136 @@ export const RoutinesView: React.FC = () => {
           }
           description={
             activeTab === 'active'
-              ? 'Você pode criar sua rotina personalizada do zero ou começar clonando um modelo pronto da comunidade.'
-              : 'Rotinas arquivadas não aparecem na sua tela principal, mas seu histórico passado permanece intacto.'
+              ? 'Monte a sua escolhendo os exercícios, ou comece por uma ficha pronta e mude o que quiser.'
+              : 'Rotinas arquivadas saem da lista, mas o histórico delas continua.'
           }
-          actionLabel={activeTab === 'active' ? '+ Criar Primeira Rotina' : undefined}
+          actionLabel={activeTab === 'active' ? 'Criar rotina' : undefined}
           onAction={activeTab === 'active' ? handleOpenCreate : undefined}
         />
       ) : (
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 340px), 1fr))',
-            gap: 'var(--tita-space-4)',
-          }}
-          data-testid="routines-grid"
-        >
+        <ul className="tita-routines__list" data-testid="routines-grid">
           {routines.map((routine) => {
-            const exerciseNames = routine.exercises
-              .map((slot) => exercisesMap[slot.exerciseId] || 'Exercício')
-              .slice(0, 3);
-            const displayedName = builtinRoutineName(
-              templateRefs[routine.programId ?? ''],
-              routine.name,
+            const title = routineDisplayTitle(
+              builtinRoutineName(templateRefs[routine.programId ?? ''], routine.name),
+              routine.weekday,
             );
-            const title = routineDisplayTitle(displayedName, routine.weekday);
-
-            const totalSets = routine.exercises.reduce((acc, slot) => acc + slot.sets.length, 0);
-
+            const totalSets = routine.exercises.reduce((sum, slot) => sum + slot.sets.length, 0);
             return (
-              <div
-                key={routine.id}
-                data-testid={`routine-card-${routine.id}`}
-                style={{
-                  backgroundColor: 'var(--tita-surface-1)',
-                  border: '1px solid var(--tita-border)',
-                  borderRadius: 'var(--tita-radius-sm)',
-                  padding: 'var(--tita-space-4)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'flex-start',
-                  position: 'relative',
-                  overflow: 'hidden',
-                  transition: 'border-color 0.15s ease, background-color 0.15s ease',
-                }}
-              >
-                {/* Top architectural marker hairline */}
-                <div
-                  style={{
-                    position: 'absolute',
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    height: '2px',
-                    backgroundColor: 'var(--tita-accent, #10B981)',
-                  }}
-                />
-
-                <div>
-                  {/* Routine Header */}
-                  <div
-                    className="tita-routine-card__header"
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'flex-start',
-                      gap: 'var(--tita-space-3)',
-                    }}
-                  >
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      {routine.weekday && (
-                        <span className="tita-routine-card__day">
-                          {WEEKDAY_SHORT[routine.weekday]}
-                          {isOptionalRoutine(routine) ? ' · opcional' : ''}
-                        </span>
-                      )}
-                      <h3
-                        style={{
-                          fontFamily: 'var(--tita-font-display)',
-                          fontSize: 'var(--tita-text-lg)',
-                          fontWeight: 'var(--tita-weight-bold)',
-                          letterSpacing: '-0.01em',
-                          color: 'var(--tita-text)',
-                          margin: 0,
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap',
-                        }}
-                      >
-                        {title}
-                      </h3>
-
-                      <div className="tita-routine-card__metadata">
-                        {routine.exercises.length}{' '}
-                        {routine.exercises.length === 1 ? 'exercício' : 'exercícios'} · ~{totalSets}{' '}
-                        {totalSets === 1 ? 'série' : 'séries'}
-                      </div>
-                    </div>
-
-                    {activeTab === 'active' && (
-                      <Button
-                        size="sm"
-                        variant="primary"
-                        onClick={() => handleStartWorkout(routine)}
-                        disabled={startingRoutineId === routine.id}
-                        data-testid={`start-routine-btn-${routine.id}`}
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 'var(--tita-space-1)',
-                          flexShrink: 0,
-                          minHeight: '44px',
-                          padding: '0 var(--tita-space-3)',
-                          fontFamily: 'var(--tita-font-display)',
-                          letterSpacing: '0.04em',
-                          fontWeight: 'var(--tita-weight-bold)',
-                        }}
-                      >
-                        <DumbbellIcon size={14} color="var(--tita-primary-contrast)" />
-                        <span>{startingRoutineId === routine.id ? 'Iniciando...' : 'Iniciar'}</span>
-                      </Button>
-                    )}
-                  </div>
-
-                  {/* Notes if any */}
-                  {routine.notes && (
-                    <p
-                      style={{
-                        fontSize: 'var(--tita-text-xs)',
-                        color: 'var(--tita-text-muted)',
-                        fontStyle: 'italic',
-                        borderLeft: '2px solid var(--tita-accent-subtle, rgba(16, 185, 129, 0.4))',
-                        paddingLeft: 'var(--tita-space-2)',
-                        margin: 'var(--tita-space-3) 0 0 0',
-                        lineHeight: 1.4,
-                      }}
-                    >
-                      {routine.notes}
+              <li key={routine.id} data-testid={`routine-card-${routine.id}`}>
+                <div className="tita-routine-card__head">
+                  <div>
+                    <h3>{title}</h3>
+                    <p>
+                      {routine.weekday && `${WEEKDAY_SHORT[routine.weekday]}, `}
+                      {routine.exercises.length}{' '}
+                      {routine.exercises.length === 1 ? 'exercício' : 'exercícios'}, {totalSets}{' '}
+                      {totalSets === 1 ? 'série' : 'séries'}
+                      {isOptionalRoutine(routine) && ', opcional'}
                     </p>
-                  )}
-
-                  {/* Exercise List Roster (Athletic Numbered Preview, Clean Scannable) */}
-                  <div
-                    style={{
-                      marginTop: 'var(--tita-space-3)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '4px',
-                      paddingTop: 'var(--tita-space-2)',
-                      borderTop: '1px solid var(--tita-border-subtle)',
-                    }}
-                  >
-                    {exerciseNames.map((name, idx) => (
-                      <div
-                        key={idx}
-                        style={{
-                          fontSize: 'var(--tita-text-xs)',
-                          color: 'var(--tita-text-secondary)',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 'var(--tita-space-2)',
-                          lineHeight: '1.5',
-                        }}
-                      >
-                        <span
-                          style={{
-                            fontFamily: 'var(--tita-font-mono)',
-                            fontWeight: 'var(--tita-weight-bold)',
-                            color: 'var(--tita-accent)',
-                            fontSize: '11px',
-                            minWidth: '18px',
-                          }}
-                        >
-                          {String(idx + 1).padStart(2, '0')}
-                        </span>
-                        <span
-                          style={{
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                            whiteSpace: 'nowrap',
-                            color: 'var(--tita-text)',
-                            fontWeight: 'var(--tita-weight-medium)',
-                          }}
-                        >
-                          {name}
-                        </span>
-                      </div>
-                    ))}
-                    {routine.exercises.length > 3 && (
-                      <div
-                        style={{
-                          fontSize: 'var(--tita-text-xs)',
-                          color: 'var(--tita-text-muted)',
-                          paddingLeft: '26px',
-                          marginTop: '2px',
-                        }}
-                      >
-                        +{routine.exercises.length - 3} exercícios
-                      </div>
-                    )}
                   </div>
+                  <AnchoredMenu label={`Opções de ${title}`}>
+                    {activeTab === 'active' ? (
+                      <>
+                        <button
+                          onClick={() => void handleDuplicate(routine)}
+                          data-testid={`duplicate-routine-btn-${routine.id}`}
+                        >
+                          Duplicar
+                        </button>
+                        <button
+                          onClick={() => void handleExportRoutine(routine)}
+                          data-testid={`export-routine-btn-${routine.id}`}
+                        >
+                          Exportar
+                        </button>
+                        <button
+                          onClick={() => void handleArchive(routine)}
+                          data-testid={`archive-routine-btn-${routine.id}`}
+                        >
+                          Arquivar
+                        </button>
+                        <HelpAction
+                          screen="routine"
+                          getContext={async () => {
+                            const summary = routineSummary(
+                              routine,
+                              await libraryService.getExercises(),
+                            );
+                            return {
+                              ...summary,
+                              data: {
+                                ...summary.data,
+                                strategy: routine.defaultProgressionStrategy ?? null,
+                                exerciseStrategies: routine.exercises.map(
+                                  (e) =>
+                                    e.progressionStrategy ??
+                                    routine.defaultProgressionStrategy ??
+                                    null,
+                                ),
+                              },
+                            };
+                          }}
+                        />
+                      </>
+                    ) : (
+                      <button
+                        onClick={() => void handleDeletePermanently(routine)}
+                        data-testid={`delete-routine-btn-${routine.id}`}
+                      >
+                        Excluir de vez
+                      </button>
+                    )}
+                  </AnchoredMenu>
                 </div>
-
-                <HelpAction
-                  screen="routine"
-                  getContext={async () => {
-                    const summary = routineSummary(routine, await libraryService.getExercises());
-                    return {
-                      ...summary,
-                      data: {
-                        ...summary.data,
-                        strategy: routine.defaultProgressionStrategy ?? null,
-                        exerciseStrategies: routine.exercises.map(
-                          (e) =>
-                            e.progressionStrategy ?? routine.defaultProgressionStrategy ?? null,
-                        ),
-                      },
-                    };
-                  }}
-                />
-                <IntelligenceAction
-                  key={routine.updatedAt}
-                  label="Analisar rotina"
-                  getSummary={async () =>
-                    routineSummary(routine, await libraryService.getExercises())
-                  }
-                />
-                {/* Actions Bar */}
-                <div
-                  className="tita-routine-card__actions"
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'flex-end',
-                    gap: 'var(--tita-space-1)',
-                    paddingTop: 'var(--tita-space-3)',
-                    borderTop: '1px solid var(--tita-border-subtle)',
-                    marginTop: 'var(--tita-space-3)',
-                  }}
-                >
+                {routine.notes && <p className="tita-routine-card__notes">{routine.notes}</p>}
+                <ol>
+                  {routine.exercises.map((slot) => (
+                    <li key={slot.id}>
+                      <ExerciseThumb exerciseId={slot.exerciseId} />
+                      <span>{exercisesMap[slot.exerciseId] || 'Exercício'}</span>
+                    </li>
+                  ))}
+                </ol>
+                <div className="tita-routine-card__actions">
                   {activeTab === 'active' ? (
                     <>
                       <Button
-                        size="sm"
-                        variant="ghost"
+                        onClick={() => void handleStartWorkout(routine)}
+                        disabled={startingRoutineId === routine.id}
+                        data-testid={`start-routine-btn-${routine.id}`}
+                        leftIcon={<PlayIcon size={18} />}
+                      >
+                        {startingRoutineId === routine.id ? 'Abrindo...' : 'Começar'}
+                      </Button>
+                      <Button
+                        variant="secondary"
                         onClick={() => handleOpenEdit(routine)}
                         data-testid={`edit-routine-btn-${routine.id}`}
-                        style={{
-                          minHeight: '40px',
-                          minWidth: '60px',
-                          fontSize: 'var(--tita-text-xs)',
-                        }}
                       >
                         Editar
                       </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => handleDuplicate(routine)}
-                        data-testid={`duplicate-routine-btn-${routine.id}`}
-                        style={{
-                          minHeight: '40px',
-                          minWidth: '68px',
-                          fontSize: 'var(--tita-text-xs)',
-                        }}
-                      >
-                        Duplicar
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => handleExportRoutine(routine)}
-                        data-testid={`export-routine-btn-${routine.id}`}
-                        style={{
-                          minHeight: '40px',
-                          minWidth: '95px',
-                          fontSize: 'var(--tita-text-xs)',
-                        }}
-                      >
-                        Exportar rotina
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => handleArchive(routine)}
-                        data-testid={`archive-routine-btn-${routine.id}`}
-                        style={{
-                          color: 'var(--tita-text-muted)',
-                          minHeight: '40px',
-                          minWidth: '68px',
-                          fontSize: 'var(--tita-text-xs)',
-                        }}
-                      >
-                        Arquivar
-                      </Button>
+                      <IntelligenceAction
+                        key={routine.updatedAt}
+                        label="Analisar rotina"
+                        getSummary={async () =>
+                          routineSummary(routine, await libraryService.getExercises())
+                        }
+                      />
                     </>
                   ) : (
-                    <>
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        onClick={() => handleRestore(routine)}
-                        data-testid={`restore-routine-btn-${routine.id}`}
-                        style={{ minHeight: '40px', fontSize: 'var(--tita-text-xs)' }}
-                      >
-                        Restaurar
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="danger"
-                        onClick={() => handleDeletePermanently(routine)}
-                        data-testid={`delete-routine-btn-${routine.id}`}
-                        style={{ minHeight: '40px', fontSize: 'var(--tita-text-xs)' }}
-                      >
-                        Excluir
-                      </Button>
-                    </>
+                    <Button
+                      variant="secondary"
+                      onClick={() => void handleRestore(routine)}
+                      data-testid={`restore-routine-btn-${routine.id}`}
+                    >
+                      Restaurar
+                    </Button>
                   )}
                 </div>
-              </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
 
       {/* Routine Editor Dialog */}

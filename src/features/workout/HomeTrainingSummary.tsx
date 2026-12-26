@@ -1,21 +1,33 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { HistoryService } from '../../services/history-service.js';
-import type { WorkoutSnapshot } from '../../domain/entities/workout-snapshot.js';
+import { builtinRoutineName } from '../../data/builtin-display.js';
 import type { WeeklyReview } from '../../domain/analytics/types.js';
 import type { Routine } from '../../domain/entities/routine.js';
+import type { WorkoutSnapshot } from '../../domain/entities/workout-snapshot.js';
 import {
   isOptionalRoutine,
   localWeekday,
   routineDisplayTitle,
   WEEKDAY_SHORT,
 } from '../../domain/weekday.js';
+import { ExerciseThumb } from '../../exercise-3d/ExerciseThumb.js';
+import { IdbProgramRepository } from '../../repositories/indexeddb/idb-program-repository.js';
+import { getAppDatabase } from '../../services/db-provider.js';
+import { HistoryService } from '../../services/history-service.js';
 import { RoutineService } from '../../services/routine-service.js';
-import { Button, DumbbellIcon, StatusBanner } from '../../ui/components/index.js';
+import { Button, LoadingFallback, StatusBanner } from '../../ui/components/index.js';
+import { PlayIcon } from '../../ui/components/icons.js';
 import { YearHomeSection } from '../year/YearHomeSection.js';
 import './home.css';
 
-/** Read-only summary of saved sessions; mounted only outside the workout logger. */
+interface HomeData {
+  latest?: WorkoutSnapshot;
+  week: WeeklyReview;
+  routines: Routine[];
+  templates: Record<string, string>;
+}
+
+/** Tela inicial: o treino de hoje primeiro, depois a semana e o último treino. */
 export function HomeTrainingSummary({
   onStart,
   onStartRoutine,
@@ -24,32 +36,34 @@ export function HomeTrainingSummary({
   onDismissError,
 }: {
   onStart: () => void;
-  onStartRoutine?: (routine: Routine) => void;
+  onStartRoutine: (routine: Routine) => void;
   startDisabled: boolean;
   error: string | null;
   onDismissError: () => void;
 }) {
   const navigate = useNavigate();
-  const [summary, setSummary] = useState<{ latest?: WorkoutSnapshot; week: WeeklyReview } | null>(
-    null,
-  );
+  const [data, setData] = useState<HomeData | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [todayRoutines, setTodayRoutines] = useState<Routine[]>([]);
+
   useEffect(() => {
     let mounted = true;
     const history = new HistoryService();
-    void new RoutineService()
-      .getRoutines()
-      .then((routines) => {
+    Promise.all([
+      history.getHistory({ pageSize: 1 }),
+      history.getWeeklyReview(),
+      new RoutineService().getRoutines(),
+      new IdbProgramRepository(getAppDatabase()).getAll(),
+    ])
+      .then(([recent, week, routines, programs]) => {
         if (mounted)
-          setTodayRoutines(
-            routines.filter((routine) => routine.weekday === localWeekday(new Date())),
-          );
-      })
-      .catch(() => {});
-    Promise.all([history.getHistory({ pageSize: 1 }), history.getWeeklyReview()])
-      .then(([recent, week]) => {
-        if (mounted) setSummary({ latest: recent.pagination.items[0], week });
+          setData({
+            latest: recent.pagination.items[0],
+            week,
+            routines,
+            templates: Object.fromEntries(
+              programs.map((program) => [program.id, program.templateRef ?? '']),
+            ),
+          });
       })
       .catch(() => {
         if (mounted) setLoadFailed(true);
@@ -59,127 +73,159 @@ export function HomeTrainingSummary({
     };
   }, []);
 
+  const today = localWeekday(new Date());
+  const todays = data?.routines.filter((routine) => routine.weekday === today) ?? [];
+  const others = data?.routines.filter((routine) => routine.weekday !== today) ?? [];
+  const titleOf = (routine: Routine) =>
+    routineDisplayTitle(
+      builtinRoutineName(data?.templates[routine.programId ?? ''], routine.name),
+      routine.weekday,
+    );
+  const isNew = data !== null && data.routines.length === 0 && !data.latest;
+
   return (
     <div className="tita-home" data-testid="no-active-workout-view">
       {error && <StatusBanner type="error" message={error} onDismiss={onDismissError} />}
-      <section className="tita-home__start">
-        <span className="tita-home__label">SEU PRÓXIMO TREINO</span>
-        <h2>Pronto para treinar?</h2>
-        <p>Escolha sua rotina ou comece uma sessão livre. Uma série de cada vez.</p>
-        <div className="tita-home__actions">
-          {todayRoutines.length > 1 && (
-            <p>Há {todayRoutines.length} rotinas para hoje. Escolha qual iniciar.</p>
-          )}
-          {onStartRoutine &&
-            todayRoutines.map((routine) => (
-              <Button
-                key={routine.id}
-                size="lg"
-                onClick={() => onStartRoutine(routine)}
-                disabled={startDisabled}
-                data-testid="start-today-routine-button"
-                leftIcon={<DumbbellIcon size={20} />}
-              >
-                {WEEKDAY_SHORT[routine.weekday!]} ·{' '}
-                {routineDisplayTitle(routine.name, routine.weekday)}
-                {isOptionalRoutine(routine) ? ' (opcional)' : ''}
-              </Button>
-            ))}
-          <Button
-            size="lg"
-            onClick={onStart}
-            disabled={startDisabled}
-            data-testid="start-workout-button"
-            className="tita-home__quick-start"
-            leftIcon={<DumbbellIcon size={20} />}
-          >
-            Iniciar Treino Rápido
-          </Button>
-          <Button
-            className="tita-home__plan"
-            size="lg"
-            variant="secondary"
-            onClick={() => navigate('/routines')}
-          >
-            Ver Minhas Rotinas
-          </Button>
+      <header>
+        <h1 className="tita-page-title">
+          {new Date().toLocaleDateString('pt-BR', {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long',
+          })}
+        </h1>
+        {data && !isNew && todays.length === 0 && <p>Nenhuma rotina marcada para hoje.</p>}
+        {todays.length > 1 && <p>Há {todays.length} rotinas para hoje.</p>}
+        {isNew && <p>Escolha uma ficha pronta ou monte o treino na hora.</p>}
+      </header>
+
+      {isNew && (
+        <div className="tita-home__line-up" aria-hidden="true">
+          {['00000000-0000-4000-8000-000000000019', 'bench-press', 'lat-pulldown'].map((id) => (
+            <ExerciseThumb key={id} exerciseId={id} eager />
+          ))}
         </div>
-        <small>Seus registros ficam salvos neste aparelho, mesmo offline.</small>
-      </section>
+      )}
+
+      {todays.map((routine) => (
+        <section key={routine.id} className="tita-home__today">
+          <h2>{titleOf(routine)}</h2>
+          <p>
+            {routine.exercises.length} {routine.exercises.length === 1 ? 'exercício' : 'exercícios'}
+            {isOptionalRoutine(routine) && ', opcional'}
+          </p>
+          <div className="tita-home__line-up" aria-hidden="true">
+            {routine.exercises.slice(0, 6).map((slot) => (
+              <ExerciseThumb key={slot.id} exerciseId={slot.exerciseId} eager />
+            ))}
+          </div>
+          <Button
+            size="lg"
+            onClick={() => onStartRoutine(routine)}
+            disabled={startDisabled}
+            data-testid="start-today-routine-button"
+            leftIcon={<PlayIcon size={20} />}
+          >
+            Começar {titleOf(routine)}
+          </Button>
+        </section>
+      ))}
+
+      <div className="tita-home__actions">
+        <Button
+          size="lg"
+          variant={todays.length ? 'secondary' : 'primary'}
+          onClick={onStart}
+          disabled={startDisabled}
+          data-testid="start-workout-button"
+        >
+          Montar treino agora
+        </Button>
+        {isNew && (
+          <Button size="lg" variant="secondary" onClick={() => navigate('/onboarding')}>
+            Escolher ficha pronta
+          </Button>
+        )}
+      </div>
+
+      {others.length > 0 && (
+        <section>
+          <h2>{todays.length ? 'Outras rotinas' : 'Suas rotinas'}</h2>
+          <ul className="tita-home__routines">
+            {others.slice(0, 5).map((routine) => (
+              <li key={routine.id}>
+                <button type="button" onClick={() => onStartRoutine(routine)}>
+                  <ExerciseThumb exerciseId={routine.exercises[0]?.exerciseId ?? ''} />
+                  <span>
+                    <strong>{titleOf(routine)}</strong>
+                    <span>
+                      {routine.weekday && `${WEEKDAY_SHORT[routine.weekday]}, `}
+                      {routine.exercises.length}{' '}
+                      {routine.exercises.length === 1 ? 'exercício' : 'exercícios'}
+                    </span>
+                  </span>
+                  <PlayIcon size={20} />
+                  <span className="sr-only">Começar</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <YearHomeSection />
-      {loadFailed ? (
+
+      {loadFailed && (
         <StatusBanner type="error" message="Não foi possível carregar o resumo dos treinos." />
-      ) : summary ? (
+      )}
+      {!data && !loadFailed && <LoadingFallback message="Carregando seus treinos..." />}
+      {data && !isNew && (
         <div className="tita-home__summary">
-          <section className="tita-home__week">
-            <span className="tita-home__label">ESTA SEMANA</span>
-            <h3>
-              {summary.week.totalWorkouts}{' '}
-              {summary.week.totalWorkouts === 1 ? 'treino registrado' : 'treinos registrados'}
-            </h3>
-            <p>{summary.week.weekLabel}</p>
-            <dl>
+          <section>
+            <h2>Esta semana</h2>
+            <dl className="tita-facts">
               <div>
-                <dt>Séries de trabalho</dt>
-                <dd>{summary.week.totalWorkingSets}</dd>
+                <dt>Treinos</dt>
+                <dd>{data.week.totalWorkouts}</dd>
+              </div>
+              <div>
+                <dt>Séries</dt>
+                <dd>{data.week.totalWorkingSets}</dd>
               </div>
               <div>
                 <dt>Volume</dt>
-                <dd>
-                  {summary.week.totalVolumeKg.toLocaleString('pt-BR')} <small>kg</small>
-                </dd>
+                <dd>{data.week.totalVolumeKg.toLocaleString('pt-BR')} kg</dd>
               </div>
               <div>
-                <dt>Tempo de treino</dt>
-                <dd>
-                  {Math.round(summary.week.totalDurationMs / 60000)} <small>min</small>
-                </dd>
+                <dt>Tempo</dt>
+                <dd>{Math.round(data.week.totalDurationMs / 60000)} min</dd>
               </div>
             </dl>
             <Button variant="ghost" onClick={() => navigate('/progress')}>
               Ver progresso
             </Button>
           </section>
-          <section className="tita-home__latest">
-            <span className="tita-home__label">ÚLTIMO TREINO</span>
-            {summary.latest ? (
-              <>
-                <h3>{summary.latest.title}</h3>
-                <p>
-                  {new Date(summary.latest.completedAt).toLocaleDateString('pt-BR', {
-                    day: 'numeric',
-                    month: 'long',
-                  })}
-                </p>
-                <dl>
-                  <div>
-                    <dt>Séries concluídas</dt>
-                    <dd>{summary.latest.completedSetsCount}</dd>
-                  </div>
-                  <div>
-                    <dt>Volume</dt>
-                    <dd>
-                      {summary.latest.totalVolumeKg.toLocaleString('pt-BR')} <small>kg</small>
-                    </dd>
-                  </div>
-                </dl>
-                <Button variant="secondary" onClick={() => navigate('/history')}>
-                  Ver histórico
-                </Button>
-              </>
-            ) : (
-              <>
-                <h3>Sua primeira marca vem agora.</h3>
-                <p>Ao concluir uma sessão, seu resumo aparece aqui.</p>
-                <Button variant="secondary" onClick={() => navigate('/onboarding')}>
-                  Escolher uma ficha inicial
-                </Button>
-              </>
-            )}
-          </section>
+          {data.latest && (
+            <section>
+              <h2>Último treino</h2>
+              <p>
+                <strong>{data.latest.title}</strong>,{' '}
+                {new Date(data.latest.completedAt).toLocaleDateString('pt-BR', {
+                  day: 'numeric',
+                  month: 'long',
+                })}
+              </p>
+              <div className="tita-home__line-up" aria-hidden="true">
+                {data.latest.exercises.slice(0, 4).map((exercise, index) => (
+                  <ExerciseThumb key={index} exerciseId={exercise.exerciseId} />
+                ))}
+              </div>
+              <Button variant="ghost" onClick={() => navigate('/history')}>
+                Ver histórico
+              </Button>
+            </section>
+          )}
         </div>
-      ) : (
-        <p role="status">Carregando seus treinos…</p>
       )}
     </div>
   );

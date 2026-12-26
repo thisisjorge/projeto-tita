@@ -55,7 +55,7 @@ describe('History and Progress IndexedDB Integration (Task 8.1, 8.2)', () => {
       exercises: [
         {
           exerciseId: 'ex_bench',
-          exerciseName: 'Supino Reto com Barra',
+          exerciseName: 'Supino reto com barra',
           sets: [
             {
               id: 'set_1',
@@ -100,7 +100,7 @@ describe('History and Progress IndexedDB Integration (Task 8.1, 8.2)', () => {
       exercises: [
         {
           exerciseId: 'ex_bench',
-          exerciseName: 'Supino Reto com Barra',
+          exerciseName: 'Supino reto com barra',
           sets: [
             {
               id: 'set_3',

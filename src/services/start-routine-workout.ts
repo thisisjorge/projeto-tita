@@ -1,5 +1,6 @@
 import type { Routine } from '../domain/entities/routine.js';
 import { generateId } from '../domain/common/id.js';
+import { isTimedExercise } from '../exercise-3d/media.js';
 import type { ActiveWorkoutService } from './active-workout-service.js';
 import type { ExerciseLibraryService } from './exercise-library-service.js';
 
@@ -23,12 +24,19 @@ export async function startRoutineWorkout(
         progressionStrategy: slot.progressionStrategy ?? routine.defaultProgressionStrategy,
         sets: slot.sets.map((set, setIndex) => {
           const previousSet = previous?.[setIndex] ?? previous?.[0];
+          // Prancha, alongamento e cardio: o alvo da ficha é tempo, em segundos.
+          const timed = isTimedExercise(slot.exerciseId);
+          const target =
+            set.targetReps ??
+            (timed ? (previousSet?.durationSeconds ?? previousSet?.reps) : previousSet?.reps) ??
+            set.minReps;
           return {
             id: generateId('set'),
             setNumber: setIndex + 1,
             type: set.type,
             weight: set.targetLoad ?? previousSet?.weight,
-            reps: set.targetReps ?? previousSet?.reps ?? set.minReps ?? 10,
+            reps: timed ? undefined : (target ?? 10),
+            durationSeconds: timed ? target : undefined,
             minReps: set.minReps,
             maxReps: set.maxReps,
             targetRir: set.targetRir,

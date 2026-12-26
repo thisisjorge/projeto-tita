@@ -54,7 +54,7 @@ describe('Backup Export and Import Integration', () => {
       {
         id: 'ex_2',
         schemaVersion: 1,
-        name: 'Supino Inclinado com Halteres',
+        name: 'Supino inclinado com halteres',
         aliases: [],
         primaryMuscle: 'Peito Superior',
         secondaryMuscles: ['Tríceps'],

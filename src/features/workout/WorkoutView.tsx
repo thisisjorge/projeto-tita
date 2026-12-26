@@ -3,22 +3,19 @@ import { builtinExerciseName } from '../../data/builtin-display.js';
 import { HomeTrainingSummary } from './HomeTrainingSummary.js';
 import { workoutErrorMessage } from '../../ui/workout-error.js';
 import { AnchoredMenu } from '../../ui/components/AnchoredMenu.js';
-import { TrophyIcon } from '../../ui/components/icons.js';
 import { Link } from 'react-router-dom';
 import type { Routine } from '../../domain/entities/routine.js';
 import { startRoutineWorkout } from '../../services/start-routine-workout.js';
 import { ExerciseSubstitutionDialog } from './ExerciseSubstitutionDialog.js';
 import { substitutionCatalogId } from '../../domain/workout/substitution.js';
-import {
-  Card,
-  Button,
-  SetRow,
-  Timer,
-  Dialog,
-  StatusBanner,
-  MobileWorkoutHud,
-  DesktopWorkoutHud,
-} from '../../ui/components/index.js';
+import { Button, Dialog, StatusBanner } from '../../ui/components/index.js';
+import { PlusIcon } from '../../ui/components/icons.js';
+import { formatDuration, formatSet } from '../../ui/set-format.js';
+import { ExerciseThumb } from '../../exercise-3d/ExerciseThumb.js';
+import { ExercisePicker } from '../library/ExercisePicker.js';
+import { WorkoutBar } from './WorkoutBar.js';
+import { WorkoutExercise } from './WorkoutExercise.js';
+import './workout.css';
 import type { ActiveWorkout, ActiveWorkoutExercise } from '../../domain/entities/active-workout.js';
 import type { RestTimer } from '../../domain/entities/rest-timer.js';
 import type { WorkoutSnapshot } from '../../domain/entities/workout-snapshot.js';
@@ -37,13 +34,10 @@ import {
   DEFAULT_ADVANCED_TRACKING_SETTINGS,
 } from '../../domain/settings/advanced-tracking-settings.js';
 import { ProgressionEngine } from '../../domain/progression/progression-engine.js';
-import { HelpAction } from '../intelligence/HelpAction.js';
-import { workoutHelpContext } from '../../intelligence/help.js';
 import type {
   ProgressionSuggestion,
   ProgressionSetSuggestion,
 } from '../../domain/progression/types.js';
-import { ProgressionSuggestionCard } from './ProgressionSuggestionCard.js';
 import { serviceWorkerManager } from '../../services/service-worker-manager.js';
 import type { Exercise } from '../../domain/entities/exercise.js';
 import { isAndroidApk } from '../../platform/native-incoming-json.js';
@@ -58,6 +52,13 @@ import {
   lifecycleAdapter,
   type AppState,
 } from '../../platform/index.js';
+
+const GROUP_LABELS: Record<GroupType, string> = {
+  [GroupType.SUPERSET]: 'Bi-set',
+  [GroupType.TRI_SET]: 'Tri-set',
+  [GroupType.GIANT_SET]: 'Série gigante',
+  [GroupType.CIRCUIT]: 'Circuito',
+};
 
 export const WorkoutView: React.FC = () => {
   const [, startTransition] = useTransition();
@@ -97,7 +98,6 @@ export const WorkoutView: React.FC = () => {
   const [unfinishedExisting, setUnfinishedExisting] = useState<ActiveWorkout | null>(null);
   const [timer, setTimer] = useState<RestTimer | null>(null);
   const [timerRemainingSeconds, setTimerRemainingSeconds] = useState<number>(0);
-  const [activeExerciseSlotId, setActiveExerciseSlotId] = useState<string | null>(null);
   const [timerAnnouncement, setTimerAnnouncement] = useState('');
   const [timerWarning, setTimerWarning] = useState<string | null>(null);
   const [exactAlarmNeedsAccess, setExactAlarmNeedsAccess] = useState(false);
@@ -134,7 +134,7 @@ export const WorkoutView: React.FC = () => {
         setTimerAnnouncement('10 segundos restantes de descanso');
       } else if (isFinished && !announcedMilestones.current.has(0)) {
         announcedMilestones.current.add(0);
-        setTimerAnnouncement('Tempo de descanso concluído!');
+        setTimerAnnouncement('Descanso acabou');
       }
     }
   }, [timerRemainingSeconds, timer]);
@@ -142,7 +142,6 @@ export const WorkoutView: React.FC = () => {
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'error'>('saved');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
-  const [previousPerformances, setPreviousPerformances] = useState<Record<string, string>>({});
   const [previousSetsMap, setPreviousSetsMap] = useState<Record<string, readonly ExerciseSet[]>>(
     {},
   );
@@ -157,8 +156,7 @@ export const WorkoutView: React.FC = () => {
   // Dialog states
   const [isFinalizeDialogOpen, setIsFinalizeDialogOpen] = useState(false);
   const [isDiscardDialogOpen, setIsDiscardDialogOpen] = useState(false);
-  const [isAddExerciseDialogOpen, setIsAddExerciseDialogOpen] = useState(false);
-  const [newExerciseName, setNewExerciseName] = useState('');
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [completedSnapshot, setCompletedSnapshot] = useState<WorkoutSnapshot | null>(null);
   const finalizingRef = React.useRef(false);
   const editGeneration = React.useRef(0);
@@ -174,6 +172,48 @@ export const WorkoutView: React.FC = () => {
       document.body.removeAttribute('data-tita-focus-mode');
     };
   }, [activeWorkout, focusModeMinimized]);
+
+  /** Traz o que foi feito da última vez e a sugestão de carga de cada exercício. */
+  const loadReferences = async (s: ActiveWorkoutService, workout: ActiveWorkout) => {
+    const suggestions: Record<string, ProgressionSuggestion> = {};
+    const history: Record<string, readonly ExerciseSet[]> = {};
+    let updated = workout;
+    for (const ex of workout.exercises) {
+      const previous = await s.getPreviousExerciseSets(ex.exerciseId);
+      if (!previous?.length) continue;
+      history[ex.exerciseId] = previous;
+      const suggestion = ProgressionEngine.evaluate(
+        {
+          exerciseId: ex.exerciseId,
+          exerciseName: ex.exerciseName,
+          plannedSets: ex.sets,
+          previousSets: previous,
+          earlierSessions: (await s.getRecentExerciseSessions(ex.exerciseId, 3)).slice(1),
+          incrementKg: (await exerciseLibService.getExerciseById(ex.exerciseId))?.increment,
+        },
+        undefined,
+        ex.progressionStrategy,
+      );
+      if (suggestion) suggestions[ex.exerciseId] = suggestion;
+      // Exercício todo em branco começa com os números da última vez.
+      if (
+        ex.sets.every((set) => !set.completed && set.weight === undefined && set.reps === undefined)
+      ) {
+        for (const [index, set] of ex.sets.entries()) {
+          const last = previous[index] ?? previous[0]!;
+          if (last.weight === undefined && last.reps === undefined) continue;
+          updated = await s.updateSet(updated.id, ex.id, set.id, {
+            weight: last.weight,
+            reps: last.reps,
+            durationSeconds: set.durationSeconds ?? last.durationSeconds,
+          });
+        }
+      }
+    }
+    setPreviousSetsMap(history);
+    setProgressionSuggestions(suggestions);
+    if (updated !== workout) setActiveWorkout(updated);
+  };
 
   // Initialize service and load current active workout
   useEffect(() => {
@@ -197,66 +237,7 @@ export const WorkoutView: React.FC = () => {
           if (current) {
             setActiveWorkout(current);
             serviceWorkerManager.notifyActiveWorkoutChanged(true);
-            // Load previous performances for exercises in workout
-            const perfMap: Record<string, string> = {};
-            const suggMap: Record<string, ProgressionSuggestion> = {};
-            const prevSetsRecord: Record<string, readonly ExerciseSet[]> = {};
-
-            let updatedWorkout = current;
-            let needsPrefill = false;
-
-            for (const ex of current.exercises) {
-              const perf = await s.getPreviousPerformance(ex.exerciseId);
-              if (perf) perfMap[ex.exerciseId] = perf;
-
-              // Progression Suggestion Evaluation & Previous Sets Loading
-              const prevSets = await s.getPreviousExerciseSets(ex.exerciseId);
-              if (prevSets && prevSets.length > 0) {
-                prevSetsRecord[ex.exerciseId] = prevSets;
-                const sugg = ProgressionEngine.evaluate(
-                  {
-                    exerciseId: ex.exerciseId,
-                    exerciseName: ex.exerciseName,
-                    plannedSets: ex.sets,
-                    previousSets: prevSets,
-                    earlierSessions: (await s.getRecentExerciseSessions(ex.exerciseId, 3)).slice(1),
-                    incrementKg: (await exerciseLibService.getExerciseById(ex.exerciseId))
-                      ?.increment,
-                  },
-                  undefined,
-                  ex.progressionStrategy,
-                );
-                if (sugg) {
-                  suggMap[ex.exerciseId] = sugg;
-                }
-
-                // Prefill check: if all sets in this exercise have neither weight nor reps, prefill from previous session
-                const isAllBlank = ex.sets.every(
-                  (st) => !st.completed && st.weight === undefined && st.reps === undefined,
-                );
-                if (isAllBlank) {
-                  needsPrefill = true;
-                  for (let i = 0; i < ex.sets.length; i++) {
-                    const st = ex.sets[i]!;
-                    const prevSt = prevSets[i] ?? prevSets[0];
-                    if (prevSt && (prevSt.weight !== undefined || prevSt.reps !== undefined)) {
-                      updatedWorkout = await s.updateSet(updatedWorkout.id, ex.id, st.id, {
-                        weight: prevSt.weight,
-                        reps: prevSt.reps,
-                      });
-                    }
-                  }
-                }
-              }
-            }
-            if (isMounted) {
-              setPreviousPerformances(perfMap);
-              setProgressionSuggestions(suggMap);
-              setPreviousSetsMap(prevSetsRecord);
-              if (needsPrefill) {
-                setActiveWorkout(updatedWorkout);
-              }
-            }
+            await loadReferences(s, current);
           }
           // Load active timer
           const activeTimer = await s.getActiveTimer();
@@ -362,98 +343,48 @@ export const WorkoutView: React.FC = () => {
     return () => clearInterval(interval);
   }, [timer]);
 
-  // Handler: Start new workout
-  const handleStartWorkout = async (title = 'Treino do Dia') => {
-    if (!service) return;
-    setSaveStatus('saving');
-    setErrorMessage(null);
-
-    const benchPrev = await service.getPreviousExerciseSets('bench-press');
-    const latPrev = await service.getPreviousExerciseSets('lat-pulldown');
-
-    const defaultExercises = [
-      {
-        id: 'slot-1',
-        exerciseId: 'bench-press',
-        exerciseName: 'Supino Reto com Barra',
-        order: 1,
-        targetRestSeconds: 90,
-        sets: [
-          {
-            id: 'set-1',
-            setNumber: 1,
-            type: SetType.NORMAL,
-            weight: benchPrev?.[0]?.weight ?? 60,
-            reps: benchPrev?.[0]?.reps ?? 8,
-            completed: false,
-          },
-          {
-            id: 'set-2',
-            setNumber: 2,
-            type: SetType.NORMAL,
-            weight: benchPrev?.[1]?.weight ?? benchPrev?.[0]?.weight ?? 60,
-            reps: benchPrev?.[1]?.reps ?? benchPrev?.[0]?.reps ?? 8,
-            completed: false,
-          },
-          {
-            id: 'set-3',
-            setNumber: 3,
-            type: SetType.NORMAL,
-            weight: benchPrev?.[2]?.weight ?? benchPrev?.[0]?.weight ?? 60,
-            reps: benchPrev?.[2]?.reps ?? benchPrev?.[0]?.reps ?? 8,
-            completed: false,
-          },
-        ],
-      },
-      {
-        id: 'slot-2',
-        exerciseId: 'lat-pulldown',
-        exerciseName: 'Puxada Alta na Barra',
-        order: 2,
-        targetRestSeconds: 90,
-        sets: [
-          {
-            id: 'set-4',
-            setNumber: 1,
-            type: SetType.NORMAL,
-            weight: latPrev?.[0]?.weight ?? 50,
-            reps: latPrev?.[0]?.reps ?? 10,
-            completed: false,
-          },
-          {
-            id: 'set-5',
-            setNumber: 2,
-            type: SetType.NORMAL,
-            weight: latPrev?.[1]?.weight ?? latPrev?.[0]?.weight ?? 50,
-            reps: latPrev?.[1]?.reps ?? latPrev?.[0]?.reps ?? 10,
-            completed: false,
-          },
-          {
-            id: 'set-6',
-            setNumber: 3,
-            type: SetType.NORMAL,
-            weight: latPrev?.[2]?.weight ?? latPrev?.[0]?.weight ?? 50,
-            reps: latPrev?.[2]?.reps ?? latPrev?.[0]?.reps ?? 10,
-            completed: false,
-          },
-        ],
-      },
-    ];
-
-    const result = await service.startWorkout({
-      title,
-      exercises: defaultExercises,
+  /** Séries de um exercício novo, com o que foi feito da última vez. Sem histórico, ficam vazias. */
+  const plannedSets = (previous: readonly ExerciseSet[] | null): Partial<ExerciseSet>[] =>
+    [0, 1, 2].map((index) => {
+      const last = previous?.[index] ?? previous?.[0];
+      return { weight: last?.weight, reps: last?.reps, durationSeconds: last?.durationSeconds };
     });
 
+  /** Começa um treino com os exercícios escolhidos na hora. */
+  const handleStartWorkout = async (chosen: readonly Exercise[]) => {
+    if (!service || chosen.length === 0) return;
+    setErrorMessage(null);
+    const exercises = await Promise.all(
+      chosen.map(async (exercise, index) => {
+        const previous = await service.getPreviousExerciseSets(exercise.id);
+        if (previous) setPreviousSetsMap((map) => ({ ...map, [exercise.id]: previous }));
+        return {
+          id: `slot-${index + 1}`,
+          exerciseId: exercise.id,
+          exerciseName: exercise.name,
+          order: index + 1,
+          targetRestSeconds: exercise.defaultRestSeconds ?? 90,
+          sets: plannedSets(previous).map((set, setIndex) => ({
+            ...set,
+            id: `set-${index + 1}-${setIndex + 1}`,
+            setNumber: setIndex + 1,
+            type: SetType.NORMAL,
+            completed: false,
+          })),
+        };
+      }),
+    );
+    const result = await service.startWorkout({ title: 'Treino livre', exercises });
+    setPickerOpen(false);
     if (result.type === 'started') {
       setActiveWorkout(result.workout);
       setUnfinishedExisting(null);
       serviceWorkerManager.notifyActiveWorkoutChanged(true);
       setSaveStatus('saved');
+      window.scrollTo({ top: 0 });
     } else if (result.type === 'mustResume') {
       setUnfinishedExisting(result.existing);
       serviceWorkerManager.notifyActiveWorkoutChanged(true);
-      setSaveStatus('saved');
     } else {
       setErrorMessage(workoutErrorMessage(result.error));
       setSaveStatus('error');
@@ -531,12 +462,7 @@ export const WorkoutView: React.FC = () => {
       setErrorMessage(null);
       setSaveStatus('saved');
 
-      if (updates.completed) {
-        hapticsAdapter.impact('medium');
-        setActiveExerciseSlotId(exerciseSlotId);
-      } else if (updates.completed === false) {
-        setActiveExerciseSlotId(exerciseSlotId);
-      }
+      if (updates.completed) hapticsAdapter.impact('medium');
 
       // Refresh timer if triggered
       const activeTimer = await service.getActiveTimer();
@@ -563,8 +489,8 @@ export const WorkoutView: React.FC = () => {
         ) {
           notificationAdapter.scheduleNotification({
             id: 1001,
-            title: 'Tempo de Descanso Concluído!',
-            body: 'Seu tempo de descanso acabou. Pronto para a próxima série?',
+            title: 'Descanso acabou',
+            body: 'Hora da próxima série.',
             scheduleAt: new Date(activeTimer.deadlineAt),
           });
         }
@@ -613,7 +539,7 @@ export const WorkoutView: React.FC = () => {
         return next;
       });
       setSuccessNotice(
-        `Sugestão de sobrecarga aplicada para ${builtinExerciseName(exerciseSlot.exerciseId, exerciseSlot.exerciseName)}.`,
+        `Carga ajustada em ${builtinExerciseName(exerciseSlot.exerciseId, exerciseSlot.exerciseName)}.`,
       );
       setSaveStatus('saved');
     } catch (err) {
@@ -652,7 +578,7 @@ export const WorkoutView: React.FC = () => {
       );
       setActiveWorkout(updated);
       setIsGroupDialogOpen(false);
-      setSuccessNotice('Agrupamento criado com sucesso.');
+      setSuccessNotice('Exercícios agrupados.');
       setSaveStatus('saved');
     } catch (err) {
       setErrorMessage(workoutErrorMessage(err));
@@ -667,7 +593,7 @@ export const WorkoutView: React.FC = () => {
     try {
       const updated = await service.removeExerciseGroup(activeWorkout.id, groupId);
       setActiveWorkout(updated);
-      setSuccessNotice('Agrupamento removido.');
+      setSuccessNotice('Grupo desfeito.');
       setSaveStatus('saved');
     } catch (err) {
       setErrorMessage(workoutErrorMessage(err));
@@ -703,76 +629,39 @@ export const WorkoutView: React.FC = () => {
     }
   };
 
-  useEffect(() => {
-    if (isAddExerciseDialogOpen) {
-      exerciseLibService.initialize().then(() => {
-        exerciseLibService.getExercises().then(setLibraryExercises);
-      });
-    }
-  }, [isAddExerciseDialogOpen, exerciseLibService]);
-
-  const handleAddExerciseWithDetails = async (
-    exerciseId: string,
-    exerciseName: string,
-    targetRestSeconds = 90,
-  ) => {
-    if (!service || !activeWorkout || !exerciseName.trim()) return;
+  const handleAddExercises = async (chosen: readonly Exercise[]) => {
+    if (!service || !activeWorkout) return;
     setSaveStatus('saving');
     try {
-      const prevSets = await service.getPreviousExerciseSets(exerciseId);
-      const initialSets = [];
-      for (let i = 0; i < 3; i++) {
-        const p = prevSets?.[i] ?? prevSets?.[0];
-        initialSets.push({
-          weight: p?.weight,
-          reps: p?.reps ?? 10,
+      let updated = activeWorkout;
+      for (const exercise of chosen) {
+        const previous = await service.getPreviousExerciseSets(exercise.id);
+        if (previous) setPreviousSetsMap((map) => ({ ...map, [exercise.id]: previous }));
+        updated = await service.addExercise(activeWorkout.id, {
+          exerciseId: exercise.id,
+          exerciseName: exercise.name,
+          targetRestSeconds: exercise.defaultRestSeconds ?? 90,
+          initialSetsCount: 3,
+          initialSets: plannedSets(previous),
         });
       }
-
-      const updated = await service.addExercise(activeWorkout.id, {
-        exerciseId,
-        exerciseName: exerciseName.trim(),
-        targetRestSeconds,
-        initialSetsCount: 3,
-        initialSets,
-      });
-
-      if (prevSets && prevSets.length > 0) {
-        setPreviousSetsMap((prev) => ({ ...prev, [exerciseId]: prevSets }));
-        const perf = await service.getPreviousPerformance(exerciseId);
-        if (perf) {
-          setPreviousPerformances((prev) => ({ ...prev, [exerciseId]: perf }));
-        }
-      }
-
       setActiveWorkout(updated);
-      setNewExerciseName('');
-      setIsAddExerciseDialogOpen(false);
+      setPickerOpen(false);
       setSaveStatus('saved');
+      // Exercícios criados agora precisam estar no catálogo para trocar depois.
+      setLibraryExercises(await exerciseLibService.getExercises());
     } catch (err) {
       setErrorMessage(workoutErrorMessage(err));
       setSaveStatus('error');
     }
   };
 
-  // Handler: Add new exercise
-  const handleAddExercise = async () => {
-    if (!newExerciseName.trim()) return;
-    const matched = libraryExercises.find(
-      (e) => e.name.toLowerCase() === newExerciseName.trim().toLowerCase(),
-    );
-    if (matched) {
-      await handleAddExerciseWithDetails(
-        matched.id,
-        matched.name,
-        matched.defaultRestSeconds ?? 90,
-      );
-    } else {
-      await handleAddExerciseWithDetails(
-        newExerciseName.toLowerCase().replace(/\s+/g, '-'),
-        newExerciseName.trim(),
-        90,
-      );
+  const handleRemoveExercise = async (slotId: string) => {
+    if (!service || !activeWorkout) return;
+    try {
+      setActiveWorkout(await service.removeExercise(activeWorkout.id, slotId));
+    } catch (err) {
+      setErrorMessage(workoutErrorMessage(err));
     }
   };
 
@@ -792,8 +681,8 @@ export const WorkoutView: React.FC = () => {
         if (!isAndroidApk() && resumed.deadlineAt) {
           notificationAdapter.scheduleNotification({
             id: 1001,
-            title: 'Tempo de Descanso Concluído!',
-            body: 'Seu tempo de descanso acabou. Pronto para a próxima série?',
+            title: 'Descanso acabou',
+            body: 'Hora da próxima série.',
             scheduleAt: new Date(resumed.deadlineAt),
           });
         }
@@ -809,8 +698,8 @@ export const WorkoutView: React.FC = () => {
       if (!isAndroidApk() && updated.status === TimerStatus.RUNNING && updated.deadlineAt) {
         notificationAdapter.scheduleNotification({
           id: 1001,
-          title: 'Tempo de Descanso Concluído!',
-          body: 'Seu tempo de descanso acabou. Pronto para a próxima série?',
+          title: 'Descanso acabou',
+          body: 'Hora da próxima série.',
           scheduleAt: new Date(updated.deadlineAt),
         });
       }
@@ -849,693 +738,271 @@ export const WorkoutView: React.FC = () => {
     }
   };
 
-  // If a finished snapshot celebration is active
+  const discardDialog = (
+    <Dialog
+      isOpen={isDiscardDialogOpen}
+      onClose={() => setIsDiscardDialogOpen(false)}
+      title="Descartar este treino?"
+      description="As séries que você já marcou nele serão apagadas. Não dá para desfazer."
+      footer={
+        <>
+          <Button variant="secondary" onClick={() => setIsDiscardDialogOpen(false)}>
+            Voltar ao treino
+          </Button>
+          <Button
+            variant="danger"
+            onClick={handleDiscardWorkout}
+            data-testid="confirm-discard-workout"
+          >
+            Descartar
+          </Button>
+        </>
+      }
+    />
+  );
+
   if (completedSnapshot) {
+    const done = completedSnapshot.exercises.filter((exercise) =>
+      exercise.sets.some((set) => set.completed),
+    );
     return (
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 'var(--tita-space-4)',
-          maxWidth: '600px',
-          margin: '0 auto',
-        }}
-        data-testid="workout-completion-summary"
-      >
-        <Card
-          title={
-            <>
-              <TrophyIcon aria-hidden="true" /> Treino Concluído com Sucesso!
-            </>
-          }
-          subtitle={completedSnapshot.title}
-          style={{ border: '1px solid var(--tita-accent)' }}
-        >
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(3, 1fr)',
-              gap: 'var(--tita-space-3)',
-              margin: 'var(--tita-space-4) 0',
-              textAlign: 'center',
-            }}
-          >
-            <div
-              style={{
-                backgroundColor: 'var(--tita-surface-2)',
-                padding: 'var(--tita-space-3)',
-                borderRadius: 'var(--tita-radius-sm)',
-              }}
-            >
-              <div style={{ fontSize: 'var(--tita-text-xs)', color: 'var(--tita-text-muted)' }}>
-                Volume Total
-              </div>
-              <strong style={{ fontSize: 'var(--tita-text-xl)', color: 'var(--tita-accent)' }}>
-                {completedSnapshot.totalVolumeKg.toLocaleString('pt-BR')} kg
-              </strong>
-            </div>
-
-            <div
-              style={{
-                backgroundColor: 'var(--tita-surface-2)',
-                padding: 'var(--tita-space-3)',
-                borderRadius: 'var(--tita-radius-sm)',
-              }}
-            >
-              <div style={{ fontSize: 'var(--tita-text-xs)', color: 'var(--tita-text-muted)' }}>
-                Séries Válidas
-              </div>
-              <strong style={{ fontSize: 'var(--tita-text-xl)', color: 'var(--tita-text)' }}>
-                {completedSnapshot.completedSetsCount}
-              </strong>
-            </div>
-
-            <div
-              style={{
-                backgroundColor: 'var(--tita-surface-2)',
-                padding: 'var(--tita-space-3)',
-                borderRadius: 'var(--tita-radius-sm)',
-              }}
-            >
-              <div style={{ fontSize: 'var(--tita-text-xs)', color: 'var(--tita-text-muted)' }}>
-                Duração Ativa
-              </div>
-              <strong style={{ fontSize: 'var(--tita-text-xl)', color: 'var(--tita-text)' }}>
-                {Math.round(completedSnapshot.activeDurationMs / 60000)} min
-              </strong>
-            </div>
+      <div className="tita-workout-done" data-testid="workout-completion-summary">
+        <div>
+          <h1 className="tita-page-title">Treino salvo</h1>
+          <p>{completedSnapshot.title}</p>
+        </div>
+        <dl className="tita-facts" data-testid="completion-extra-stats">
+          <div>
+            <dt>Volume</dt>
+            <dd>{completedSnapshot.totalVolumeKg.toLocaleString('pt-BR')} kg</dd>
           </div>
-
-          <p data-testid="completion-extra-stats">
-            Exercícios concluídos:{' '}
-            {
-              completedSnapshot.exercises.filter((exercise) =>
-                exercise.sets.some((set) => set.completed),
-              ).length
-            }{' '}
-            · Repetições: {completedSnapshot.totalReps}
-          </p>
-          <nav
-            aria-label="Depois do treino"
-            style={{ display: 'flex', flexWrap: 'wrap', gap: '16px' }}
-          >
-            <Link to="/app/history">Ver histórico</Link>
-            <Link to="/app/progress">Ver progresso</Link>
-            <Link to="/app/routines">Ver próximas rotinas</Link>
-          </nav>
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'flex-end',
-              marginTop: 'var(--tita-space-4)',
-            }}
-          >
-            <Button variant="primary" onClick={() => setCompletedSnapshot(null)}>
-              Concluir e Voltar
-            </Button>
+          <div>
+            <dt>Séries</dt>
+            <dd>{completedSnapshot.completedSetsCount}</dd>
           </div>
-        </Card>
+          <div>
+            <dt>Repetições</dt>
+            <dd>{completedSnapshot.totalReps}</dd>
+          </div>
+          <div>
+            <dt>Duração</dt>
+            <dd>{Math.round(completedSnapshot.activeDurationMs / 60000)} min</dd>
+          </div>
+        </dl>
+        <ul>
+          {done.map((exercise, index) => (
+            <li key={`${exercise.exerciseId}-${index}`}>
+              <ExerciseThumb exerciseId={exercise.exerciseId} />
+              <div>
+                <strong>{builtinExerciseName(exercise.exerciseId, exercise.exerciseName)}</strong>
+                <span>
+                  {exercise.sets
+                    .filter((set) => set.completed)
+                    .map((set) => formatSet(exercise.exerciseId, set))
+                    .join(', ')}
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <Button size="lg" onClick={() => setCompletedSnapshot(null)}>
+          Concluir
+        </Button>
+        <nav aria-label="Depois do treino">
+          <Link to="/history">Ver histórico</Link>
+          <Link to="/progress">Ver progresso</Link>
+          <Link to="/routines">Ver rotinas</Link>
+        </nav>
       </div>
     );
   }
 
-  // If an unfinished workout was detected and needs Resume or Discard (REQ-4)
+  // Um treino aberto precisa ser retomado ou descartado antes de começar outro.
   if (unfinishedExisting) {
     return (
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 'var(--tita-space-4)',
-          maxWidth: '600px',
-          margin: '0 auto',
-        }}
-        data-testid="unfinished-workout-prompt"
-      >
-        <StatusBanner
-          type="warning"
-          title="Treino Inacabado Encontrado"
-          message={`Você possui uma sessão aberta: "${unfinishedExisting.title}". Conforme a regra de segurança, finalize ou descarte este treino antes de iniciar um novo.`}
-        />
-
-        <Card
-          title={unfinishedExisting.title}
-          subtitle={`Iniciado em ${new Date(unfinishedExisting.startedAt).toLocaleString()}`}
-          action={
-            <div style={{ display: 'flex', gap: 'var(--tita-space-2)' }}>
-              <Button variant="danger" size="sm" onClick={() => setIsDiscardDialogOpen(true)}>
-                Descartar
-              </Button>
-              <Button variant="primary" size="sm" onClick={handleResumeWorkout}>
-                Retomar Treino
-              </Button>
-            </div>
-          }
-        >
-          <p style={{ fontSize: 'var(--tita-text-sm)', color: 'var(--tita-text-muted)' }}>
-            Seus dados e séries permanecem preservados de forma segura na memória local do
-            dispositivo.
+      <div className="tita-workout-done" data-testid="unfinished-workout-prompt">
+        <div>
+          <h1 className="tita-page-title">Você tem um treino aberto</h1>
+          <p>
+            {unfinishedExisting.title}, iniciado em{' '}
+            {new Date(unfinishedExisting.startedAt).toLocaleString('pt-BR', {
+              day: 'numeric',
+              month: 'long',
+              hour: '2-digit',
+              minute: '2-digit',
+            })}
+            . Retome ou descarte antes de começar outro.
           </p>
-        </Card>
-
-        {/* Discard Confirmation Dialog */}
-        <Dialog
-          isOpen={isDiscardDialogOpen}
-          onClose={() => setIsDiscardDialogOpen(false)}
-          title="Descartar Sessão de Treino?"
-          description="Tem certeza que deseja descartar este treino? Os dados não finalizados desta sessão serão apagados."
-          footer={
-            <>
-              <Button variant="secondary" onClick={() => setIsDiscardDialogOpen(false)}>
-                Cancelar
-              </Button>
-              <Button variant="danger" onClick={handleDiscardWorkout}>
-                Sim, Descartar
-              </Button>
-            </>
-          }
-        />
+        </div>
+        <Button size="lg" onClick={handleResumeWorkout}>
+          Retomar treino
+        </Button>
+        <Button variant="danger" onClick={() => setIsDiscardDialogOpen(true)}>
+          Descartar
+        </Button>
+        {discardDialog}
       </div>
     );
   }
 
-  // If no active workout session is underway
   if (!activeWorkout) {
     return (
-      <HomeTrainingSummary
-        onStart={() => handleStartWorkout('Treino Rápido')}
-        onStartRoutine={(routine: Routine) => {
-          if (!service) return;
-          void startRoutineWorkout(routine, service, exerciseLibService)
-            .then((result) => {
-              if (result.type === 'started') {
-                setActiveWorkout(result.workout);
-                serviceWorkerManager.notifyActiveWorkoutChanged(true);
-              } else if (result.type === 'mustResume') {
-                setUnfinishedExisting(result.existing);
-              } else {
-                setErrorMessage(workoutErrorMessage(result.error));
-              }
-            })
-            .catch((error: unknown) =>
-              setErrorMessage(error instanceof Error ? error.message : 'Erro ao iniciar rotina.'),
-            );
-        }}
-        startDisabled={!service}
-        error={errorMessage}
-        onDismissError={() => setErrorMessage(null)}
-      />
+      <>
+        <HomeTrainingSummary
+          onStart={() => setPickerOpen(true)}
+          onStartRoutine={(routine: Routine) => {
+            if (!service) return;
+            void startRoutineWorkout(routine, service, exerciseLibService)
+              .then(async (result) => {
+                if (result.type === 'started') {
+                  setActiveWorkout(result.workout);
+                  serviceWorkerManager.notifyActiveWorkoutChanged(true);
+                  await loadReferences(service, result.workout);
+                } else if (result.type === 'mustResume') {
+                  setUnfinishedExisting(result.existing);
+                } else {
+                  setErrorMessage(workoutErrorMessage(result.error));
+                }
+              })
+              .catch((error: unknown) =>
+                setErrorMessage(error instanceof Error ? error.message : 'Erro ao iniciar rotina.'),
+              );
+          }}
+          startDisabled={!service}
+          error={errorMessage}
+          onDismissError={() => setErrorMessage(null)}
+        />
+        <ExercisePicker
+          isOpen={pickerOpen}
+          onClose={() => setPickerOpen(false)}
+          onConfirm={handleStartWorkout}
+        />
+      </>
     );
   }
 
-  // Active workout is IN_PROGRESS or PAUSED
   const isPaused = activeWorkout.status === WorkoutStatus.PAUSED;
   const totalCompletedSets = activeWorkout.exercises.reduce(
     (count, ex) => count + ex.sets.filter((s) => s.completed).length,
     0,
   );
   const totalSetsCount = activeWorkout.exercises.reduce((count, ex) => count + ex.sets.length, 0);
-  const renderExerciseSlot = (exerciseSlot: ActiveWorkoutExercise, isGrouped: boolean) => (
-    <div
-      key={exerciseSlot.id}
-      style={{ display: 'flex', flexDirection: 'column', gap: 'var(--tita-space-2)' }}
-    >
-      {/* Progression Suggestion Card */}
-      {progressionSuggestions[exerciseSlot.exerciseId] && (
-        <ProgressionSuggestionCard
-          suggestion={progressionSuggestions[exerciseSlot.exerciseId]!}
-          onApply={handleApplySuggestion}
-          onIgnore={() => handleIgnoreSuggestion(exerciseSlot.exerciseId)}
-        />
-      )}
+  const groups = activeWorkout.groups ?? [];
+  const catalogOf = (exerciseId: string) =>
+    libraryExercises.find((exercise) => exercise.id === substitutionCatalogId(exerciseId));
 
-      <Card
-        title={builtinExerciseName(exerciseSlot.exerciseId, exerciseSlot.exerciseName)}
-        subtitle={
-          previousPerformances[exerciseSlot.exerciseId]
-            ? `Anterior: ${previousPerformances[exerciseSlot.exerciseId]}`
-            : `Descanso alvo: ${exerciseSlot.targetRestSeconds ?? 90}s`
-        }
-        action={
-          <div style={{ display: 'flex', gap: 'var(--tita-space-1)', flexShrink: 0 }}>
-            {
-              <AnchoredMenu
-                className="tita-exercise-options"
-                label={`Opções de ${builtinExerciseName(exerciseSlot.exerciseId, exerciseSlot.exerciseName)}`}
-              >
-                <div>
-                  <HelpAction
-                    screen="workout"
-                    getContext={() =>
-                      workoutHelpContext(
-                        exerciseSlot,
-                        previousSetsMap[exerciseSlot.exerciseId],
-                        progressionSuggestions[exerciseSlot.exerciseId],
-                      )
-                    }
-                  />
-                  {exerciseSlot.sets.some((s) => !s.completed) &&
-                    libraryExercises.some(
-                      (e) => e.id === substitutionCatalogId(exerciseSlot.exerciseId),
-                    ) && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={(event) => {
-                          event.currentTarget.closest('details')?.removeAttribute('open');
-                          setSubstitutionSlotId(exerciseSlot.id);
-                        }}
-                      >
-                        Trocar exercício
-                      </Button>
-                    )}
-                  {!isGrouped && activeWorkout && activeWorkout.exercises.length > 1 && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={(event) => {
-                        event.currentTarget.closest('details')?.removeAttribute('open');
-                        handleOpenGroupDialog(exerciseSlot.id);
-                      }}
-                      aria-label={`Criar agrupamento com ${builtinExerciseName(exerciseSlot.exerciseId, exerciseSlot.exerciseName)}`}
-                      data-testid={`create-group-btn-${exerciseSlot.id}`}
-                    >
-                      + Superset
-                    </Button>
-                  )}
-                </div>
-              </AnchoredMenu>
-            }
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => handleAddSet(exerciseSlot.id)}
-              aria-label={`Adicionar série em ${builtinExerciseName(exerciseSlot.exerciseId, exerciseSlot.exerciseName)}`}
-            >
-              + Série
-            </Button>
-          </div>
-        }
+  const renderExercise = (slot: ActiveWorkoutExercise, isGrouped: boolean) => (
+    <WorkoutExercise
+      key={slot.id}
+      slot={slot}
+      isCardio={catalogOf(slot.exerciseId)?.category === 'Cardio'}
+      previousSets={previousSetsMap[slot.exerciseId]}
+      suggestion={progressionSuggestions[slot.exerciseId]}
+      settings={advancedSettings}
+      canSubstitute={
+        slot.sets.some((set) => !set.completed) && catalogOf(slot.exerciseId) !== undefined
+      }
+      canGroup={!isGrouped && activeWorkout.exercises.length > 1}
+      onUpdateSet={(setId, updates) => void handleUpdateSet(slot.id, setId, updates)}
+      onAddSet={() => void handleAddSet(slot.id)}
+      onRemoveSet={(setId) => void handleRemoveSet(slot.id, setId)}
+      onSubstitute={() => setSubstitutionSlotId(slot.id)}
+      onGroup={() => handleOpenGroupDialog(slot.id)}
+      onRemove={() => void handleRemoveExercise(slot.id)}
+      onApplySuggestion={handleApplySuggestion}
+      onIgnoreSuggestion={() => handleIgnoreSuggestion(slot.exerciseId)}
+    />
+  );
+
+  const renderedGroups = new Set<string>();
+  const exerciseList = activeWorkout.exercises.map((slot) => {
+    const group = groups.find((item) => item.exerciseSlotIds.includes(slot.id));
+    if (!group) return renderExercise(slot, false);
+    if (renderedGroups.has(group.id)) return null;
+    renderedGroups.add(group.id);
+    const slots = group.exerciseSlotIds
+      .map((id) => activeWorkout.exercises.find((item) => item.id === id))
+      .filter((item): item is ActiveWorkoutExercise => Boolean(item));
+    return (
+      <div
+        key={group.id}
+        className="tita-workout-group"
+        data-testid={`exercise-group-container-${group.id}`}
       >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--tita-space-1)' }}>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'auto 1fr 1fr 52px',
-              padding: 'var(--tita-space-2)',
-              fontSize: 'var(--tita-text-xs)',
-              fontWeight: 'var(--tita-weight-bold)',
-              color: 'var(--tita-text-muted)',
-              textTransform: 'uppercase',
-            }}
-          >
-            <span style={{ minWidth: '40px', textAlign: 'center' }}>#</span>
-            <span style={{ textAlign: 'center' }}>Carga (kg)</span>
-            <span style={{ textAlign: 'center' }}>Reps</span>
-            <span style={{ textAlign: 'center' }}>Status</span>
+        <header>
+          <div>
+            <strong data-testid={`group-badge-${group.id}`}>{GROUP_LABELS[group.type]}</strong>
+            <p>Descanso de {formatDuration(group.restAfterSeconds ?? 60)} depois da rodada</p>
           </div>
+          <Button
+            variant="ghost"
+            onClick={() => handleRemoveGroup(group.id)}
+            aria-label="Desagrupar exercícios"
+            data-testid={`ungroup-btn-${group.id}`}
+          >
+            Desagrupar
+          </Button>
+        </header>
+        {slots.map((item) => renderExercise(item, true))}
+      </div>
+    );
+  });
 
-          {exerciseSlot.sets.map((set) => {
-            const prevSet =
-              previousSetsMap[exerciseSlot.exerciseId]?.find(
-                (s) => s.setNumber === set.setNumber,
-              ) ?? previousSetsMap[exerciseSlot.exerciseId]?.[0];
-            const prevPerfStr =
-              prevSet && prevSet.weight !== undefined
-                ? `${prevSet.weight.toLocaleString('pt-BR')} kg × ${prevSet.reps ?? 0}`
-                : previousPerformances[exerciseSlot.exerciseId];
-
-            const sugg = progressionSuggestions[exerciseSlot.exerciseId];
-            const targetSet = sugg?.suggestedSets.find((s) => s.setNumber === set.setNumber);
-            const targetPerfStr = targetSet
-              ? `${targetSet.weight.toLocaleString('pt-BR')} kg × ${targetSet.reps}`
-              : undefined;
-
-            return (
-              <div
-                key={set.id}
-                style={{ display: 'flex', alignItems: 'center', gap: '4px' }}
-                data-testid={`set-row-container-${set.setNumber}`}
-              >
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <SetRow
-                    setNumber={set.setNumber}
-                    type={set.type}
-                    weight={set.weight}
-                    reps={set.reps}
-                    rir={set.rir}
-                    rpe={set.rpe}
-                    tempo={set.tempo}
-                    notes={set.notes}
-                    durationSeconds={set.durationSeconds}
-                    distanceMeters={set.distanceMeters}
-                    completed={set.completed}
-                    onInvalidCommit={() =>
-                      handleUpdateSet(exerciseSlot.id, set.id, { completed: false })
-                    }
-                    previousPerformance={prevPerfStr}
-                    targetPerformance={targetPerfStr}
-                    onRemove={
-                      exerciseSlot.sets.length > 1
-                        ? () => handleRemoveSet(exerciseSlot.id, set.id)
-                        : undefined
-                    }
-                    weightStep={2.5}
-                    showAdvanced={advancedSettings.enabled}
-                    showSetType={advancedSettings.showSetType}
-                    showRpe={advancedSettings.showRpe}
-                    showRir={advancedSettings.showRir}
-                    showTempo={advancedSettings.showTempo}
-                    showNotes={advancedSettings.showNotes}
-                    showDuration={advancedSettings.showDuration}
-                    showDistance={advancedSettings.showDistance}
-                    onWeightChange={(w) => handleUpdateSet(exerciseSlot.id, set.id, { weight: w })}
-                    onRepsChange={(r) => handleUpdateSet(exerciseSlot.id, set.id, { reps: r })}
-                    onTypeChange={(t) => handleUpdateSet(exerciseSlot.id, set.id, { type: t })}
-                    onRpeChange={(rpe) => handleUpdateSet(exerciseSlot.id, set.id, { rpe })}
-                    onRirChange={(rir) => handleUpdateSet(exerciseSlot.id, set.id, { rir })}
-                    onTempoChange={(tempo) => handleUpdateSet(exerciseSlot.id, set.id, { tempo })}
-                    onNotesChange={(notes) => handleUpdateSet(exerciseSlot.id, set.id, { notes })}
-                    onDurationChange={(durationSeconds) =>
-                      handleUpdateSet(exerciseSlot.id, set.id, { durationSeconds })
-                    }
-                    onDistanceChange={(distanceMeters) =>
-                      handleUpdateSet(exerciseSlot.id, set.id, { distanceMeters })
-                    }
-                    onToggleComplete={() =>
-                      handleUpdateSet(exerciseSlot.id, set.id, { completed: !set.completed })
-                    }
-                  />
-                </div>
-              </div>
-            );
-          })}
-
-          {/* Contextual Inline Rest Timer next to completed sets (Single contextual instance) */}
-          {(() => {
-            const isTargetSlotForInlineTimer = activeExerciseSlotId
-              ? exerciseSlot.id === activeExerciseSlotId
-              : activeWorkout.exercises[0]?.id === exerciseSlot.id;
-
-            if (
-              !timer ||
-              (timer.status !== TimerStatus.RUNNING && timer.status !== TimerStatus.PAUSED) ||
-              !isTargetSlotForInlineTimer
-            ) {
-              return null;
-            }
-
-            const formattedTime = `${String(Math.floor(timerRemainingSeconds / 60)).padStart(2, '0')}:${String(timerRemainingSeconds % 60).padStart(2, '0')}`;
-
-            return (
-              <div
-                role="timer"
-                aria-label={`Temporizador de descanso: ${formattedTime}`}
-                style={{
-                  marginTop: 'var(--tita-space-3)',
-                  padding: 'var(--tita-space-3) var(--tita-space-4)',
-                  backgroundColor: 'rgba(16, 185, 129, 0.08)',
-                  border: '1px solid rgba(16, 185, 129, 0.3)',
-                  borderRadius: 'var(--tita-radius-md)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 'var(--tita-space-2)',
-                }}
-                data-testid="rest-timer-display"
-              >
-                {/* Polite live region for assistive technologies */}
-                <div
-                  aria-live="polite"
-                  aria-atomic="true"
-                  className="sr-only"
-                  data-testid="timer-announcer"
-                >
-                  {timerAnnouncement}
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--tita-space-2)' }}>
-                  <span style={{ fontSize: '18px' }}>⏱</span>
-                  <div>
-                    <div
-                      style={{
-                        fontFamily: 'var(--tita-font-display)',
-                        fontSize: 'var(--tita-text-xl)',
-                        fontWeight: 'var(--tita-weight-bold)',
-                        color: 'var(--tita-accent)',
-                        fontVariantNumeric: 'tabular-nums',
-                        lineHeight: 1,
-                      }}
-                    >
-                      {String(Math.floor(timerRemainingSeconds / 60)).padStart(2, '0')}:
-                      {String(timerRemainingSeconds % 60).padStart(2, '0')}
-                    </div>
-                    <span style={{ fontSize: '10px', color: 'var(--tita-text-muted)' }}>
-                      Descanso entre séries
-                    </span>
-                  </div>
-                </div>
-                <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-                  <button
-                    type="button"
-                    onClick={() => handleAddTimerSeconds(-15)}
-                    style={{
-                      padding: '4px 8px',
-                      borderRadius: 'var(--tita-radius-sm)',
-                      border: '1px solid var(--tita-border)',
-                      backgroundColor: 'var(--tita-surface-2)',
-                      color: 'var(--tita-text)',
-                      fontSize: '12px',
-                      fontWeight: 'bold',
-                      cursor: 'pointer',
-                      minHeight: '36px',
-                    }}
-                    aria-label="Diminuir 15 segundos do descanso"
-                  >
-                    -15s
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleAddTimerSeconds(15)}
-                    style={{
-                      padding: '4px 8px',
-                      borderRadius: 'var(--tita-radius-sm)',
-                      border: '1px solid var(--tita-border)',
-                      backgroundColor: 'var(--tita-surface-2)',
-                      color: 'var(--tita-text)',
-                      fontSize: '12px',
-                      fontWeight: 'bold',
-                      cursor: 'pointer',
-                      minHeight: '36px',
-                    }}
-                    aria-label="Adicionar 15 segundos ao descanso"
-                  >
-                    +15s
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleSkipTimer}
-                    style={{
-                      padding: '4px 10px',
-                      borderRadius: 'var(--tita-radius-sm)',
-                      border: '1px solid var(--tita-border)',
-                      backgroundColor: 'var(--tita-surface-2)',
-                      color: 'var(--tita-text-muted)',
-                      fontSize: '12px',
-                      fontWeight: 'bold',
-                      cursor: 'pointer',
-                      minHeight: '36px',
-                    }}
-                    aria-label="Pular descanso"
-                  >
-                    Pular
-                  </button>
-                </div>
-              </div>
-            );
-          })()}
-        </div>
-      </Card>
-    </div>
-  );
-
-  const totalVolumeKg = activeWorkout.exercises.reduce(
-    (acc, ex) =>
-      acc +
-      ex.sets.reduce((setAcc, s) => {
-        if (s.completed && s.weight && s.reps) {
-          return setAcc + s.weight * s.reps;
-        }
-        return setAcc;
-      }, 0),
-    0,
-  );
+  const resting =
+    timer?.status === TimerStatus.RUNNING ||
+    (timer?.status === TimerStatus.PAUSED && timerRemainingSeconds > 0);
 
   return (
-    <div
-      className="tita-active-workout-layout"
-      data-testid="active-workout-session"
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 'var(--tita-space-4)',
-        width: '100%',
-        maxWidth: 'var(--tita-workstation-max-width)',
-        margin: '0 auto',
-      }}
-    >
-      {/* Minimized Focus Mode Banner */}
-      {focusModeMinimized && (
-        <div
-          style={{
-            position: 'sticky',
-            top: 0,
-            zIndex: 30,
-            padding: '10px 16px',
-            backgroundColor: 'rgba(16, 185, 129, 0.15)',
-            border: '1px solid rgba(16, 185, 129, 0.3)',
-            borderRadius: 'var(--tita-radius-sm)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            marginBottom: 'var(--tita-space-3)',
-          }}
-          data-testid="focus-mode-minimized-banner"
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ fontSize: '14px' }}>🟢</span>
-            <span style={{ fontSize: '12px', fontWeight: 'bold', color: 'var(--tita-accent)' }}>
-              Treino em Andamento: {totalCompletedSets}/{totalSetsCount} séries
+    <div className="tita-workout" data-testid="active-workout-session">
+      <div className="tita-workout__main">
+        {focusModeMinimized && (
+          <div className="tita-workout__resume" data-testid="focus-mode-minimized-banner">
+            <span>
+              Treino aberto, {totalCompletedSets} de {totalSetsCount} séries
             </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setFocusModeMinimized(false)}
-            style={{
-              padding: '6px 14px',
-              backgroundColor: 'var(--tita-primary)',
-              color: '#ffffff',
-              border: 'none',
-              borderRadius: 'var(--tita-radius-sm)',
-              fontSize: '12px',
-              fontWeight: 'bold',
-              cursor: 'pointer',
-            }}
-            data-testid="resume-focus-mode-btn"
-          >
-            Retomar Foco
-          </button>
-        </div>
-      )}
-      {/* Column 1: Workout Queue Sidebar (Desktop only) */}
-      <aside className="tita-workout-queue-col">
-        <div
-          style={{
-            backgroundColor: 'var(--tita-surface)',
-            border: '1px solid var(--tita-border)',
-            borderRadius: 'var(--tita-radius-md)',
-            padding: 'var(--tita-space-4)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 'var(--tita-space-3)',
-            position: 'sticky',
-            top: 'var(--tita-space-4)',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <h3
-              style={{
-                fontSize: 'var(--tita-text-xs)',
-                fontWeight: 'var(--tita-weight-bold)',
-                textTransform: 'uppercase',
-                letterSpacing: '0.04em',
-                color: 'var(--tita-text-muted)',
-              }}
+            <Button
+              onClick={() => setFocusModeMinimized(false)}
+              data-testid="resume-focus-mode-btn"
             >
-              Roteiro da Sessão
-            </h3>
-            <span
-              className="tita-num"
-              style={{
-                fontSize: '12px',
-                color: 'var(--tita-accent)',
-                fontWeight: 'bold',
-              }}
+              Voltar ao treino
+            </Button>
+          </div>
+        )}
+        <header className="tita-workout__head">
+          <div>
+            <h1 className="tita-page-title">{activeWorkout.title}</h1>
+            <p>
+              {isPaused
+                ? 'Pausado'
+                : `Começou às ${new Date(activeWorkout.startedAt).toLocaleTimeString('pt-BR', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}`}
+              {', '}
+              <span data-testid="save-status-indicator" data-state={saveStatus}>
+                {saveStatus === 'saving'
+                  ? 'salvando...'
+                  : saveStatus === 'error'
+                    ? 'erro ao salvar'
+                    : 'tudo salvo'}
+              </span>
+            </p>
+          </div>
+          {isPaused && <Button onClick={handleResumeWorkout}>Retomar</Button>}
+          <AnchoredMenu label="Opções do treino" className="tita-workout__menu">
+            {!isPaused && <button onClick={handlePauseWorkout}>Pausar treino</button>}
+            <button onClick={() => setFocusModeMinimized(true)} data-testid="leave-focus-mode">
+              Usar o resto do app
+            </button>
+            <button
+              onClick={() => setIsDiscardDialogOpen(true)}
+              data-testid="discard-workout-button"
             >
-              {totalCompletedSets}/{totalSetsCount}
-            </span>
-          </div>
+              Descartar treino
+            </button>
+          </AnchoredMenu>
+        </header>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            {activeWorkout.exercises.map((slot, idx) => {
-              const completedCount = slot.sets.filter((s) => s.completed).length;
-              const isAllDone = completedCount === slot.sets.length && slot.sets.length > 0;
-              return (
-                <div
-                  key={slot.id}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '8px 10px',
-                    borderRadius: 'var(--tita-radius-sm)',
-                    backgroundColor: isAllDone
-                      ? 'rgba(16, 185, 129, 0.08)'
-                      : 'var(--tita-surface-2)',
-                    border: `1px solid ${isAllDone ? 'rgba(16, 185, 129, 0.25)' : 'var(--tita-border)'}`,
-                    fontSize: '12px',
-                  }}
-                >
-                  <span
-                    style={{
-                      fontWeight: isAllDone ? '600' : '500',
-                      color: isAllDone ? 'var(--tita-text)' : 'var(--tita-text-secondary)',
-                      whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      maxWidth: '130px',
-                    }}
-                    title={builtinExerciseName(slot.exerciseId, slot.exerciseName)}
-                  >
-                    {idx + 1}. {builtinExerciseName(slot.exerciseId, slot.exerciseName)}
-                  </span>
-                  <span
-                    className="tita-num"
-                    style={{
-                      fontSize: '11px',
-                      color: isAllDone ? 'var(--tita-accent)' : 'var(--tita-text-muted)',
-                      fontWeight: 'bold',
-                    }}
-                  >
-                    {isAllDone ? '✓' : `${completedCount}/${slot.sets.length}`}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => setIsAddExerciseDialogOpen(true)}
-            style={{ width: '100%', marginTop: '4px' }}
-          >
-            + Adicionar Exercício
-          </Button>
-        </div>
-      </aside>
-
-      {/* Column 2: Center Workout Area */}
-      <div
-        className="tita-workout-center-col"
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 'var(--tita-space-4)',
-          flex: 1,
-          minWidth: 0,
-        }}
-      >
-        {/* Error Banner */}
         {timerWarning && (
           <StatusBanner
             type="warning"
@@ -1555,8 +1022,6 @@ export const WorkoutView: React.FC = () => {
             onDismiss={() => setErrorMessage(null)}
           />
         )}
-
-        {/* Success Banner */}
         {successNotice && (
           <StatusBanner
             type="success"
@@ -1565,330 +1030,68 @@ export const WorkoutView: React.FC = () => {
           />
         )}
 
-        {/* Header Card */}
-        <Card
-          title={
-            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--tita-space-2)' }}>
-              <span>{activeWorkout.title}</span>
-              {isPaused && (
-                <span
-                  style={{
-                    fontSize: 'var(--tita-text-xs)',
-                    backgroundColor: 'var(--tita-warning-bg)',
-                    color: 'var(--tita-warning)',
-                    padding: '2px 6px',
-                    borderRadius: 'var(--tita-radius-sm)',
-                    fontWeight: 'var(--tita-weight-bold)',
-                  }}
-                >
-                  PAUSADO
-                </span>
-              )}
-            </div>
-          }
-          subtitle={
-            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--tita-space-2)' }}>
-              <span>Iniciado às {new Date(activeWorkout.startedAt).toLocaleTimeString()}</span>
-              <span>•</span>
-              <span
-                style={{
-                  color:
-                    saveStatus === 'error'
-                      ? 'var(--tita-error)'
-                      : saveStatus === 'saving'
-                        ? 'var(--tita-warning)'
-                        : 'var(--tita-success)',
-                  fontWeight: 'var(--tita-weight-medium)',
-                }}
-                data-testid="save-status-indicator"
-              >
-                {saveStatus === 'saving'
-                  ? 'Salvando...'
-                  : saveStatus === 'error'
-                    ? 'Erro ao salvar'
-                    : 'Salvo ✓'}
-              </span>
-            </div>
-          }
-          action={
-            <div style={{ display: 'flex', gap: 'var(--tita-space-2)' }}>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={isPaused ? handleResumeWorkout : handlePauseWorkout}
-              >
-                {isPaused ? 'Retomar' : 'Pausar'}
-              </Button>
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => setIsFinalizeDialogOpen(true)}
-                data-testid="finalize-workout-button"
-              >
-                Finalizar
-              </Button>
-            </div>
-          }
-        >
-          <div
-            style={{
-              display: 'flex',
-              gap: 'var(--tita-space-4)',
-              marginTop: 'var(--tita-space-2)',
-            }}
-          >
-            <div style={{ fontSize: 'var(--tita-text-sm)', color: 'var(--tita-text-muted)' }}>
-              Séries Concluídas:{' '}
-              <strong style={{ color: 'var(--tita-text)' }} data-testid="completed-sets-counter">
-                {totalCompletedSets} / {totalSetsCount}
-              </strong>
-            </div>
-          </div>
-        </Card>
+        {exerciseList}
 
-        {/* Exercise List & Grouped Work Containers */}
-        {(() => {
-          const groups = activeWorkout.groups ?? [];
-          const renderedGroupIds = new Set<string>();
-
-          return activeWorkout.exercises.map((exerciseSlot) => {
-            const group = groups.find((g) => g.exerciseSlotIds.includes(exerciseSlot.id));
-            if (group) {
-              if (renderedGroupIds.has(group.id)) {
-                return null;
-              }
-              renderedGroupIds.add(group.id);
-              const groupSlots = group.exerciseSlotIds
-                .map((id) => activeWorkout.exercises.find((e) => e.id === id))
-                .filter((e): e is NonNullable<typeof e> => Boolean(e));
-
-              return (
-                <div
-                  key={group.id}
-                  style={{
-                    borderLeft: '4px solid var(--tita-accent)',
-                    backgroundColor: 'var(--tita-surface-2)',
-                    borderRadius: 'var(--tita-radius-md)',
-                    padding: 'var(--tita-space-3)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 'var(--tita-space-3)',
-                    marginBottom: 'var(--tita-space-2)',
-                  }}
-                  data-testid={`exercise-group-container-${group.id}`}
-                >
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      flexWrap: 'wrap',
-                      gap: 'var(--tita-space-2)',
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span
-                        style={{
-                          fontWeight: 'bold',
-                          fontSize: '11px',
-                          padding: '3px 8px',
-                          borderRadius: '12px',
-                          backgroundColor: 'var(--tita-accent)',
-                          color: '#ffffff',
-                          textTransform: 'uppercase',
-                        }}
-                        data-testid={`group-badge-${group.id}`}
-                      >
-                        {group.type}
-                      </span>
-                      <span style={{ fontSize: '12px', color: 'var(--tita-text-muted)' }}>
-                        {groupSlots.length} exercícios agrupados • Descanso entre rodadas:{' '}
-                        {group.restAfterSeconds ?? 60}s
-                      </span>
-                    </div>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => handleRemoveGroup(group.id)}
-                      aria-label="Desagrupar exercícios"
-                      data-testid={`ungroup-btn-${group.id}`}
-                    >
-                      Desagrupar
-                    </Button>
-                  </div>
-                  <div
-                    style={{ display: 'flex', flexDirection: 'column', gap: 'var(--tita-space-3)' }}
-                  >
-                    {groupSlots.map((slot) => renderExerciseSlot(slot, true))}
-                  </div>
-                </div>
-              );
-            }
-
-            return renderExerciseSlot(exerciseSlot, false);
-          });
-        })()}
-
-        {/* Add Exercise & Discard Actions */}
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            marginTop: 'var(--tita-space-2)',
-          }}
-        >
-          <Button variant="secondary" onClick={() => setIsAddExerciseDialogOpen(true)}>
-            + Adicionar Exercício
-          </Button>
+        <div className="tita-workout__end">
           <Button
-            variant="danger"
-            size="sm"
-            onClick={() => setIsDiscardDialogOpen(true)}
-            data-testid="discard-workout-button"
+            size="lg"
+            variant="secondary"
+            onClick={() => setPickerOpen(true)}
+            data-testid="add-exercise-to-workout"
+            leftIcon={<PlusIcon size={20} />}
           >
-            Descartar Treino
+            Adicionar exercício
           </Button>
         </div>
+
+        <WorkoutBar
+          done={totalCompletedSets}
+          total={totalSetsCount}
+          resting={resting}
+          timerPaused={timer?.status === TimerStatus.PAUSED}
+          remaining={timerRemainingSeconds}
+          restTotal={timer?.durationSeconds ?? 0}
+          announcement={timerAnnouncement}
+          onAdd={(seconds) => void handleAddTimerSeconds(seconds)}
+          onToggleTimer={() => void handleToggleTimer()}
+          onSkip={() => void handleSkipTimer()}
+          onFinalize={() => setIsFinalizeDialogOpen(true)}
+        />
       </div>
 
-      {/* Column 3: Performance HUD (Desktop only) */}
-      <aside className="tita-workout-hud-col">
-        <DesktopWorkoutHud
-          remainingSeconds={timerRemainingSeconds}
-          timerStatus={
-            timer?.status === TimerStatus.RUNNING
-              ? 'RUNNING'
-              : timer?.status === TimerStatus.PAUSED
-                ? 'PAUSED'
-                : 'IDLE'
-          }
-          completedSetsCount={totalCompletedSets}
-          totalSetsCount={totalSetsCount}
-          onTimerAdd30={() => handleAddTimerSeconds(30)}
-          onFinalize={() => setIsFinalizeDialogOpen(true)}
-          onPauseResume={isPaused ? handleResumeWorkout : handlePauseWorkout}
-          isPaused={isPaused}
-          totalVolumeKg={totalVolumeKg}
-        />
-      </aside>
-
-      <MobileWorkoutHud
-        remainingSeconds={timerRemainingSeconds}
-        timerStatus={
-          timer?.status === TimerStatus.RUNNING
-            ? 'RUNNING'
-            : timer?.status === TimerStatus.PAUSED
-              ? 'PAUSED'
-              : 'IDLE'
-        }
-        completedSetsCount={totalCompletedSets}
-        totalSetsCount={totalSetsCount}
-        onTimerAdd30={() => handleAddTimerSeconds(30)}
-        onFinalize={() => setIsFinalizeDialogOpen(true)}
-        onPauseResume={isPaused ? handleResumeWorkout : handlePauseWorkout}
-        isPaused={isPaused}
-        onMinimize={() => setFocusModeMinimized(true)}
-      />
-
-      {/* Dialog: Add Exercise */}
-      <Dialog
-        isOpen={isAddExerciseDialogOpen}
-        onClose={() => setIsAddExerciseDialogOpen(false)}
-        title="Adicionar Exercício"
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setIsAddExerciseDialogOpen(false)}>
-              Cancelar
-            </Button>
-            <Button
-              variant="primary"
-              disabled={!newExerciseName.trim()}
-              onClick={handleAddExercise}
-            >
-              Adicionar
-            </Button>
-          </>
-        }
-      >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--tita-space-3)' }}>
-          <label
-            htmlFor="new-exercise-input"
-            style={{ fontSize: 'var(--tita-text-sm)', color: 'var(--tita-text-muted)' }}
-          >
-            Buscar na Biblioteca ou Digitar Nome:
-          </label>
-          <input
-            id="new-exercise-input"
-            value={newExerciseName}
-            onChange={(e) => setNewExerciseName(e.target.value)}
-            placeholder="Ex: Supino Inclinado com Halteres"
-            style={{
-              height: 'var(--tita-touch-min)',
-              backgroundColor: 'var(--tita-surface-2)',
-              color: 'var(--tita-text)',
-              border: '1px solid var(--tita-border)',
-              borderRadius: 'var(--tita-radius-sm)',
-              padding: '0 var(--tita-space-3)',
-              fontSize: 'var(--tita-text-base)',
-            }}
-          />
-
-          {/* Quick suggestions from Exercise Library */}
-          <div
-            style={{
-              maxHeight: '180px',
-              overflowY: 'auto',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '4px',
-            }}
-          >
-            {libraryExercises
-              .filter(
-                (ex) =>
-                  !newExerciseName.trim() ||
-                  ex.name.toLowerCase().includes(newExerciseName.toLowerCase()) ||
-                  ex.aliases.some((a) => a.toLowerCase().includes(newExerciseName.toLowerCase())),
-              )
-              .slice(0, 8)
-              .map((ex) => (
-                <div
-                  key={ex.id}
-                  onClick={() =>
-                    handleAddExerciseWithDetails(ex.id, ex.name, ex.defaultRestSeconds ?? 90)
-                  }
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    padding: '8px 12px',
-                    borderRadius: 'var(--tita-radius-sm)',
-                    backgroundColor: 'var(--tita-surface)',
-                    border: '1px solid var(--tita-border)',
-                    cursor: 'pointer',
-                    fontSize: 'var(--tita-text-sm)',
+      <aside className="tita-workout__queue" aria-label="Exercícios deste treino">
+        <h2>Neste treino</h2>
+        <ol>
+          {activeWorkout.exercises.map((slot) => {
+            const done = slot.sets.filter((set) => set.completed).length;
+            return (
+              <li key={slot.id}>
+                <a
+                  href={`#exercicio-${slot.id}`}
+                  data-done={done === slot.sets.length || undefined}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    document.getElementById(`exercicio-${slot.id}`)?.scrollIntoView();
                   }}
                 >
-                  <div>
-                    <span style={{ fontWeight: 'bold' }}>{ex.name}</span>
-                    <span
-                      style={{
-                        fontSize: '11px',
-                        color: 'var(--tita-text-muted)',
-                        marginLeft: '6px',
-                      }}
-                    >
-                      ({ex.primaryMuscle} • {ex.equipment})
-                    </span>
-                  </div>
-                  <Button size="sm" variant="ghost">
-                    + Adicionar
-                  </Button>
-                </div>
-              ))}
-          </div>
-        </div>
-      </Dialog>
+                  <ExerciseThumb exerciseId={slot.exerciseId} />
+                  <span>{builtinExerciseName(slot.exerciseId, slot.exerciseName)}</span>
+                  <span>
+                    {done}/{slot.sets.length}
+                  </span>
+                </a>
+              </li>
+            );
+          })}
+        </ol>
+      </aside>
+
+      <ExercisePicker
+        isOpen={pickerOpen}
+        onClose={() => setPickerOpen(false)}
+        onConfirm={handleAddExercises}
+        excludedIds={activeWorkout.exercises.map((slot) => slot.exerciseId)}
+      />
 
       {substitutionSlotId && activeWorkout.exercises.find((s) => s.id === substitutionSlotId) && (
         <ExerciseSubstitutionDialog
@@ -1905,216 +1108,101 @@ export const WorkoutView: React.FC = () => {
               replacementId,
               reason,
             );
+            const previous = await service.getPreviousExerciseSets(replacementId);
+            if (previous) setPreviousSetsMap((map) => ({ ...map, [replacementId]: previous }));
             setActiveWorkout(updated);
-            setActiveExerciseSlotId(updated.substitutions?.at(-1)?.toSlotId ?? null);
             setSubstitutionSlotId(null);
-            setSuccessNotice(
-              'Exercício trocado. Séries concluídas preservadas. Confira a carga antes de continuar.',
-            );
+            setSuccessNotice('Exercício trocado. As séries já feitas continuam no treino.');
           }}
         />
       )}
 
-      {/* Dialog: Finalize Workout Confirmation */}
       <Dialog
         isOpen={isFinalizeDialogOpen}
         onClose={() => setIsFinalizeDialogOpen(false)}
-        title="Finalizar Sessão de Treino?"
-        description={`Você completou ${totalCompletedSets} de ${totalSetsCount} séries nesta sessão. Deseja congelar o snapshot histórico?`}
+        title="Finalizar treino?"
+        description={
+          totalCompletedSets < totalSetsCount
+            ? `Você fez ${totalCompletedSets} de ${totalSetsCount} séries. As que faltam não entram no histórico.`
+            : `As ${totalSetsCount} séries vão para o histórico.`
+        }
         footer={
           <>
             <Button variant="secondary" onClick={() => setIsFinalizeDialogOpen(false)}>
-              Continuar Treinando
+              Continuar treinando
             </Button>
-            <Button
-              variant="primary"
-              onClick={handleFinalizeWorkout}
-              data-testid="confirm-finalize-button"
-            >
-              Confirmar e Salvar
+            <Button onClick={handleFinalizeWorkout} data-testid="confirm-finalize-button">
+              Finalizar e salvar
             </Button>
           </>
         }
       />
+      {discardDialog}
 
-      {/* Dialog: Discard Workout Confirmation */}
-      <Dialog
-        isOpen={isDiscardDialogOpen}
-        onClose={() => setIsDiscardDialogOpen(false)}
-        title="Descartar Sessão de Treino?"
-        description="Esta ação apagará a sessão ativa atual. Todas as séries desta sessão serão descartadas."
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setIsDiscardDialogOpen(false)}>
-              Cancelar
-            </Button>
-            <Button
-              variant="danger"
-              onClick={handleDiscardWorkout}
-              data-testid="confirm-discard-workout"
-            >
-              Sim, Descartar
-            </Button>
-          </>
-        }
-      />
-
-      {/* Dialog: Create Exercise Group (Superset / Circuit) */}
       <Dialog
         isOpen={isGroupDialogOpen}
         onClose={() => setIsGroupDialogOpen(false)}
-        title="Criar Agrupamento (Superset / Circuito)"
+        title="Fazer exercícios juntos"
         footer={
           <>
             <Button variant="secondary" onClick={() => setIsGroupDialogOpen(false)}>
               Cancelar
             </Button>
             <Button
-              variant="primary"
               disabled={selectedGroupSlots.length < 2}
               onClick={handleCreateGroup}
               data-testid="confirm-create-group-btn"
             >
-              Confirmar Grupo
+              Agrupar
             </Button>
           </>
         }
       >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--tita-space-3)' }}>
+        <div className="tita-group-options">
           <div>
-            <label
-              htmlFor="select-group-type-input"
-              style={{ fontSize: 'var(--tita-text-xs)', color: 'var(--tita-text-muted)' }}
-            >
-              Tipo de Agrupamento:
-            </label>
+            {activeWorkout.exercises.map((slot) => (
+              <label key={slot.id}>
+                <input
+                  type="checkbox"
+                  checked={selectedGroupSlots.includes(slot.id)}
+                  onChange={(event) =>
+                    setSelectedGroupSlots((ids) =>
+                      event.target.checked ? [...ids, slot.id] : ids.filter((id) => id !== slot.id),
+                    )
+                  }
+                  data-testid={`checkbox-group-slot-${slot.id}`}
+                />
+                {builtinExerciseName(slot.exerciseId, slot.exerciseName)}
+              </label>
+            ))}
+          </div>
+          <label className="tita-group-options__field">
+            Tipo
             <select
-              id="select-group-type-input"
               value={groupType}
-              onChange={(e) => setGroupType(e.target.value as GroupType)}
-              style={{
-                width: '100%',
-                marginTop: '4px',
-                padding: '8px',
-                backgroundColor: 'var(--tita-surface-2)',
-                color: 'var(--tita-text)',
-                border: '1px solid var(--tita-border)',
-                borderRadius: 'var(--tita-radius-sm)',
-              }}
+              onChange={(event) => setGroupType(event.target.value as GroupType)}
               data-testid="select-group-type"
             >
-              <option value={GroupType.SUPERSET}>Bi-set / Superset (2 exercícios)</option>
-              <option value={GroupType.TRI_SET}>Tri-set (3 exercícios)</option>
-              <option value={GroupType.GIANT_SET}>Giant Set (4+ exercícios)</option>
-              <option value={GroupType.CIRCUIT}>Circuito Geral</option>
+              {Object.entries(GROUP_LABELS).map(([id, label]) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
             </select>
-          </div>
-
-          <div>
-            <label
-              htmlFor="group-rest-seconds-input"
-              style={{ fontSize: 'var(--tita-text-xs)', color: 'var(--tita-text-muted)' }}
-            >
-              Descanso após rodada completa (segundos):
-            </label>
+          </label>
+          <label className="tita-group-options__field">
+            Descanso depois da rodada, em segundos
             <input
-              id="group-rest-seconds-input"
               type="number"
+              inputMode="numeric"
               min="0"
               step="15"
               value={groupRestSeconds}
-              onChange={(e) => setGroupRestSeconds(Number(e.target.value) || 0)}
-              style={{
-                width: '100%',
-                marginTop: '4px',
-                padding: '8px',
-                backgroundColor: 'var(--tita-surface-2)',
-                color: 'var(--tita-text)',
-                border: '1px solid var(--tita-border)',
-                borderRadius: 'var(--tita-radius-sm)',
-              }}
+              onChange={(event) => setGroupRestSeconds(Number(event.target.value) || 0)}
             />
-          </div>
-
-          <div>
-            <span style={{ fontSize: 'var(--tita-text-xs)', color: 'var(--tita-text-muted)' }}>
-              Selecione os exercícios do grupo (mínimo 2):
-            </span>
-            <div
-              style={{
-                marginTop: '6px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '6px',
-                maxHeight: '180px',
-                overflowY: 'auto',
-              }}
-            >
-              {activeWorkout?.exercises.map((slot) => (
-                <label
-                  key={slot.id}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    padding: '6px 10px',
-                    backgroundColor: 'var(--tita-surface-2)',
-                    borderRadius: 'var(--tita-radius-sm)',
-                    cursor: 'pointer',
-                  }}
-                >
-                  <input
-                    type="checkbox"
-                    checked={selectedGroupSlots.includes(slot.id)}
-                    onChange={(e) => {
-                      if (e.target.checked) {
-                        setSelectedGroupSlots((prev) => [...prev, slot.id]);
-                      } else {
-                        setSelectedGroupSlots((prev) => prev.filter((id) => id !== slot.id));
-                      }
-                    }}
-                    data-testid={`checkbox-group-slot-${slot.id}`}
-                  />
-                  <span style={{ fontSize: 'var(--tita-text-sm)' }}>
-                    {builtinExerciseName(slot.exerciseId, slot.exerciseName)}
-                  </span>
-                </label>
-              ))}
-            </div>
-          </div>
+          </label>
         </div>
       </Dialog>
-
-      <style>{`
-        @media (min-width: 1025px) {
-          .tita-active-workout-layout {
-            display: grid !important;
-            grid-template-columns: 260px minmax(0, 1fr) !important;
-            gap: var(--tita-space-6) !important;
-            align-items: start !important;
-          }
-          .tita-mobile-hud {
-            display: none !important;
-          }
-          .tita-workout-hud-col { grid-column: 1; grid-row: 1; }
-          .tita-workout-queue-col { grid-column: 1; grid-row: 2; }
-          .tita-workout-center-col { grid-column: 2; grid-row: 1 / span 3; }
-        }
-
-        @media (max-width: 1024px) {
-          .tita-workout-queue-col,
-          .tita-workout-hud-col {
-            display: none !important;
-          }
-          .tita-active-workout-layout {
-            display: flex !important;
-            flex-direction: column !important;
-            gap: var(--tita-space-4) !important;
-            max-width: 720px !important;
-            padding-bottom: 80px !important;
-          }
-        }
-      `}</style>
     </div>
   );
 };

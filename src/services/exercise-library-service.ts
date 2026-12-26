@@ -5,7 +5,6 @@ import type { ExerciseRole } from '../domain/enums/exercise-role.js';
 import { validateExercise } from '../domain/validators/exercise-validator.js';
 import { calculateEpley1RM } from '../domain/math/progress-math.js';
 import { SEED_EXERCISES } from '../data/seed-exercises.js';
-import { builtinExerciseName } from '../data/builtin-display.js';
 import type { TitaDatabase } from '../repositories/interfaces/database.interface.js';
 import { IdbExerciseRepository } from '../repositories/indexeddb/idb-exercise-repository.js';
 import { IdbMetadataRepository } from '../repositories/indexeddb/idb-metadata-repository.js';
@@ -13,6 +12,7 @@ import { IdbWorkoutSnapshotRepository } from '../repositories/indexeddb/idb-work
 import { getAppDatabase } from './db-provider.js';
 import { enhanceExercise } from '../data/exercise-enhancements.js';
 import { exerciseSearchScore } from './exercise-search.js';
+import { rankSubstitutions } from '../domain/workout/substitution.js';
 
 export interface ExerciseFilterOptions {
   search?: string;
@@ -106,70 +106,11 @@ export class ExerciseLibraryService {
    * Retrieves all exercises matching the specified filters.
    */
   async getExercises(filters?: ExerciseFilterOptions): Promise<Exercise[]> {
-    const all = (await this.exerciseRepo.getAll(false)).map((exercise) =>
-      enhanceExercise(
-        exercise.source === 'system'
-          ? { ...exercise, name: builtinExerciseName(exercise.id, exercise.name) }
-          : exercise,
-      ),
-    );
-    const favoriteIds = new Set(await this.getFavoriteIds());
-    const recentIds = new Set(await this.getRecentExerciseIds());
-
-    const search = filters?.search?.trim();
-
-    return all
-      .filter((ex) => {
-        // 1. Source filter
-        if (filters?.source && filters.source !== 'all') {
-          if (ex.source !== filters.source) return false;
-        }
-
-        // 2. Favorites only
-        if (filters?.onlyFavorites && !favoriteIds.has(ex.id)) {
-          return false;
-        }
-
-        // 3. Recent only
-        if (filters?.onlyRecent && !recentIds.has(ex.id)) {
-          return false;
-        }
-
-        // 4. Muscle filter
-        if (filters?.muscle && filters.muscle !== 'all') {
-          const muscleTarget = filters.muscle.toLowerCase();
-          const primaryMatch = ex.primaryMuscle.toLowerCase().includes(muscleTarget);
-          const secondaryMatch = ex.secondaryMuscles.some((m) =>
-            m.toLowerCase().includes(muscleTarget),
-          );
-          if (!primaryMatch && !secondaryMatch) return false;
-        }
-
-        // 5. Equipment filter
-        if (filters?.equipment && filters.equipment !== 'all') {
-          if (ex.equipment.toLowerCase() !== filters.equipment.toLowerCase()) {
-            return false;
-          }
-        }
-
-        // 6. Category filter
-        if (filters?.category && filters.category !== 'all') {
-          if (ex.category.toLowerCase() !== filters.category.toLowerCase()) {
-            return false;
-          }
-        }
-
-        // 7. Text search (name + aliases)
-        if (search && exerciseSearchScore(ex, search) < 0) return false;
-
-        return true;
-      })
-      .sort((a, b) =>
-        search
-          ? exerciseSearchScore(b, search) - exerciseSearchScore(a, search) ||
-            a.name.localeCompare(b.name, 'pt-BR')
-          : 0,
-      );
+    const all = (await this.exerciseRepo.getAll(false)).map(enhanceExercise);
+    return filterExercises(all, filters, {
+      favoriteIds: filters?.onlyFavorites ? new Set(await this.getFavoriteIds()) : undefined,
+      recentIds: filters?.onlyRecent ? new Set(await this.getRecentExerciseIds()) : undefined,
+    });
   }
 
   /** Read-only candidates; never changes custom IDs, workouts or personal records. */
@@ -210,9 +151,7 @@ export class ExerciseLibraryService {
    */
   async getExerciseById(id: EntityId): Promise<Exercise | null> {
     const exercise = await this.exerciseRepo.getById(id);
-    return exercise?.source === 'system'
-      ? enhanceExercise({ ...exercise, name: builtinExerciseName(exercise.id, exercise.name) })
-      : exercise;
+    return exercise ? enhanceExercise(exercise) : exercise;
   }
 
   /**
@@ -239,10 +178,7 @@ export class ExerciseLibraryService {
       secondaryMuscles: input.secondaryMuscles ?? [],
       equipment: input.equipment.trim(),
       category: input.category?.trim() || 'Hipertrofia',
-      instructions:
-        input.instructions && input.instructions.length > 0
-          ? input.instructions
-          : ['Execução personalizada definida pelo usuário.'],
+      instructions: input.instructions && input.instructions.length > 0 ? input.instructions : [],
       source: 'custom',
       roles: input.roles ?? [],
       defaultRestSeconds: input.defaultRestSeconds ?? 90,
@@ -460,30 +396,54 @@ export class ExerciseLibraryService {
    * Finds alternative/substitute exercises based on abstract movement roles and primary muscle.
    */
   async getAlternatives(exercise: Exercise): Promise<Exercise[]> {
-    const all = await this.exerciseRepo.getAll(false);
-    const candidates = all.filter((e) => e.id !== exercise.id);
-
-    // Score candidates: same roles = 10 pts per role match; same primary muscle = 5 pts; same equipment = 2 pts
-    const scored = candidates.map((cand) => {
-      let score = 0;
-      for (const role of exercise.roles) {
-        if (cand.roles.includes(role)) {
-          score += 10;
-        }
-      }
-      if (cand.primaryMuscle.toLowerCase() === exercise.primaryMuscle.toLowerCase()) {
-        score += 5;
-      }
-      if (cand.equipment.toLowerCase() === exercise.equipment.toLowerCase()) {
-        score += 2;
-      }
-      return { exercise: cand, score };
-    });
-
-    return scored
-      .filter((item) => item.score >= 5)
-      .sort((a, b) => b.score - a.score)
-      .map((item) => item.exercise)
-      .slice(0, 6);
+    const all = await this.getExercises();
+    const byId = new Map(all.map((candidate) => [candidate.id, candidate]));
+    return rankSubstitutions(exercise, all, { reason: 'alternative', limit: 6 }).flatMap(
+      ({ exerciseId }) => byId.get(exerciseId) ?? [],
+    );
   }
+}
+
+/** Filtro puro, para a lista responder a cada tecla sem reler o banco. */
+export function filterExercises(
+  all: readonly Exercise[],
+  filters: ExerciseFilterOptions = {},
+  sets: { favoriteIds?: ReadonlySet<string>; recentIds?: ReadonlySet<string> } = {},
+): Exercise[] {
+  const search = filters.search?.trim();
+  const wanted = (value?: string) =>
+    value && value !== 'all' ? value.toLocaleLowerCase('pt-BR') : null;
+  const muscle = wanted(filters.muscle);
+  const equipment = wanted(filters.equipment);
+  const category = wanted(filters.category);
+  const source = wanted(filters.source);
+  const scores = new Map<string, number>();
+  const main = (exercise: Exercise) =>
+    muscle && exercise.primaryMuscle.toLocaleLowerCase('pt-BR').includes(muscle) ? 1 : 0;
+  return all
+    .filter((exercise) => {
+      if (source && exercise.source !== source) return false;
+      if (filters.onlyFavorites && !sets.favoriteIds?.has(exercise.id)) return false;
+      if (filters.onlyRecent && !sets.recentIds?.has(exercise.id)) return false;
+      if (
+        muscle &&
+        !main(exercise) &&
+        !exercise.secondaryMuscles.some((m) => m.toLocaleLowerCase('pt-BR').includes(muscle))
+      )
+        return false;
+      if (equipment && exercise.equipment.toLocaleLowerCase('pt-BR') !== equipment) return false;
+      if (category && exercise.category.toLocaleLowerCase('pt-BR') !== category) return false;
+      if (search) {
+        const score = exerciseSearchScore(exercise, search);
+        if (score < 0) return false;
+        scores.set(exercise.id, score);
+      }
+      return true;
+    })
+    .sort(
+      (a, b) =>
+        (scores.get(b.id) ?? 0) - (scores.get(a.id) ?? 0) ||
+        main(b) - main(a) ||
+        (search ? a.name.localeCompare(b.name, 'pt-BR') : 0),
+    );
 }

@@ -96,26 +96,26 @@ describe('Semana, catálogo e compartilhamento incremental', () => {
       const library = new ExerciseLibraryService(db);
       await library.initialize();
       const checks = [
-        ['row chest', 'Remada Apoiada na Máquina'],
-        ['chest-supported row', 'Remada Apoiada na Máquina'],
-        ['posterior ombro', 'Crucifixo Inverso com Halteres'],
-        ['lat uni', 'Puxada Unilateral na Polia'],
-        ['lat onearm', 'Puxada Unilateral na Polia'],
-        ['incline db', 'Supino Inclinado com Halteres'],
-        ['incline bar', 'Supino Inclinado com Barra'],
-        ['frances polia', 'Tríceps Francês na Polia'],
-        ['  TRÍCEPS---FRANCES    POLIA  ', 'Tríceps Francês na Polia'],
-        ['remadaa apoiada', 'Remada Apoiada na Máquina'],
+        ['row chest', 'Remada apoiada na máquina'],
+        ['chest-supported row', 'Remada apoiada na máquina'],
+        ['posterior ombro', 'Crucifixo inverso com halteres'],
+        ['lat uni', 'Puxada unilateral na polia'],
+        ['lat onearm', 'Puxada unilateral na polia'],
+        ['incline db', 'Supino inclinado com halteres'],
+        ['incline bar', 'Supino inclinado com barra'],
+        ['frances polia', 'Tríceps francês na polia'],
+        ['  TRÍCEPS---FRANCES    POLIA  ', 'Tríceps francês na polia'],
+        ['remadaa apoiada', 'Remada apoiada na máquina'],
         ['neutral pulldown', 'Puxada frontal com pegada fechada'],
-        ['RDL', 'Levantamento Terra Romeno / Stiff'],
+        ['RDL', 'Levantamento terra romeno (stiff)'],
       ] as const;
       for (const [query, expected] of checks)
         expect((await library.getExercises({ search: query }))[0]?.name).toBe(expected);
       const inclines = await library.getExercises({ search: 'supino inclinado' });
-      expect(inclines.some((exercise) => exercise.name === 'Supino Inclinado com Barra')).toBe(
+      expect(inclines.some((exercise) => exercise.name === 'Supino inclinado com barra')).toBe(
         true,
       );
-      expect(inclines.some((exercise) => exercise.name === 'Supino Inclinado com Halteres')).toBe(
+      expect(inclines.some((exercise) => exercise.name === 'Supino inclinado com halteres')).toBe(
         true,
       );
       expect(inclines[0]?.id).not.toBe(inclines[1]?.id);
@@ -156,7 +156,7 @@ describe('Semana, catálogo e compartilhamento incremental', () => {
       expect((await library.getExerciseById(custom.id))?.primaryMuscle).toBe('General');
       const audit = await library.auditCustomExercises();
       expect(audit.find((item) => item.custom.id === legacyName.id)?.possibleNative?.name).toBe(
-        'Puxada Unilateral na Polia',
+        'Puxada unilateral na polia',
       );
       expect(audit.find((item) => item.custom.id === legacyName.id)?.issues).toContain(
         'Grupo muscular genérico',

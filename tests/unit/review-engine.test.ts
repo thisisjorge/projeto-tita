@@ -69,17 +69,17 @@ describe('ReviewEngine (Deterministic Weekly & Monthly Analytics)', () => {
     // Week 38 of 2026: Monday 2026-09-14 to Sunday 2026-09-20
     // Previous week 37: Monday 2026-09-07 to Sunday 2026-09-13
     const prevWeekSnapshot = createMockSnapshot('w_prev', '2026-09-09T10:00:00.000Z', [
-      { id: 'ex_bench', name: 'Supino Reto com Barra', weight: 80, reps: 10 },
+      { id: 'ex_bench', name: 'Supino reto com barra', weight: 80, reps: 10 },
       { id: 'ex_pullup', name: 'Puxada Alta na Barra', weight: 60, reps: 10 },
     ]);
 
     const curWeekSnapshot1 = createMockSnapshot('w_cur1', '2026-09-16T10:00:00.000Z', [
-      { id: 'ex_bench', name: 'Supino Reto com Barra', weight: 90, reps: 8 }, // PR vs prev week
+      { id: 'ex_bench', name: 'Supino reto com barra', weight: 90, reps: 8 }, // PR vs prev week
       { id: 'ex_pullup', name: 'Puxada Alta na Barra', weight: 65, reps: 10 },
     ]);
 
     const curWeekSnapshot2 = createMockSnapshot('w_cur2', '2026-09-18T10:00:00.000Z', [
-      { id: 'ex_squat', name: 'Agachamento Livre com Barra', weight: 110, reps: 8 },
+      { id: 'ex_squat', name: 'Agachamento livre com barra', weight: 110, reps: 8 },
     ]);
 
     const all = [prevWeekSnapshot, curWeekSnapshot1, curWeekSnapshot2];
@@ -113,15 +113,15 @@ describe('ReviewEngine (Deterministic Weekly & Monthly Analytics)', () => {
   it('generates a complete MonthlyReview with consistency score, month-over-month comparison, and available months', () => {
     // August 2026
     const augSnapshot = createMockSnapshot('s_aug', '2026-08-15T10:00:00.000Z', [
-      { id: 'ex_bench', name: 'Supino Reto com Barra', weight: 80, reps: 10 },
+      { id: 'ex_bench', name: 'Supino reto com barra', weight: 80, reps: 10 },
     ]);
 
     // September 2026
     const sepSnapshot1 = createMockSnapshot('s_sep1', '2026-09-05T10:00:00.000Z', [
-      { id: 'ex_bench', name: 'Supino Reto com Barra', weight: 90, reps: 10 },
+      { id: 'ex_bench', name: 'Supino reto com barra', weight: 90, reps: 10 },
     ]);
     const sepSnapshot2 = createMockSnapshot('s_sep2', '2026-09-20T10:00:00.000Z', [
-      { id: 'ex_bench', name: 'Supino Reto com Barra', weight: 95, reps: 8 },
+      { id: 'ex_bench', name: 'Supino reto com barra', weight: 95, reps: 8 },
     ]);
 
     const all = [augSnapshot, sepSnapshot1, sepSnapshot2];

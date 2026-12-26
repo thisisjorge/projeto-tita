@@ -37,7 +37,7 @@ describe('IndexedDB Repositories Integration', () => {
     const exercise = {
       id: 'ex_test_1',
       schemaVersion: 1,
-      name: 'Supino Reto com Barra',
+      name: 'Supino reto com barra',
       aliases: ['Bench Press', 'Supino'],
       primaryMuscle: 'Peito',
       secondaryMuscles: ['Tríceps', 'Ombro Anterior'],
@@ -54,7 +54,7 @@ describe('IndexedDB Repositories Integration', () => {
 
     const fetched = await repo.getById('ex_test_1');
     expect(fetched).not.toBeNull();
-    expect(fetched?.name).toBe('Supino Reto com Barra');
+    expect(fetched?.name).toBe('Supino reto com barra');
 
     // Case-insensitive name and alias lookup
     const byName = await repo.getByName('supino reto com barra');

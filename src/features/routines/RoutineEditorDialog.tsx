@@ -5,9 +5,13 @@ import { SetType } from '../../domain/enums/set-type.js';
 import { ProgressionStrategyType } from '../../domain/enums/progression-strategy-type.js';
 import { RoutineService } from '../../services/routine-service.js';
 import { ExerciseLibraryService } from '../../services/exercise-library-service.js';
-import { exerciseSearchScore } from '../../services/exercise-search.js';
+import { ExerciseThumb } from '../../exercise-3d/ExerciseThumb.js';
+import { isTimedExercise } from '../../exercise-3d/media.js';
+import { ExercisePicker } from '../library/ExercisePicker.js';
+import { AnchoredMenu } from '../../ui/components/AnchoredMenu.js';
+import { CrossIcon, PlusIcon } from '../../ui/components/icons.js';
 import { WEEKDAYS, WEEKDAY_SHORT, isOptionalRoutine, type Weekday } from '../../domain/weekday.js';
-import { Dialog, Button, Field, Card } from '../../ui/components/index.js';
+import { Dialog, Button, Field, SET_TYPE_LABELS, StatusBanner } from '../../ui/components/index.js';
 
 interface RoutineEditorDialogProps {
   isOpen: boolean;
@@ -38,6 +42,14 @@ interface EditableSlot {
   progressionStrategy?: ProgressionStrategyType;
   sets: EditableSet[];
 }
+
+const SET_TYPES: readonly SetType[] = [
+  SetType.NORMAL,
+  SetType.WARMUP,
+  SetType.TOP_SET,
+  SetType.BACKOFF,
+  SetType.DROP_SET,
+];
 
 const STRATEGY_OPTIONS: { value: ProgressionStrategyType; label: string; desc: string }[] = [
   {
@@ -105,7 +117,6 @@ export const RoutineEditorDialog: React.FC<RoutineEditorDialogProps> = ({
   const [slots, setSlots] = useState<EditableSlot[]>([]);
   const [availableExercises, setAvailableExercises] = useState<Exercise[]>([]);
   const [isExercisePickerOpen, setIsExercisePickerOpen] = useState(false);
-  const [exerciseSearchTerm, setExerciseSearchTerm] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const initializedRoutine = useRef<Routine | null | undefined>(undefined);
@@ -199,36 +210,27 @@ export const RoutineEditorDialog: React.FC<RoutineEditorDialogProps> = ({
     );
   }, [availableExercises]);
 
-  // Exercise Picker selection
-  const handleSelectExercise = (ex: Exercise) => {
-    const newSlot: EditableSlot = {
-      id: `temp_${Date.now()}_${Math.random()}`,
-      exerciseId: ex.id,
-      exerciseName: ex.name,
-      primaryMuscle: ex.primaryMuscle,
-      restSeconds: ex.defaultRestSeconds ?? 90,
-      sets: [
-        {
+  const handlePick = (chosen: Exercise[]) => {
+    setSlots((current) => [
+      ...current,
+      ...chosen.map((exercise, index) => ({
+        id: `temp_${Date.now()}_${index}`,
+        exerciseId: exercise.id,
+        exerciseName: exercise.name,
+        primaryMuscle: exercise.primaryMuscle,
+        restSeconds: exercise.defaultRestSeconds ?? 90,
+        sets: [0, 1, 2].map(() => ({
           type: SetType.NORMAL,
-          targetReps: 10,
-          restSeconds: ex.defaultRestSeconds ?? 90,
-        },
-        {
-          type: SetType.NORMAL,
-          targetReps: 10,
-          restSeconds: ex.defaultRestSeconds ?? 90,
-        },
-        {
-          type: SetType.NORMAL,
-          targetReps: 10,
-          restSeconds: ex.defaultRestSeconds ?? 90,
-        },
-      ],
-    };
-
-    setSlots((prev) => [...prev, newSlot]);
+          targetReps: isTimedExercise(exercise.id)
+            ? exercise.category === 'Cardio'
+              ? 600
+              : 30
+            : 10,
+          restSeconds: exercise.defaultRestSeconds ?? 90,
+        })),
+      })),
+    ]);
     setIsExercisePickerOpen(false);
-    setExerciseSearchTerm('');
   };
 
   const handleRemoveSlot = (index: number) => {
@@ -305,12 +307,12 @@ export const RoutineEditorDialog: React.FC<RoutineEditorDialogProps> = ({
 
   const handleSave = async () => {
     if (!name.trim()) {
-      setErrorMessage('Por favor, informe o nome da rotina.');
+      setErrorMessage('Dê um nome para a rotina.');
       return;
     }
 
     if (slots.length === 0) {
-      setErrorMessage('Adicione ao menos um exercício à rotina.');
+      setErrorMessage('Adicione pelo menos um exercício.');
       return;
     }
 
@@ -367,6 +369,21 @@ export const RoutineEditorDialog: React.FC<RoutineEditorDialogProps> = ({
 
   const returnToPickerTrigger = useRef(false);
 
+  const setAll = (index: number, field: 'minReps' | 'maxReps' | 'targetRir', text: string) =>
+    setSlots((current) =>
+      current.map((slot, i) =>
+        i === index
+          ? {
+              ...slot,
+              sets: slot.sets.map((set) => ({
+                ...set,
+                [field]: text === '' ? undefined : Number(text),
+              })),
+            }
+          : slot,
+      ),
+    );
+
   return (
     <>
       <Dialog
@@ -376,42 +393,22 @@ export const RoutineEditorDialog: React.FC<RoutineEditorDialogProps> = ({
           returnToPickerTrigger.current ? '[data-testid="add-exercise-to-routine-btn"]' : undefined
         }
         onClose={onClose}
-        title={routineToEdit ? 'Editar Rotina' : 'Nova Rotina de Treino'}
+        title={routineToEdit ? 'Editar rotina' : 'Nova rotina'}
         footer={
-          <div style={{ display: 'flex', gap: 'var(--tita-space-2)' }}>
+          <>
             <Button variant="secondary" onClick={onClose} disabled={isSaving}>
               Cancelar
             </Button>
-            <Button
-              variant="primary"
-              onClick={handleSave}
-              disabled={isSaving}
-              data-testid="save-routine-btn"
-            >
-              {isSaving ? 'Salvando...' : 'Salvar Rotina'}
+            <Button onClick={handleSave} disabled={isSaving} data-testid="save-routine-btn">
+              {isSaving ? 'Salvando...' : 'Salvar rotina'}
             </Button>
-          </div>
+          </>
         }
       >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--tita-space-4)' }}>
-          {errorMessage && (
-            <div
-              style={{
-                backgroundColor: 'rgba(239, 68, 68, 0.15)',
-                color: '#ef4444',
-                padding: 'var(--tita-space-2) var(--tita-space-3)',
-                borderRadius: 'var(--tita-radius-sm)',
-                fontSize: 'var(--tita-text-sm)',
-              }}
-            >
-              {errorMessage}
-            </div>
-          )}
-
-          {/* Routine Name */}
+        <div className="tita-editor">
           <Field
             label="Nome da rotina"
-            placeholder="Ex.: Superior A — Força e peitoral"
+            placeholder="Ex.: Superior A"
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
@@ -451,51 +448,171 @@ export const RoutineEditorDialog: React.FC<RoutineEditorDialogProps> = ({
             </div>
           </fieldset>
 
-          <label
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 'var(--tita-space-2)',
-              fontSize: 'var(--tita-text-sm)',
-              color: 'var(--tita-text-secondary)',
-            }}
-          >
-            <input
-              type="checkbox"
-              checked={optional}
-              onChange={(event) => setOptional(event.target.checked)}
-              data-testid="routine-optional-checkbox"
-              style={{ width: 44, height: 44, flex: '0 0 44px', accentColor: 'var(--tita-accent)' }}
-            />
-            Rotina opcional (fora da meta semanal)
-          </label>
-
-          {/* Notes */}
-          <Field
-            label="Observações / Instruções (opcional):"
-            placeholder="Ex: Aquecer manguitos, descanso de 2min nos primeiros exercícios."
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-          />
-
-          {/* Default Progression Strategy Selector (Guardrail 3) */}
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 'var(--tita-space-2)',
-              padding: 'var(--tita-space-4)',
-              background: 'var(--tita-surface-2)',
-              border: '1px solid var(--tita-border)',
-              borderRadius: 'var(--tita-radius-md)',
-            }}
-          >
-            <label
-              htmlFor="routine-progression-strategy"
-              style={{ fontWeight: 'var(--tita-weight-bold)', color: 'var(--tita-text)' }}
+          <section className="tita-editor__exercises">
+            <h3>
+              {slots.length === 0
+                ? 'Exercícios'
+                : `${slots.length} ${slots.length === 1 ? 'exercício' : 'exercícios'}`}
+            </h3>
+            <ol>
+              {slots.map((slot, index) => {
+                const timed = isTimedExercise(slot.exerciseId);
+                return (
+                  <li key={slot.id || index} data-testid={`routine-slot-${index + 1}`}>
+                    <div className="tita-editor__slot">
+                      <ExerciseThumb exerciseId={slot.exerciseId} />
+                      <strong>{slot.exerciseName}</strong>
+                      <AnchoredMenu label={`Opções de ${slot.exerciseName}`}>
+                        {index > 0 && (
+                          <button onClick={() => handleMoveSlot(index, 'up')}>Subir</button>
+                        )}
+                        {index < slots.length - 1 && (
+                          <button onClick={() => handleMoveSlot(index, 'down')}>Descer</button>
+                        )}
+                        <button onClick={() => handleRemoveSlot(index)}>Tirar da rotina</button>
+                      </AnchoredMenu>
+                    </div>
+                    {slot.sets.map((set, setIndex) => (
+                      <div key={setIndex} className="tita-editor__set">
+                        <span>{setIndex + 1}</span>
+                        <label>
+                          <input
+                            type="number"
+                            inputMode="decimal"
+                            min="0"
+                            step="any"
+                            aria-label={`Carga da série ${setIndex + 1} de ${slot.exerciseName}`}
+                            value={set.targetLoad ?? ''}
+                            onChange={(e) =>
+                              handleUpdateSet(index, setIndex, {
+                                targetLoad: e.target.value ? Number(e.target.value) : undefined,
+                              })
+                            }
+                          />
+                          kg
+                        </label>
+                        <label>
+                          <input
+                            type="number"
+                            inputMode="numeric"
+                            min="0"
+                            aria-label={`${timed ? 'Segundos' : 'Repetições'} da série ${setIndex + 1} de ${slot.exerciseName}`}
+                            value={set.targetReps ?? ''}
+                            onChange={(e) =>
+                              handleUpdateSet(index, setIndex, {
+                                targetReps: e.target.value ? Number(e.target.value) : undefined,
+                              })
+                            }
+                          />
+                          {timed ? 's' : 'reps'}
+                        </label>
+                        <select
+                          value={set.type}
+                          aria-label={`Tipo da série ${setIndex + 1}`}
+                          onChange={(e) =>
+                            handleUpdateSet(index, setIndex, { type: e.target.value as SetType })
+                          }
+                        >
+                          {SET_TYPES.map((type) => (
+                            <option key={type} value={type}>
+                              {SET_TYPE_LABELS[type]}
+                            </option>
+                          ))}
+                          {!SET_TYPES.includes(set.type) && (
+                            <option value={set.type}>{SET_TYPE_LABELS[set.type]}</option>
+                          )}
+                        </select>
+                        {slot.sets.length > 1 ? (
+                          <button
+                            type="button"
+                            className="tita-icon-button"
+                            aria-label={`Remover série ${setIndex + 1} de ${slot.exerciseName}`}
+                            onClick={() => handleRemoveSetFromSlot(index, setIndex)}
+                          >
+                            <CrossIcon size={18} />
+                          </button>
+                        ) : (
+                          <span />
+                        )}
+                      </div>
+                    ))}
+                    <div className="tita-editor__slot-actions">
+                      <Button
+                        variant="ghost"
+                        onClick={() => handleAddSetToSlot(index)}
+                        leftIcon={<PlusIcon size={18} />}
+                      >
+                        Mais uma série
+                      </Button>
+                      <details>
+                        <summary>Faixa de repetições e descanso</summary>
+                        <div className="tita-editor__range">
+                          {(
+                            [
+                              ['minReps', 'Mínimo de reps', 100],
+                              ['maxReps', 'Máximo de reps', 100],
+                              ['targetRir', 'RIR alvo', 5],
+                            ] as const
+                          ).map(([field, label, max]) => (
+                            <label key={field}>
+                              {label}
+                              <input
+                                type="number"
+                                inputMode="numeric"
+                                min="0"
+                                max={max}
+                                value={slot.sets[0]?.[field] ?? ''}
+                                onChange={(event) => setAll(index, field, event.target.value)}
+                              />
+                            </label>
+                          ))}
+                          <label>
+                            Descanso (s)
+                            <input
+                              type="number"
+                              inputMode="numeric"
+                              min="0"
+                              step="15"
+                              value={slot.restSeconds}
+                              onChange={(event) => {
+                                const restSeconds = Number(event.target.value) || 0;
+                                setSlots((current) =>
+                                  current.map((item, i) =>
+                                    i === index
+                                      ? {
+                                          ...item,
+                                          restSeconds,
+                                          sets: item.sets.map((set) => ({ ...set, restSeconds })),
+                                        }
+                                      : item,
+                                  ),
+                                );
+                              }}
+                            />
+                          </label>
+                        </div>
+                      </details>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+            <Button
+              variant="secondary"
+              size="lg"
+              onClick={() => {
+                returnToPickerTrigger.current = true;
+                setIsExercisePickerOpen(true);
+              }}
+              data-testid="add-exercise-to-routine-btn"
+              leftIcon={<PlusIcon size={20} />}
             >
-              Progressão
-            </label>
+              Adicionar exercícios
+            </Button>
+          </section>
+
+          <div className="tita-editor__field">
+            <label htmlFor="routine-progression-strategy">Como subir a carga</label>
             <select
               id="routine-progression-strategy"
               data-testid="routine-progression-strategy-select"
@@ -503,17 +620,6 @@ export const RoutineEditorDialog: React.FC<RoutineEditorDialogProps> = ({
               onChange={(e) =>
                 setDefaultProgressionStrategy(e.target.value as ProgressionStrategyType)
               }
-              style={{
-                minHeight: '44px',
-                backgroundColor: 'var(--tita-surface-2)',
-                color: 'var(--tita-text)',
-                border: '1px solid var(--tita-border)',
-                borderRadius: 'var(--tita-radius-sm)',
-                padding: '0 var(--tita-space-3)',
-                fontSize: 'var(--tita-text-sm)',
-                outline: 'none',
-                cursor: 'pointer',
-              }}
             >
               {STRATEGY_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -521,446 +627,35 @@ export const RoutineEditorDialog: React.FC<RoutineEditorDialogProps> = ({
                 </option>
               ))}
             </select>
-            <details className="tita-progression-help">
-              <summary>Como funciona?</summary>
-              <p>{STRATEGY_OPTIONS.find((o) => o.value === defaultProgressionStrategy)?.desc}</p>
-              {defaultProgressionStrategy === ProgressionStrategyType.DOUBLE_PROGRESSION && (
-                <p>
-                  Exemplo 4 × 5–8: com 70 kg, 8/8/7/6 indica manter. Quando todas as séries chegarem
-                  a 8 com RIR adequado, considere o menor aumento disponível. Uma queda isolada pede
-                  observação; quedas repetidas podem pedir redução. Toda mudança de carga exige sua
-                  confirmação.
-                </p>
-              )}
-            </details>
+            <p>{STRATEGY_OPTIONS.find((o) => o.value === defaultProgressionStrategy)?.desc}</p>
           </div>
 
-          {/* Exercise Slots Section */}
-          <div
-            className="tita-routine-editor__section-heading"
-            style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
-          >
-            <h3
-              style={{ fontSize: 'var(--tita-text-base)', fontWeight: 'var(--tita-weight-bold)' }}
-            >
-              Exercícios Planejados ({slots.length})
-            </h3>
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => {
-                returnToPickerTrigger.current = true;
-                setIsExercisePickerOpen(true);
-              }}
-              data-testid="add-exercise-to-routine-btn"
-            >
-              + Adicionar Exercício
-            </Button>
-          </div>
+          <label className="tita-editor__check">
+            <input
+              type="checkbox"
+              checked={optional}
+              onChange={(event) => setOptional(event.target.checked)}
+              data-testid="routine-optional-checkbox"
+            />
+            Rotina opcional, fora da meta semanal
+          </label>
 
-          {slots.length === 0 ? (
-            <div
-              style={{
-                textAlign: 'center',
-                padding: 'var(--tita-space-6)',
-                backgroundColor: 'var(--tita-surface-2)',
-                borderRadius: 'var(--tita-radius-md)',
-                color: 'var(--tita-text-muted)',
-                fontSize: 'var(--tita-text-sm)',
-              }}
-            >
-              Nenhum exercício adicionado. Clique em &quot;+ Adicionar Exercício&quot; acima para
-              selecionar do catálogo.
-            </div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--tita-space-3)' }}>
-              {slots.map((slot, sIdx) => (
-                <Card key={slot.id || sIdx}>
-                  <div
-                    style={{ display: 'flex', flexDirection: 'column', gap: 'var(--tita-space-2)' }}
-                  >
-                    {/* Slot Header */}
-                    <div
-                      className="tita-routine-editor__slot-heading"
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                      }}
-                    >
-                      <div>
-                        <span
-                          style={{
-                            fontWeight: 'bold',
-                            fontSize: 'var(--tita-text-base)',
-                            marginRight: '8px',
-                          }}
-                        >
-                          {sIdx + 1}. {slot.exerciseName}
-                        </span>
-                        {slot.primaryMuscle && (
-                          <span
-                            style={{
-                              fontSize: '11px',
-                              backgroundColor: 'var(--tita-surface-2)',
-                              padding: '2px 6px',
-                              borderRadius: '4px',
-                              color: 'var(--tita-text-muted)',
-                            }}
-                          >
-                            {slot.primaryMuscle}
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Reorder and Delete */}
-                      <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
-                        <button
-                          type="button"
-                          onClick={() => handleMoveSlot(sIdx, 'up')}
-                          disabled={sIdx === 0}
-                          title="Mover para cima"
-                          style={{
-                            background: 'none',
-                            border: '1px solid var(--tita-border)',
-                            borderRadius: '4px',
-                            color: sIdx === 0 ? 'var(--tita-border)' : 'var(--tita-text)',
-                            cursor: sIdx === 0 ? 'default' : 'pointer',
-                            padding: '2px 6px',
-                            fontSize: '12px',
-                          }}
-                        >
-                          ▲
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleMoveSlot(sIdx, 'down')}
-                          disabled={sIdx === slots.length - 1}
-                          title="Mover para baixo"
-                          style={{
-                            background: 'none',
-                            border: '1px solid var(--tita-border)',
-                            borderRadius: '4px',
-                            color:
-                              sIdx === slots.length - 1 ? 'var(--tita-border)' : 'var(--tita-text)',
-                            cursor: sIdx === slots.length - 1 ? 'default' : 'pointer',
-                            padding: '2px 6px',
-                            fontSize: '12px',
-                          }}
-                        >
-                          ▼
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveSlot(sIdx)}
-                          title="Remover exercício"
-                          style={{
-                            background: 'none',
-                            border: 'none',
-                            color: '#ef4444',
-                            cursor: 'pointer',
-                            fontSize: '16px',
-                            marginLeft: '4px',
-                          }}
-                        >
-                          ✕
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Sets List */}
-                    <div
-                      style={{
-                        display: 'flex',
-                        flexWrap: 'wrap',
-                        gap: 'var(--tita-space-2)',
-                        marginTop: 'var(--tita-space-3)',
-                      }}
-                    >
-                      {(['minReps', 'maxReps', 'targetRir'] as const).map((field) => (
-                        <label
-                          key={field}
-                          style={{
-                            display: 'grid',
-                            gap: 4,
-                            fontSize: 'var(--tita-text-xs)',
-                            color: 'var(--tita-text-muted)',
-                          }}
-                        >
-                          {field === 'minReps'
-                            ? 'Reps mín.'
-                            : field === 'maxReps'
-                              ? 'Reps máx.'
-                              : 'RIR alvo'}
-                          <input
-                            type="number"
-                            min="0"
-                            max={field === 'targetRir' ? 5 : 50}
-                            value={slot.sets[0]?.[field] ?? ''}
-                            onChange={(event) => {
-                              const value =
-                                event.target.value === '' ? undefined : Number(event.target.value);
-                              setSlots((previous) =>
-                                previous.map((item, index) =>
-                                  index === sIdx
-                                    ? {
-                                        ...item,
-                                        sets: item.sets.map((set) => ({ ...set, [field]: value })),
-                                      }
-                                    : item,
-                                ),
-                              );
-                            }}
-                            style={{
-                              width: 76,
-                              height: 32,
-                              background: 'var(--tita-surface-2)',
-                              color: 'var(--tita-text)',
-                              border: '1px solid var(--tita-border)',
-                              borderRadius: 4,
-                              padding: '0 6px',
-                            }}
-                          />
-                        </label>
-                      ))}
-                    </div>
-                    <div
-                      style={{
-                        marginTop: '4px',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: '4px',
-                      }}
-                    >
-                      <div
-                        className="tita-routine-editor__set-labels"
-                        style={{
-                          display: 'grid',
-                          gridTemplateColumns: '40px 100px 70px 70px 30px',
-                          gap: '6px',
-                          fontSize: '11px',
-                          color: 'var(--tita-text-muted)',
-                          fontWeight: 'bold',
-                        }}
-                      >
-                        <span>SÉRIE</span>
-                        <span>TIPO</span>
-                        <span>CARGA</span>
-                        <span>REPS</span>
-                        <span></span>
-                      </div>
-
-                      {slot.sets.map((st, setIdx) => (
-                        <div
-                          key={setIdx}
-                          className="tita-routine-editor__set"
-                          style={{
-                            display: 'grid',
-                            gridTemplateColumns: '40px 100px 70px 70px 30px',
-                            gap: '6px',
-                            alignItems: 'center',
-                          }}
-                        >
-                          <span style={{ fontSize: '12px', fontWeight: 'bold' }}>{setIdx + 1}</span>
-
-                          {/* Set Type */}
-                          <select
-                            value={st.type}
-                            aria-label={`Tipo da série ${setIdx + 1}`}
-                            onChange={(e) =>
-                              handleUpdateSet(sIdx, setIdx, { type: e.target.value as SetType })
-                            }
-                            style={{
-                              height: '28px',
-                              backgroundColor: 'var(--tita-surface-2)',
-                              color: 'var(--tita-text)',
-                              border: '1px solid var(--tita-border)',
-                              borderRadius: '4px',
-                              fontSize: '11px',
-                            }}
-                          >
-                            <option value={SetType.NORMAL}>Normal</option>
-                            <option value={SetType.WARMUP}>Aquecimento</option>
-                            <option value={SetType.TOP_SET}>Top Set</option>
-                            <option value={SetType.BACKOFF}>Backoff</option>
-                            <option value={SetType.DROP_SET}>Drop Set</option>
-                          </select>
-
-                          {/* Target Load */}
-                          <label className="tita-routine-editor__load">
-                            Carga (kg)
-                            <input
-                              type="number"
-                              inputMode="decimal"
-                              aria-label={`Carga da série ${setIdx + 1} de ${slot.exerciseName}`}
-                              placeholder="kg"
-                              value={st.targetLoad ?? ''}
-                              onChange={(e) =>
-                                handleUpdateSet(sIdx, setIdx, {
-                                  targetLoad: e.target.value ? Number(e.target.value) : undefined,
-                                })
-                              }
-                              style={{
-                                height: '28px',
-                                backgroundColor: 'var(--tita-surface-2)',
-                                color: 'var(--tita-text)',
-                                border: '1px solid var(--tita-border)',
-                                borderRadius: '4px',
-                                padding: '0 4px',
-                                fontSize: '12px',
-                                textAlign: 'center',
-                              }}
-                            />
-                          </label>
-
-                          {/* Target Reps */}
-                          <label className="tita-routine-editor__reps">
-                            Reps
-                            <input
-                              type="number"
-                              inputMode="numeric"
-                              aria-label={`Repetições da série ${setIdx + 1} de ${slot.exerciseName}`}
-                              placeholder="reps"
-                              value={st.targetReps ?? ''}
-                              onChange={(e) =>
-                                handleUpdateSet(sIdx, setIdx, {
-                                  targetReps: e.target.value ? Number(e.target.value) : 10,
-                                })
-                              }
-                              style={{
-                                height: '28px',
-                                backgroundColor: 'var(--tita-surface-2)',
-                                color: 'var(--tita-text)',
-                                border: '1px solid var(--tita-border)',
-                                borderRadius: '4px',
-                                padding: '0 4px',
-                                fontSize: '12px',
-                                textAlign: 'center',
-                              }}
-                            />
-                          </label>
-
-                          {/* Remove Set */}
-                          {slot.sets.length > 1 ? (
-                            <button
-                              type="button"
-                              aria-label={`Remover série ${setIdx + 1} de ${slot.exerciseName}`}
-                              onClick={() => handleRemoveSetFromSlot(sIdx, setIdx)}
-                              style={{
-                                background: 'none',
-                                border: 'none',
-                                color: 'var(--tita-text-muted)',
-                                cursor: 'pointer',
-                                fontSize: '14px',
-                              }}
-                            >
-                              ✕
-                            </button>
-                          ) : (
-                            <span />
-                          )}
-                        </div>
-                      ))}
-
-                      <div style={{ marginTop: '4px' }}>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => handleAddSetToSlot(sIdx)}
-                          style={{ fontSize: '11px', padding: '2px 8px' }}
-                        >
-                          + Adicionar Série
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                </Card>
-              ))}
-            </div>
-          )}
-        </div>
-      </Dialog>
-
-      {/* Exercise Picker Subdialog */}
-      <Dialog
-        isOpen={isExercisePickerOpen}
-        onClose={() => setIsExercisePickerOpen(false)}
-        title="Selecionar Exercício"
-      >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--tita-space-3)' }}>
           <Field
-            label="Buscar exercício"
-            hideLabel
-            placeholder="Buscar por nome (ex: Supino, Barra, Puxada)..."
-            value={exerciseSearchTerm}
-            onChange={(e) => setExerciseSearchTerm(e.target.value)}
+            label="Observações"
+            placeholder="Ex.: aquecer os ombros antes do supino"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
           />
-
-          <div
-            style={{
-              maxHeight: '350px',
-              overflowY: 'auto',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '6px',
-            }}
-          >
-            {availableExercises
-              .filter(
-                (ex) =>
-                  !exerciseSearchTerm.trim() || exerciseSearchScore(ex, exerciseSearchTerm) >= 0,
-              )
-              .sort((a, b) =>
-                exerciseSearchTerm.trim()
-                  ? exerciseSearchScore(b, exerciseSearchTerm) -
-                    exerciseSearchScore(a, exerciseSearchTerm)
-                  : 0,
-              )
-              .slice(0, 20)
-              .map((ex) => (
-                <div
-                  key={ex.id}
-                  onClick={() => handleSelectExercise(ex)}
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    padding: '8px 12px',
-                    borderRadius: 'var(--tita-radius-sm)',
-                    backgroundColor: 'var(--tita-surface)',
-                    border: '1px solid var(--tita-border)',
-                    cursor: 'pointer',
-                  }}
-                  data-testid={`picker-exercise-${ex.id}`}
-                >
-                  <div>
-                    <div style={{ fontWeight: 'bold', fontSize: 'var(--tita-text-sm)' }}>
-                      {ex.name}
-                    </div>
-                    <div style={{ fontSize: '11px', color: 'var(--tita-text-muted)' }}>
-                      {ex.primaryMuscle} • {ex.equipment}
-                    </div>
-                  </div>
-                  <Button size="sm" variant="secondary">
-                    Selecionar
-                  </Button>
-                </div>
-              ))}
-          </div>
-
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'flex-end',
-              marginTop: 'var(--tita-space-2)',
-            }}
-          >
-            <Button variant="secondary" onClick={() => setIsExercisePickerOpen(false)}>
-              Voltar
-            </Button>
-          </div>
+          {errorMessage && <StatusBanner type="error" message={errorMessage} />}
         </div>
       </Dialog>
+
+      <ExercisePicker
+        isOpen={isOpen && isExercisePickerOpen}
+        onClose={() => setIsExercisePickerOpen(false)}
+        onConfirm={handlePick}
+        excludedIds={slots.map((slot) => slot.exerciseId)}
+      />
     </>
   );
 };

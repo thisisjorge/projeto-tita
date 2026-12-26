@@ -1,0 +1,252 @@
+.tita-routines {
+  display: grid;
+  gap: 20px;
+}
+.tita-routines > * {
+  min-width: 0;
+}
+.tita-routines > .tita-segmented {
+  justify-self: start;
+}
+.tita-segmented [aria-selected='true'] {
+  background: var(--tita-surface-raised);
+  color: var(--tita-text);
+}
+.tita-routines__head {
+  display: grid;
+  gap: 12px;
+}
+.tita-routines__head > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tita-routines__head > div > .tita-button {
+  flex: 1 1 140px;
+}
+.tita-routines__head .tita-anchored-menu {
+  order: 3;
+}
+.tita-routines__head summary {
+  padding-inline: 8px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.tita-routines__list {
+  display: grid;
+  gap: 32px;
+  list-style: none;
+}
+.tita-routines__list > li {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding-top: 20px;
+  border-top: 1px solid var(--tita-border);
+}
+.tita-routine-card__head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: start;
+}
+.tita-routine-card__head h3 {
+  font-size: 22px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.tita-routine-card__head p,
+.tita-routine-card__notes {
+  font-size: 15px;
+  color: var(--tita-text-muted);
+}
+.tita-routines__list ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 12px 8px;
+  list-style: none;
+}
+.tita-routines__list ol span {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.25;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.tita-routine-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+}
+.tita-routine-card__actions > .tita-button {
+  flex: 1 1 120px;
+}
+
+.tita-routine-organizer {
+  padding: 16px;
+  border-radius: var(--tita-radius-md);
+  background: var(--tita-surface);
+}
+
+/* Editor */
+.tita-editor {
+  display: grid;
+  gap: 24px;
+}
+.tita-editor > * {
+  min-width: 0;
+}
+.tita-editor h3 {
+  font-size: 19px;
+}
+.tita-editor__exercises {
+  display: grid;
+  gap: 12px;
+}
+.tita-editor__exercises ol {
+  list-style: none;
+}
+.tita-editor__exercises li {
+  padding: 12px 0;
+  border-top: 1px solid var(--tita-border);
+}
+.tita-editor__slot {
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 12px;
+}
+.tita-editor__slot strong {
+  font-size: 17px;
+  line-height: 1.25;
+}
+.tita-editor__set {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr) 40px;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+.tita-editor__set > span {
+  font-family: var(--tita-font-display);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--tita-text-muted);
+}
+.tita-editor__set label {
+  position: relative;
+  font-size: 13px;
+  color: var(--tita-text-muted);
+}
+.tita-editor__set label input {
+  padding: 0 34px 0 10px;
+  font-weight: 600;
+}
+.tita-editor__set label {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+.tita-editor__set label > input {
+  position: static;
+  margin-right: -32px;
+}
+.tita-editor__set label {
+  padding-right: 8px;
+}
+.tita-editor__set .tita-icon-button {
+  width: 40px;
+}
+.tita-editor input:not([type='checkbox'], [type='radio']),
+.tita-editor select {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  border: 1px solid var(--tita-border-strong);
+  border-radius: var(--tita-radius-sm);
+  background: var(--tita-bg);
+  color: var(--tita-text);
+}
+.tita-editor select {
+  padding: 0 6px;
+}
+.tita-editor input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.tita-editor__slot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+}
+.tita-editor summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  color: var(--tita-text-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.tita-editor .tita-anchored-menu summary {
+  text-decoration: none;
+}
+.tita-editor__slot-actions details[open] {
+  flex-basis: 100%;
+}
+.tita-editor__range {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 12px;
+}
+.tita-editor__range label {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+  color: var(--tita-text-muted);
+}
+.tita-editor__range input {
+  padding: 0 10px;
+}
+.tita-editor__field {
+  display: grid;
+  gap: 6px;
+}
+.tita-editor__field label {
+  font-size: 15px;
+  color: var(--tita-text-muted);
+}
+.tita-editor__field p {
+  font-size: 15px;
+  color: var(--tita-text-muted);
+}
+.tita-editor__check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+.tita-editor__check input {
+  width: 24px;
+  height: 24px;
+  accent-color: var(--tita-primary);
+}
+@media (min-width: 769px) {
+  .tita-routines__head {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+  .tita-routines__head .tita-anchored-menu {
+    order: 0;
+  }
+  .tita-routines__list {
+    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+    gap: 40px;
+  }
+  .tita-routine-card__actions > .tita-button {
+    flex: 0 1 auto;
+  }
+}

@@ -21,7 +21,7 @@ test.describe('Projeto Titã — React Exercise Library E2E (REQ-3, Phase 5)', (
     await searchInput.fill('Supino');
 
     // Verify filtered cards
-    const benchPressCard = page.locator('text=Supino Reto com Barra').first();
+    const benchPressCard = page.locator('text=Supino reto com barra').first();
     await expect(benchPressCard).toBeVisible();
 
     // Clear search
@@ -31,7 +31,7 @@ test.describe('Projeto Titã — React Exercise Library E2E (REQ-3, Phase 5)', (
     const costasPill = page.locator('button:has-text("Costas")').first();
     await costasPill.click();
 
-    const latPulldownCard = page.locator('text=Puxada Frontal na Polia').first();
+    const latPulldownCard = page.locator('text=Puxada frontal na polia').first();
     await expect(latPulldownCard).toBeVisible();
 
     // 4. Open Exercise Detail Modal
@@ -41,7 +41,7 @@ test.describe('Projeto Titã — React Exercise Library E2E (REQ-3, Phase 5)', (
     const dialog = page.locator('div[role="dialog"]');
     await expect(dialog).toBeVisible({ timeout: 10000 });
     const dialogTitle = dialog.locator('h2');
-    await expect(dialogTitle).toHaveText('Puxada Frontal na Polia', { timeout: 10000 });
+    await expect(dialogTitle).toHaveText('Puxada frontal na polia', { timeout: 10000 });
 
     // Verify technical instructions are visible
     const instructionsSection = page.locator('text=Instruções de Execução:');

@@ -79,7 +79,7 @@ test.describe('Projeto Titã — React History & Progress E2E (REQ-6, REQ-8, Pha
     await expect(dialog).toBeVisible();
     await expect(dialog.locator('text=Duração Ativa')).toBeVisible();
     await expect(dialog.locator('text=720 kg').first()).toBeVisible();
-    await expect(dialog.locator('text=Supino Reto com Barra').first()).toBeVisible();
+    await expect(dialog.locator('text=Supino reto com barra').first()).toBeVisible();
 
     // Close detail dialog
     await dialog.locator('button:has-text("Fechar")').first().click();
@@ -97,9 +97,9 @@ test.describe('Projeto Titã — React History & Progress E2E (REQ-6, REQ-8, Pha
     // Verify Exercise Progression section
     const exerciseSelect = page.locator('[data-testid="exercise-progress-select"]');
     await expect(exerciseSelect).toBeVisible();
-    await exerciseSelect.selectOption({ label: 'Supino Reto com Barra' });
+    await exerciseSelect.selectOption({ label: 'Supino reto com barra' });
     await expect(
-      page.getByRole('img', { name: 'Gráfico de evolução de Supino Reto com Barra' }),
+      page.getByRole('img', { name: 'Gráfico de evolução de Supino reto com barra' }),
     ).toBeVisible();
 
     // Verify SVG chart is rendered

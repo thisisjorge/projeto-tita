@@ -31,10 +31,9 @@ export function YearHomeSection() {
     <div className="tita-year-home">
       {review && (
         <section data-testid="home-year-review">
-          <span className="tita-home__label">SEU ANO DE TREINO</span>
-          <h3>
-            {review.year} em {plural(review.workouts, 'treino', 'treinos')}
-          </h3>
+          <h2>
+            Seu ano: {plural(review.workouts, 'treino', 'treinos')} em {review.year}
+          </h2>
           <YearBar year={review.year} weeks={review.weeks} />
           <div className="tita-year-home__actions">
             <Button onClick={() => navigate(`/year?year=${review.year}`)}>Ver meu ano</Button>
@@ -48,8 +47,7 @@ export function YearHomeSection() {
       )}
       {!review && offerPlanYear && (
         <section data-testid="home-year-offer">
-          <span className="tita-home__label">PLANO DE {offerPlanYear}</span>
-          <h3>Quantos treinos cabem em {offerPlanYear}?</h3>
+          <h2>Quantos treinos cabem em {offerPlanYear}?</h2>
           <p>A sugestão sai da frequência que você já tem.</p>
           <div className="tita-year-home__actions">
             <Button variant="secondary" onClick={() => navigate(`/plan?year=${offerPlanYear}`)}>
@@ -60,7 +58,7 @@ export function YearHomeSection() {
       )}
       {progress && (
         <section data-testid="home-year-plan">
-          <span className="tita-home__label">PLANO DE {progress.plan.year}</span>
+          <h2>Plano de {progress.plan.year}</h2>
           <PlanProgressSummary progress={progress} />
           <div className="tita-year-home__actions">
             <Button

@@ -8,7 +8,7 @@ test('weekday no editor fica visível na lista', async ({ page }) => {
   await editor.getByPlaceholder(/Superior A/).fill('Pull A');
   await editor.getByTestId('routine-weekday-SEGUNDA').locator('..').click();
   await editor.getByTestId('add-exercise-to-routine-btn').click();
-  await page.getByText('Puxada Frontal na Polia', { exact: true }).first().click();
+  await page.getByText('Puxada frontal na polia', { exact: true }).first().click();
   await editor.getByTestId('save-routine-btn').click();
   await expect(page.getByTestId('routines-grid')).toContainText('Seg');
   await page.getByTestId('routine-more-actions').click();
@@ -26,7 +26,7 @@ test('home sugere a rotina do dia local e inicia a sessão escolhida', async ({ 
   );
   await editor.getByTestId(`routine-weekday-${today}`).locator('..').click();
   await editor.getByTestId('add-exercise-to-routine-btn').click();
-  await page.getByText('Puxada Frontal na Polia', { exact: true }).first().click();
+  await page.getByText('Puxada frontal na polia', { exact: true }).first().click();
   await editor.getByTestId('save-routine-btn').click();
   await expect(page.getByTestId('routines-grid')).toContainText('Rotina de hoje');
   await page.goto('/app');
@@ -47,7 +47,7 @@ test('dias de rotinas antigas só são gravados após revisão e confirmação',
     await page
       .getByRole('dialog')
       .last()
-      .getByText('Puxada Frontal na Polia', { exact: true })
+      .getByText('Puxada frontal na polia', { exact: true })
       .click();
     await editor.getByTestId('save-routine-btn').click();
     await expect(page.getByTestId('routines-grid')).toContainText(name);
@@ -98,7 +98,7 @@ test('duas rotinas no mesmo dia exigem escolha explícita', async ({ page }) => 
     await page
       .getByRole('dialog')
       .last()
-      .getByText('Puxada Frontal na Polia', { exact: true })
+      .getByText('Puxada frontal na polia', { exact: true })
       .click();
     await editor.getByTestId('save-routine-btn').click();
     await expect(page.getByTestId('routines-grid')).toContainText(name);

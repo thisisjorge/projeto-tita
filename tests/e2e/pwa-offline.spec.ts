@@ -164,7 +164,7 @@ test.describe('Projeto Titã — PWA & Offline Support (REQ-8, Phase 9)', () => 
     // Check session detail dialog offline
     await page.locator('button:has-text("Ver Detalhes →")').first().click();
     await expect(page.locator('div[role="dialog"]')).toBeVisible();
-    await expect(page.locator('text=Supino Reto com Barra').first()).toBeVisible();
+    await expect(page.locator('text=Supino reto com barra').first()).toBeVisible();
     await page.locator('button:has-text("Fechar")').first().click();
 
     // Check progress view offline

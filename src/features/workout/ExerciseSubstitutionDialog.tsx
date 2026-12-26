@@ -9,7 +9,8 @@ import {
   type SubstitutionReason,
 } from '../../domain/workout/substitution.js';
 import { Button, Dialog } from '../../ui/components/index.js';
-import { CompositeExerciseMediaProvider } from '../../media/composite-media-provider.js';
+import { ExerciseThumb } from '../../exercise-3d/ExerciseThumb.js';
+import { ExerciseSummary } from '../library/ExerciseBrowser.js';
 import { useIntelligence } from '../../intelligence/session.js';
 import { serializeSummary } from '../../intelligence/contracts.js';
 import {
@@ -20,7 +21,6 @@ import {
 import '../intelligence/intelligence.css';
 import './substitution.css';
 
-const mediaProvider = new CompositeExerciseMediaProvider();
 export function ExerciseSubstitutionDialog({
   workout,
   slot,
@@ -47,7 +47,7 @@ export function ExerciseSubstitutionDialog({
         excludedIds: workout.exercises.map((s) => s.exerciseId),
         favoriteIds: favorites,
         availableEquipment: equipment ? [equipment] : undefined,
-        limit: 5,
+        limit: 8,
       }),
     [current, catalog, reason, workout.exercises, favorites, equipment],
   );
@@ -77,7 +77,7 @@ export function ExerciseSubstitutionDialog({
     const request = new AbortController();
     controller.current = request;
     setBusy(true);
-    setNotice('Refinando sugestões… Você já pode escolher uma alternativa.');
+    setNotice('Ordenando... Você já pode escolher.');
     const result = await refineSubstitutions(summary, local, request.signal);
     if (request.signal.aborted) return;
     setJudged(result.source === 'judge' ? result.candidates : null);
@@ -109,7 +109,7 @@ export function ExerciseSubstitutionDialog({
             }
           }}
         >
-          {saving ? 'Salvando…' : 'Confirmar troca'}
+          {saving ? 'Salvando...' : 'Trocar'}
         </Button>
       }
     >
@@ -128,27 +128,21 @@ export function ExerciseSubstitutionDialog({
           ))}
         </div>
         <label className="tita-intelligence__field">
-          Equipamento para a alternativa
+          Equipamento
           <select value={equipment} onChange={(e) => setEquipment(e.target.value)}>
-            <option value="">Todos disponíveis</option>
+            <option value="">Qualquer um</option>
             {[...new Set(catalog.map((e) => e.equipment))].sort().map((e) => (
               <option key={e}>{e}</option>
             ))}
           </select>
         </label>
-        <p className="tita-substitution__note">
-          Só as séries futuras mudam. A carga virá do histórico do substituto; sem histórico, ficará
-          vazia.
-        </p>
-        <h3>{judged ? 'Ordem refinada · Fast Judge' : 'Sugestões locais'}</h3>
+        <h3>{judged ? 'Ordem refinada pela IA' : 'Parecidos'}</h3>
         {candidates.length === 0 && (
           <p>Nenhuma alternativa com esse equipamento. Ajuste o filtro ou o motivo.</p>
         )}
         <div className="tita-substitution__list">
           {candidates.map((candidate) => {
             const exercise = catalog.find((e) => e.id === candidate.exerciseId)!;
-            const media = mediaProvider.resolveMedia(exercise);
-            const artwork = media.frames?.[0] ?? media.thumbnail;
             return (
               <button
                 type="button"
@@ -161,27 +155,13 @@ export function ExerciseSubstitutionDialog({
                   setBusy(false);
                 }}
               >
-                {artwork && (
-                  <img
-                    className="tita-exercise-illustration"
-                    src={artwork}
-                    alt=""
-                    width="56"
-                    height="68"
-                  />
-                )}
+                <ExerciseThumb exerciseId={exercise.id} />
                 <span>
-                  <strong>{exercise.name}</strong>
-                  <span>
-                    {exercise.primaryMuscle} · {exercise.equipment}
-                  </span>
-                  <span className="tita-substitution__equivalence">
-                    {candidate.equivalence === 'high'
-                      ? 'Alta afinidade no catálogo'
-                      : 'Equivalência parcial · revise o estímulo'}
-                  </span>
-                  <span>{candidate.judgeReason ?? candidate.reasons.join(' · ')}</span>
-                  {selected === exercise.id && <b>Selecionado · confirme abaixo</b>}
+                  <ExerciseSummary exercise={exercise} />
+                  {candidate.judgeReason && <span>{candidate.judgeReason}</span>}
+                  {candidate.equivalence !== 'high' && (
+                    <span>Parecido, mas o esforço muda um pouco</span>
+                  )}
                 </span>
               </button>
             );
@@ -194,13 +174,13 @@ export function ExerciseSubstitutionDialog({
               onClick={() => setPreview(!preview)}
               aria-expanded={preview}
             >
-              Refinar com Fast Judge
+              Pedir para a IA ordenar
             </Button>
             {preview && (
               <>
                 <p>
-                  Envio opcional de exercício, motivo e candidatos. Sem histórico ou notas. Pode
-                  gerar cobrança no provider.
+                  Envio opcional de exercício, motivo e candidatos. Sem histórico ou notas. O
+                  provedor pode cobrar.
                 </p>
                 <p className="tita-intelligence__meta">
                   {destination.endpoint} · {destination.model}
@@ -210,7 +190,7 @@ export function ExerciseSubstitutionDialog({
                   <pre className="tita-intelligence__preview">{serializeSummary(summary)}</pre>
                 </details>
                 <Button disabled={busy} onClick={refine}>
-                  Enviar candidatos e refinar
+                  Enviar e ordenar
                 </Button>
               </>
             )}
@@ -218,8 +198,7 @@ export function ExerciseSubstitutionDialog({
         )}
         <p role="status">{notice}</p>
         <p className="tita-substitution__note">
-          O catálogo agrupa movimentos amplos; alternativas não são biomecanicamente idênticas. Se
-          houver dor, interrompa o movimento. O Titã não avalia lesões.
+          Só as séries que faltam mudam. A carga vem da última vez que você fez o novo exercício.
         </p>
       </div>
     </Dialog>

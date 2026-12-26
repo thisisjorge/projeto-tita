@@ -3,7 +3,7 @@
   gap: 12px;
 }
 .tita-substitution p {
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.5;
 }
 .tita-substitution__note {
@@ -16,75 +16,33 @@
 }
 .tita-substitution__list {
   display: grid;
-  gap: 8px;
 }
 .tita-substitution__candidate {
-  display: flex;
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
   align-items: center;
   gap: 12px;
   width: 100%;
-  padding: 12px;
-  text-align: left;
-  background: var(--tita-surface-2);
-  border: 1px solid var(--tita-border);
+  padding: 8px;
+  border: 2px solid transparent;
   border-radius: var(--tita-radius-md);
-  color: var(--tita-text);
+  background: none;
+  text-align: left;
   cursor: pointer;
+}
+.tita-substitution__candidate:hover {
+  background: var(--tita-surface-2);
 }
 .tita-substitution__candidate[aria-pressed='true'] {
-  border: 2px solid var(--tita-accent);
-  padding: 11px;
+  border-color: var(--tita-text);
+  background: var(--tita-surface-2);
 }
-.tita-substitution__candidate > span {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-}
-.tita-substitution__candidate span span {
-  font-size: 12px;
-  line-height: 1.4;
+.tita-substitution__candidate > span > span:not(.tita-exercise-summary) {
+  display: block;
+  font-size: 14px;
   color: var(--tita-text-muted);
 }
-.tita-substitution__candidate strong {
-  font-size: 15px;
-}
-.tita-substitution__candidate b,
-.tita-substitution__candidate .tita-substitution__equivalence {
-  color: var(--tita-accent);
-  font-size: 12px;
-}
-.tita-substitution__candidate img {
-  flex: 0 0 56px;
-  object-fit: contain;
-}
-.tita-exercise-options {
-  position: relative;
-}
-.tita-exercise-options summary {
-  display: grid;
-  place-items: center;
-  list-style: none;
-  width: 44px;
-  min-height: 44px;
-  border: 1px solid var(--tita-border);
-  border-radius: var(--tita-radius-sm);
-  cursor: pointer;
-}
-.tita-exercise-options summary::-webkit-details-marker {
-  display: none;
-}
-.tita-exercise-options__menu {
-  position: absolute;
-  right: 0;
-  top: 48px;
-  min-width: 180px;
-  z-index: 5;
-  padding: 4px;
-  background: var(--tita-surface);
-  border: 1px solid var(--tita-border);
-  border-radius: var(--tita-radius-sm);
-  box-shadow: var(--tita-shadow-md);
-}
+
 @media (max-width: 600px) {
   .tita-substitution-sheet.tita-dialog-backdrop {
     align-items: flex-end !important;
@@ -93,7 +51,7 @@
   .tita-substitution-sheet .tita-dialog {
     max-height: 92dvh !important;
     padding: 20px 16px max(20px, env(safe-area-inset-bottom)) !important;
-    border-radius: 20px 20px 0 0 !important;
+    border-radius: 14px 14px 0 0 !important;
   }
   .tita-substitution-sheet .tita-dialog > div:last-child {
     position: sticky;
