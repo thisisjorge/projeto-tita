@@ -11,5 +11,7 @@ export const prefetchRouteChunks = async (): Promise<void> => {
     import('../features/history/HistoryView.js'),
     import('../features/progress/ProgressView.js'),
     import('../features/settings/SettingsView.js'),
+    import('../features/year/YearView.js'),
+    import('../features/year/PlanView.js'),
   ]);
 };

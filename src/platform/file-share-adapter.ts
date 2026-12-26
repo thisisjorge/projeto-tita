@@ -6,7 +6,10 @@ import type { ShareFileOptions } from './types.js';
 interface TitaFileSharePlugin {
   shareFile(options: {
     fileName: string;
-    content: string;
+    content?: string;
+    /** Binary payload. Images would be corrupted if sent as text. */
+    contentBase64?: string;
+    title?: string;
     mimeType?: string;
     text?: string;
   }): Promise<void>;
@@ -14,7 +17,65 @@ interface TitaFileSharePlugin {
 
 const TitaFileShare = registerPlugin<TitaFileSharePlugin>('TitaFileShare');
 
+async function toBase64(blob: Blob): Promise<string> {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(binary);
+}
+
+function downloadBlob(blob: Blob, fileName: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export type ShareImageResult = 'shared' | 'cancelled' | 'unavailable';
+
 export class FileShareAdapter {
+  /** True when the system share sheet can receive an image file. */
+  canShareImage(): boolean {
+    if (getPlatform() === 'android') return true;
+    if (typeof navigator === 'undefined' || !navigator.share || !navigator.canShare) return false;
+    try {
+      return navigator.canShare({ files: [new File(['0'], 'tita.png', { type: 'image/png' })] });
+    } catch {
+      return false;
+    }
+  }
+
+  /** Opens the share sheet with a real image. Closing the sheet is a choice, not an error. */
+  async shareImage(blob: Blob, fileName: string): Promise<ShareImageResult> {
+    try {
+      if (getPlatform() === 'android') {
+        await TitaFileShare.shareFile({
+          fileName,
+          contentBase64: await toBase64(blob),
+          mimeType: blob.type,
+          title: 'Compartilhar imagem',
+        });
+        return 'shared';
+      }
+      if (!this.canShareImage()) return 'unavailable';
+      await navigator.share({ files: [new File([blob], fileName, { type: blob.type })] });
+      return 'shared';
+    } catch (error) {
+      return error instanceof Error && error.name === 'AbortError' ? 'cancelled' : 'unavailable';
+    }
+  }
+
+  /** Browser download. The native apps save through the share sheet instead. */
+  saveImage(blob: Blob, fileName: string): void {
+    downloadBlob(blob, fileName);
+  }
+
   async shareFile(
     options: ShareFileOptions,
   ): Promise<{ shared: boolean; method: 'native-share' | 'web-share' | 'download' }> {
@@ -72,14 +133,7 @@ export class FileShareAdapter {
     // Browser download fallback. We intentionally do not report a text-only native share
     // as success when a file was requested, because that would recreate the Android bug.
     if (typeof document !== 'undefined' && options.blob) {
-      const url = URL.createObjectURL(options.blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = options.fileName;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      downloadBlob(options.blob, options.fileName);
       return { shared: true, method: 'download' };
     }
 

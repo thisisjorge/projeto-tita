@@ -23,6 +23,7 @@ import {
 } from '../../ui/components/index.js';
 import { WeeklyReviewTab } from './WeeklyReviewTab.js';
 import { MonthlyReviewTab } from './MonthlyReviewTab.js';
+import { YearLinks } from '../year/YearLinks.js';
 
 type MetricTab = 'CARGA' | 'E1RM' | 'VOLUME' | 'REPS';
 type ProgressSection = 'EVOLUTION' | 'WEEKLY' | 'MONTHLY';
@@ -265,6 +266,8 @@ export const ProgressView: React.FC = () => {
           })}
         </div>
       </div>
+
+      <YearLinks />
 
       {/* Section Navigation Tabs */}
       <div

@@ -72,6 +72,25 @@ describe('Platform Adapters (REQ-12, Phase 11)', () => {
     });
   });
 
+  describe('Compartilhar imagem', () => {
+    const png = new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], { type: 'image/png' });
+    const withNavigator = async (share: () => Promise<void>) => {
+      vi.stubGlobal('navigator', { share, canShare: () => true });
+      try {
+        return await fileShareAdapter.shareImage(png, 'ano.png');
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    };
+
+    it('fechar a folha de compartilhamento não é erro nem vira download', async () => {
+      expect(await withNavigator(async () => {})).toBe('shared');
+      const cancel = Object.assign(new Error('fechou'), { name: 'AbortError' });
+      expect(await withNavigator(() => Promise.reject(cancel))).toBe('cancelled');
+      expect(await withNavigator(() => Promise.reject(new Error('falhou')))).toBe('unavailable');
+    });
+  });
+
   describe('LifecycleAdapter', () => {
     it('registers and unregisters lifecycle listeners', () => {
       const states: AppState[] = [];

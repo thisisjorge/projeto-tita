@@ -1,5 +1,11 @@
 # Changelog
 
+## Não lançado
+
+- Adiciona "Seu ano de treino": cenas de tela cheia com treinos, constância, peso levantado, recordes de carga e exercício mais feito, com cartaz em PNG para salvar ou compartilhar.
+- Adiciona o plano do ano: meta de treinos e de cargas calculada do histórico, com acompanhamento na tela de treino. O plano entra no backup e na restauração.
+- Android: o compartilhamento de arquivos passa a aceitar imagens.
+
 ## 1.0.3
 
 - Organiza rotinas por dia da semana e oferece revisão explícita para atribuir dias a fichas antigas, sem alterar IDs ou históricos.

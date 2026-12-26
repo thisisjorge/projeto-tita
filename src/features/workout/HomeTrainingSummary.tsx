@@ -12,6 +12,7 @@ import {
 } from '../../domain/weekday.js';
 import { RoutineService } from '../../services/routine-service.js';
 import { Button, DumbbellIcon, StatusBanner } from '../../ui/components/index.js';
+import { YearHomeSection } from '../year/YearHomeSection.js';
 import './home.css';
 
 /** Read-only summary of saved sessions; mounted only outside the workout logger. */
@@ -105,6 +106,7 @@ export function HomeTrainingSummary({
         </div>
         <small>Seus registros ficam salvos neste aparelho, mesmo offline.</small>
       </section>
+      <YearHomeSection />
       {loadFailed ? (
         <StatusBanner type="error" message="Não foi possível carregar o resumo dos treinos." />
       ) : summary ? (

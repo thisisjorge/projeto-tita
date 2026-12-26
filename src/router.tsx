@@ -31,6 +31,12 @@ const LegacyView = lazy(() =>
 const OnboardingView = lazy(() =>
   import('./features/onboarding/OnboardingView.js').then((m) => ({ default: m.OnboardingView })),
 );
+const YearView = lazy(() =>
+  import('./features/year/YearView.js').then((m) => ({ default: m.YearView })),
+);
+const PlanView = lazy(() =>
+  import('./features/year/PlanView.js').then((m) => ({ default: m.PlanView })),
+);
 
 const withSuspense = (Component: React.ComponentType, message?: string): React.ReactElement => (
   <Suspense fallback={<LoadingFallback message={message} />}>
@@ -49,6 +55,8 @@ export const prefetchRoutes = (): void => {
   import('./features/history/HistoryView.js').catch(() => {});
   import('./features/progress/ProgressView.js').catch(() => {});
   import('./features/settings/SettingsView.js').catch(() => {});
+  import('./features/year/YearView.js').catch(() => {});
+  import('./features/year/PlanView.js').catch(() => {});
 };
 
 export const routeConfig: RouteObject[] = [
@@ -86,6 +94,10 @@ export const routeConfig: RouteObject[] = [
         element: withSuspense(ProgressView, 'Carregando progresso...'),
       },
       {
+        path: 'plan',
+        element: withSuspense(PlanView, 'Carregando plano...'),
+      },
+      {
         path: 'settings',
         element: withSuspense(SettingsView, 'Carregando ajustes...'),
       },
@@ -94,6 +106,10 @@ export const routeConfig: RouteObject[] = [
         element: withSuspense(LegacyView, 'Carregando versão anterior...'),
       },
     ],
+  },
+  {
+    path: '/year',
+    element: withSuspense(YearView, 'Somando seus treinos...'),
   },
   {
     path: '/onboarding',

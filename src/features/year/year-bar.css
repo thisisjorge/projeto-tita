@@ -1,0 +1,50 @@
+.tita-year-bar svg {
+  display: block;
+  width: 100%;
+  height: var(--tita-year-bar-height, 72px);
+}
+.tita-year-bar__rod {
+  fill: var(--tita-border-strong);
+}
+.tita-year-bar__planned {
+  fill: var(--tita-border-strong);
+}
+.tita-year-bar__plate {
+  fill: var(--tita-primary);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.tita-year-bar__plate.is-quiet {
+  fill: var(--tita-text-subtle);
+}
+.is-animated .tita-year-bar__planned {
+  fill: var(--tita-border-strong);
+}
+.tita-year-bar__plate {
+  animation: tita-year-plate 0.36s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  animation-delay: calc(0.15s + var(--week) * 0.018s);
+}
+@keyframes tita-year-plate {
+  from {
+    transform: scaleY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .is-animated .tita-year-bar__planned {
+    fill: var(--tita-border-strong);
+  }
+  .tita-year-bar__plate {
+    animation: none;
+  }
+}
+.tita-year-bar__months {
+  position: relative;
+  height: 16px;
+  margin-top: 6px;
+}
+.tita-year-bar__months span {
+  position: absolute;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--tita-text-muted);
+}
