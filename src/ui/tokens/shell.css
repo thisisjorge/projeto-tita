@@ -140,11 +140,21 @@
 }
 .tita-bottom-nav .tita-nav-pill {
   top: 7px;
-  left: calc(12.5% - 28px);
-  width: 56px;
+  left: 0;
+  width: 25%;
   height: 32px;
+  background: none;
+  transform: translateX(calc(var(--at) * 100%));
+}
+/* A peça tem a largura da aba, e a cor fica no meio dela: a barra de rolagem não desalinha. */
+.tita-bottom-nav .tita-nav-pill::before {
+  content: '';
+  display: block;
+  width: 56px;
+  height: 100%;
+  margin-inline: auto;
   border-radius: 16px;
-  transform: translateX(calc(var(--at) * 25vw));
+  background: var(--tita-brand);
 }
 .tita-bottom-nav > button {
   position: relative;

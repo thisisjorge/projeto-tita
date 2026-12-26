@@ -115,3 +115,21 @@ test('endereços antigos continuam levando a algum lugar', async ({ page }) => {
   await page.goto('/app/onboarding');
   await expect(page.getByTestId('empty-state')).toBeVisible();
 });
+
+test('a marca do menu fica no meio da aba mesmo com barra de rolagem', async ({ page }) => {
+  await page.setViewportSize({ width: 467, height: 700 });
+  for (const rota of ['/app', '/app/routines', '/app/library', '/app/consistency']) {
+    await page.goto(rota);
+    const desvio = await page.locator('.tita-bottom-nav').evaluate(async (menu) => {
+      (menu as HTMLElement).style.right = '15px';
+      const marca = menu.querySelector('.tita-nav-pill')!;
+      await Promise.all(marca.getAnimations().map(({ finished }) => finished));
+      const meio = (elemento: Element) => {
+        const { left, width } = elemento.getBoundingClientRect();
+        return left + width / 2;
+      };
+      return Math.abs(meio(marca) - meio(menu.querySelector('[aria-current] svg')!));
+    });
+    expect(desvio).toBeLessThan(1);
+  }
+});
