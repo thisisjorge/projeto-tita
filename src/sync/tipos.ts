@@ -58,6 +58,24 @@ export interface Conta {
   readonly grupo: string | null;
   /** Pode criar convites pelo app. Falta em contas guardadas por versões antigas. */
   readonly podeConvidar?: boolean;
+  /** Recebe a zoeira da IA depois do treino. Falta em contas guardadas por versões antigas. */
+  readonly zoeira?: boolean;
+}
+
+/** O que vai para a IA zoar. Observações, dor e esforço anotados nunca entram. */
+export interface ResumoDoTreino {
+  readonly titulo: string;
+  readonly minutos: number;
+  readonly series: number;
+  readonly cargaKg: number;
+  readonly exercicios: readonly {
+    readonly nome: string;
+    readonly series: string;
+    readonly melhor: string;
+  }[];
+  readonly semana: { readonly feitos: number; readonly planejados: number } | null;
+  /** A última piada, para a próxima sair diferente. */
+  readonly anterior?: string;
 }
 
 /** Convite recém-criado. `codigo` só aparece aqui: o servidor guarda apenas o hash. */

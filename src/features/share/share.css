@@ -1,0 +1,174 @@
+.tita-share__strip {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  gap: 12px;
+  margin: 0 calc(var(--tita-space-6) * -1);
+  padding: 2px 12%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.tita-share__strip::-webkit-scrollbar {
+  display: none;
+}
+.tita-share__card {
+  position: relative;
+  flex: 0 0 100%;
+  aspect-ratio: 1;
+  border-radius: 14px;
+  overflow: hidden;
+  scroll-snap-align: center;
+  background: var(--tita-surface-2);
+}
+.tita-share__card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* Xadrez, o sinal conhecido de imagem sem fundo. */
+.tita-share__card--transparente {
+  background: repeating-conic-gradient(#59656d 0 25%, #6b7881 0 50%) 0 0 / 28px 28px;
+}
+.tita-share__card > .tita-button,
+.tita-share__card > button {
+  position: absolute;
+  inset: 34% 0 auto;
+  width: max-content;
+  margin: 0 auto;
+}
+.tita-share__wait {
+  position: absolute;
+  inset: 0;
+}
+.tita-share__models {
+  display: grid;
+  margin-top: 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.tita-share__models button {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--tita-border-strong);
+  border-radius: var(--tita-radius-sm);
+  background: none;
+  color: var(--tita-text);
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.tita-share__models button[aria-pressed='true'] {
+  border-color: var(--tita-brand);
+  background: var(--tita-brand);
+  color: var(--tita-ink);
+}
+/* Altura fixa, para o cartão não pular de lugar quando a pessoa passa de um modelo para outro. */
+.tita-share__options {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-height: 188px;
+  margin-top: 16px;
+}
+.tita-share__pose {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+}
+.tita-share__pose > :only-child {
+  grid-column: 1 / -1;
+}
+.tita-share__field select {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 10px;
+  border: 1px solid var(--tita-border-strong);
+  border-radius: var(--tita-radius-sm);
+  background: var(--tita-bg);
+  color: var(--tita-text);
+  font-size: 16px;
+  text-overflow: ellipsis;
+}
+.tita-share__options p {
+  color: var(--tita-text-muted);
+}
+.tita-share__field {
+  display: grid;
+  gap: 6px;
+  font-size: 15px;
+}
+.tita-share__field input[type='range'] {
+  width: 100%;
+  min-height: 32px;
+  padding: 0;
+  accent-color: var(--tita-brand);
+}
+.tita-share__check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.tita-share__check input {
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  accent-color: var(--tita-brand);
+}
+.tita-share__message:empty {
+  display: none;
+}
+.tita-share__actions {
+  display: flex;
+  flex: 1;
+  gap: 10px;
+}
+.tita-share__actions > button {
+  flex: 1 1 0;
+  padding-inline: 12px;
+}
+/* No celular já existe Enviar, então Copiar só aparece com mouse. */
+@media (hover: none) {
+  .tita-share__copy {
+    display: none !important;
+  }
+}
+/* Sete modelos em três colunas: o que sobra ocupa a linha toda. */
+.tita-share__models button:last-child:nth-child(3n + 1) {
+  grid-column: 1 / -1;
+}
+.tita-share .tita-field {
+  margin-top: 16px;
+}
+.tita-roast {
+  display: grid;
+  gap: 16px;
+  padding: 22px;
+  border: 1px solid var(--tita-border-strong);
+  border-radius: var(--tita-radius-xl);
+}
+.tita-roast > div:empty {
+  display: none;
+}
+.tita-roast p {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.12;
+  text-wrap: pretty;
+}
+.tita-roast .tita-roast__error {
+  font: inherit;
+}
+.tita-roast > button {
+  justify-self: start;
+}
+@media (max-width: 480px) {
+  .tita-roast > button {
+    justify-self: stretch;
+  }
+}

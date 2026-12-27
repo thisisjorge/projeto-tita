@@ -120,6 +120,16 @@ export class HistoryService {
     return ProgressEngine.extractExerciseProgress(all, exerciseId, filter);
   }
 
+  /** Troca o nome de um treino feito. A revisão nova vale nos outros aparelhos. */
+  async renameSnapshot(id: EntityId, title: string): Promise<WorkoutSnapshot | null> {
+    const snapshot = await this.snapshotRepo.getById(id);
+    const name = title.replace(/\s+/g, ' ').trim().slice(0, 80);
+    if (!snapshot || !name || name === snapshot.title) return snapshot;
+    const renamed = { ...snapshot, title: name, revision: snapshot.revision + 1 };
+    await this.snapshotRepo.save(renamed);
+    return renamed;
+  }
+
   /**
    * Deletes a workout snapshot by ID.
    */

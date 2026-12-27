@@ -45,6 +45,8 @@ export const definirDias: ServicoDeContas['definirDias'] = (dias) => usar().defi
 export const compartilharConstancia: ServicoDeContas['compartilhar'] = (ativo) =>
   usar().compartilhar(ativo);
 
+export const zoar: ServicoDeContas['zoar'] = (treino) => usar().zoar(treino);
+
 export const convites: ServicoDeContas['convites'] = () => usar().convites();
 export const convidar: ServicoDeContas['convidar'] = (dados) => usar().convidar(dados);
 export const refazerConvite: ServicoDeContas['refazerConvite'] = (id) => usar().refazerConvite(id);

@@ -15,18 +15,24 @@ const conviteInvalido = (): Falha =>
 export async function buscarConta({ db }: Contexto, contaId: string): Promise<Conta> {
   const linha = await db
     .prepare(
-      `SELECT c.id, c.nome, c.usuario, c.compartilha, c.pode_convidar AS podeConvidar, g.nome AS grupo
+      `SELECT c.id, c.nome, c.usuario, c.compartilha, c.pode_convidar AS podeConvidar,
+              c.zoeira, g.nome AS grupo
        FROM contas c LEFT JOIN grupos g ON g.id = c.grupo_id WHERE c.id = ?1`,
     )
     .bind(contaId)
     .first<
-      Omit<Conta, 'compartilha' | 'podeConvidar'> & { compartilha: number; podeConvidar: number }
+      Omit<Conta, 'compartilha' | 'podeConvidar' | 'zoeira'> & {
+        compartilha: number;
+        podeConvidar: number;
+        zoeira: number;
+      }
     >();
   if (!linha) throw new Falha(401, 'sem-sessao', 'Entre de novo na sua conta.');
   return {
     ...linha,
     compartilha: linha.compartilha === 1,
     podeConvidar: linha.podeConvidar === 1,
+    zoeira: linha.zoeira === 1,
   };
 }
 

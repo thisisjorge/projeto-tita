@@ -12,13 +12,20 @@ export interface BancoD1 {
   batch<T>(comandos: Comando[]): Promise<{ results: T[] }[]>;
 }
 
+/** O pedaço do Workers AI que usamos. */
+export interface Ia {
+  run(modelo: string, entrada: unknown): Promise<unknown>;
+}
+
 export interface Ambiente {
   readonly DB?: BancoD1;
+  readonly AI?: Ia;
 }
 
 export interface Contexto {
   readonly pedido: Request;
   readonly db: BancoD1;
+  readonly ia?: Ia;
   readonly agora: number;
 }
 

@@ -164,7 +164,15 @@ describe('History and Progress IndexedDB Integration (Task 8.1, 8.2)', () => {
     expect(exerciseProg.personalBests.heaviestWeightKg).toBe(85);
     expect(exerciseProg.personalBests.bestE1RMKg).toBe(107.7); // 85 * (1 + 8/30) = 107.666 -> 107.7
 
-    // 8. Delete snapshot
+    // 8. Rename keeps everything else and raises the revision, so the sync prefers it
+    const before = await historyService.getSnapshotById('snap_002');
+    await historyService.renameSnapshot('snap_002', '  Peito   do Hulk ');
+    const renamed = await historyService.getSnapshotById('snap_002');
+    expect(renamed).toEqual({ ...before, title: 'Peito do Hulk', revision: before!.revision + 1 });
+    await historyService.renameSnapshot('snap_002', '   ');
+    expect(await historyService.getSnapshotById('snap_002')).toEqual(renamed);
+
+    // 9. Delete snapshot
     await historyService.deleteSnapshot('snap_001');
     const historyAfterDelete = await historyService.getHistory();
     expect(historyAfterDelete.pagination.totalItems).toBe(1);

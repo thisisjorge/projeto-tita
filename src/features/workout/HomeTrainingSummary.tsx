@@ -223,6 +223,10 @@ export function HomeTrainingSummary({
         snapshot={opened}
         isOpen={opened !== null}
         onClose={() => setOpened(null)}
+        onRenamed={(renamed) => {
+          setOpened((current) => (current?.id === renamed.id ? renamed : current));
+          setReload((count) => count + 1);
+        }}
       />
     </div>
   );

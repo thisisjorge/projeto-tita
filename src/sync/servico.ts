@@ -21,6 +21,7 @@ import type {
   ConviteEnviado,
   ConviteNovo,
   PessoaDoGrupo,
+  ResumoDoTreino,
 } from './tipos.js';
 
 export interface EstadoDaConta {
@@ -490,6 +491,9 @@ export class ServicoDeContas {
     this.mudar({});
     return conta;
   };
+
+  zoar = (treino: ResumoDoTreino): Promise<string> =>
+    this.comSessao(({ id }) => this.api.zoar(id, treino));
 
   convites = (): Promise<ConviteEnviado[]> => this.comSessao(({ id }) => this.api.convites(id));
 

@@ -76,6 +76,24 @@ export class FileShareAdapter {
     downloadBlob(blob, fileName);
   }
 
+  /** Copying is the quickest way into WhatsApp Web, where there is no share sheet. */
+  canCopyImage(): boolean {
+    return (
+      getPlatform() === 'web' &&
+      typeof ClipboardItem !== 'undefined' &&
+      typeof navigator.clipboard?.write === 'function'
+    );
+  }
+
+  async copyImage(blob: Blob): Promise<boolean> {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })]);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   async shareFile(
     options: ShareFileOptions,
   ): Promise<{ shared: boolean; method: 'native-share' | 'web-share' | 'download' }> {

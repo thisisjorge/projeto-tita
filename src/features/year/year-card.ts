@@ -3,6 +3,14 @@ import { builtinExerciseName } from '../../data/builtin-display.js';
 import { MONTHS, durationParts, number, plural } from './format.js';
 import { BAR_HEIGHT, BAR_WIDTH, COLLAR, barPlates, iconGrid, monthTicks } from './geometry.js';
 import { WEIGHT_SHAPES } from './weight-shapes.js';
+import {
+  DISPLAY,
+  MONOGRAM,
+  SANS,
+  toPng,
+  write as writeLine,
+  type TextStyle,
+} from '../../ui/canvas.js';
 
 export const CARD_WIDTH = 1080;
 export const CARD_HEIGHT = 1920;
@@ -10,44 +18,11 @@ const MARGIN = 72;
 const INNER = CARD_WIDTH - 2 * MARGIN;
 
 const INK = '#101417';
-const TEXT = '#f3f6f8';
 const MUTED = '#a9b5bd';
 const STEEL = '#4a565e';
 const BRAND = '#f2b233';
-const DISPLAY = '"Barlow Condensed"';
-const SANS = 'Barlow';
-
-const MONOGRAM =
-  'M1.4 6.1H22.6V9.5H1.4zM3 2.6H7.2V13H3zM16.8 2.6H21V13H16.8zM9.3 6.1H14.7V21.7H9.3z';
-
-interface TextStyle {
-  size: number;
-  weight?: number;
-  font?: string;
-  color?: string;
-  align?: CanvasTextAlign;
-  maxWidth?: number;
-}
-
-/** Writes one line, shrinking it when it does not fit. Returns the width used. */
-function write(
-  c: CanvasRenderingContext2D,
-  text: string,
-  x: number,
-  y: number,
-  { size, weight = 800, font = DISPLAY, color = TEXT, align = 'left', maxWidth = INNER }: TextStyle,
-): number {
-  const setFont = (px: number) => {
-    c.font = `${weight} ${px}px ${font}, sans-serif`;
-  };
-  setFont(size);
-  const measured = c.measureText(text).width;
-  if (measured > maxWidth) setFont(size * (maxWidth / measured));
-  c.fillStyle = color;
-  c.textAlign = align;
-  c.fillText(text, x, y);
-  return Math.min(measured, maxWidth);
-}
+const write = (c: CanvasRenderingContext2D, text: string, x: number, y: number, style: TextStyle) =>
+  writeLine(c, text, x, y, { maxWidth: INNER, ...style });
 
 export function comparisonSentence({ count, reference }: WeightComparison): string {
   return `cerca de ${number(count, 1)} ${count >= 2 ? reference.many : reference.one}`;
@@ -235,10 +210,5 @@ export async function renderYearCard(
   const context = canvas.getContext('2d');
   if (!context) throw new Error('Canvas indisponível');
   drawYearCard(context, review, comparison);
-  return new Promise((resolve, reject) =>
-    canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error('Imagem não gerada'))),
-      'image/png',
-    ),
-  );
+  return toPng(canvas);
 }

@@ -13,6 +13,7 @@ import { Falha, conferirOrigem, lerCorpo, responder } from './http.js';
 import { COOKIE_VAZIO, exigirSessao } from './sessao.js';
 import { sincronizar } from './sincronizar.js';
 import type { Ambiente, Contexto, Sessao } from './tipos.js';
+import { zoar } from './zoeira.js';
 
 type Corpo = Record<string, unknown>;
 type Rota =
@@ -93,6 +94,10 @@ const ROTAS: Record<string, Rota> = {
     atender: async (contexto, sessao) =>
       responder({ pessoas: await constanciaDoGrupo(contexto, sessao) }),
   },
+  'POST /api/zoeira': {
+    atender: async (contexto, sessao, corpo) =>
+      responder({ zoeira: await zoar(contexto, sessao, corpo) }),
+  },
   'POST /api/compartilhar': {
     atender: async (contexto, sessao, corpo) => {
       if (typeof corpo.ativo !== 'boolean') throw new Falha(400, 'formato', 'Formato inválido.');
@@ -112,7 +117,7 @@ export async function atender(
     if (!rota) throw new Falha(404, 'rota', 'Não encontrado.');
     conferirOrigem(pedido);
     if (!ambiente.DB) throw new Falha(503, 'sem-banco', 'As contas ainda não estão ligadas.');
-    const contexto: Contexto = { pedido, db: ambiente.DB, agora };
+    const contexto: Contexto = { pedido, db: ambiente.DB, ia: ambiente.AI, agora };
     if (rota.publica) return await rota.atender(contexto, await lerCorpo(pedido, PEQUENO));
 
     const { sessao, renovar } = await exigirSessao(contexto);

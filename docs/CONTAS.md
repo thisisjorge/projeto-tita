@@ -23,6 +23,7 @@ A conta não aparece no app nativo, onde `/api` não existe.
 npx wrangler d1 create tita-contas
 npx wrangler d1 execute tita-contas --remote --file migracoes/0001_contas.sql
 npx wrangler d1 execute tita-contas --remote --file migracoes/0002_convidar.sql
+npx wrangler d1 execute tita-contas --remote --file migracoes/0003_zoeira.sql
 ```
 
 Convites pelo app, em Ajustes, só aparecem para quem tem permissão. As migrações vão antes do deploy:
@@ -30,6 +31,16 @@ Convites pelo app, em Ajustes, só aparecem para quem tem permissão. As migraç
 ```sql
 UPDATE contas SET pode_convidar = 1 WHERE usuario = 'quem-convida';
 ```
+
+A zoeira da IA segue a mesma regra:
+
+```sql
+UPDATE contas SET zoeira = 1 WHERE usuario = 'quem-aguenta';
+```
+
+Ela usa o Workers AI, sem chave. Em Settings, Bindings, adicione Workers AI com o nome `AI`. O servidor
+manda para o modelo o primeiro nome, o nome do treino, tempo, séries, cargas e os dias da semana, e
+aceita até 40 pedidos por conta por dia. Sem a ligação, o app só avisa que a IA não respondeu.
 
 ### 3. Ligar no projeto Pages
 

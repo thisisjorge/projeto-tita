@@ -9,7 +9,9 @@ import { startRoutineWorkout } from '../../services/start-routine-workout.js';
 import { ExerciseSubstitutionDialog } from './ExerciseSubstitutionDialog.js';
 import { substitutionCatalogId } from '../../domain/workout/substitution.js';
 import { Button, Dialog, StatusBanner } from '../../ui/components/index.js';
-import { PlusIcon } from '../../ui/components/icons.js';
+import { RoastBox } from '../share/RoastBox.js';
+import { ShareWorkoutDialog } from '../share/ShareWorkoutDialog.js';
+import { PlusIcon, UploadIcon } from '../../ui/components/icons.js';
 import { formatSet } from '../../ui/set-format.js';
 import { isTimedExercise } from '../../exercise-3d/media.js';
 import { ExerciseThumb } from '../../exercise-3d/ExerciseThumb.js';
@@ -96,6 +98,7 @@ export const WorkoutView: React.FC = () => {
     };
   }, [exerciseLibService]);
   const [activeWorkout, setActiveWorkout] = useState<ActiveWorkout | null>(null);
+  const [sharing, setSharing] = useState(false);
   const [unfinishedExisting, setUnfinishedExisting] = useState<ActiveWorkout | null>(null);
   const [timer, setTimer] = useState<RestTimer | null>(null);
   const [timerRemainingSeconds, setTimerRemainingSeconds] = useState<number>(0);
@@ -846,6 +849,7 @@ export const WorkoutView: React.FC = () => {
             </div>
           </dl>
         </header>
+        <RoastBox snapshot={completedSnapshot} />
         <ul>
           {done.map((exercise, index) => (
             <li key={`${exercise.exerciseId}-${index}`}>
@@ -862,9 +866,26 @@ export const WorkoutView: React.FC = () => {
             </li>
           ))}
         </ul>
-        <Button size="lg" onClick={() => setCompletedSnapshot(null)}>
-          Concluir
-        </Button>
+        <div className="tita-workout-done__actions">
+          <Button
+            size="lg"
+            leftIcon={<UploadIcon size={20} />}
+            onClick={() => setSharing(true)}
+            data-testid="share-completed-workout"
+          >
+            Compartilhar treino
+          </Button>
+          <Button size="lg" variant="secondary" onClick={() => setCompletedSnapshot(null)}>
+            Concluir
+          </Button>
+        </div>
+        {sharing && (
+          <ShareWorkoutDialog
+            snapshot={completedSnapshot}
+            onClose={() => setSharing(false)}
+            onRenamed={(renamed) => setCompletedSnapshot((now) => now && renamed)}
+          />
+        )}
         <nav aria-label="Depois do treino">
           <Link to="/history">Ver histórico</Link>
           <Link to="/progress">Ver progresso</Link>

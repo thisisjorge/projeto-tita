@@ -193,6 +193,10 @@ export const ConsistencyView: React.FC<{ partner?: PersonConsistency }> = ({ par
         snapshot={opened}
         isOpen={opened !== null}
         onClose={() => setOpened(null)}
+        onRenamed={(renamed) => {
+          setOpened((current) => (current?.id === renamed.id ? renamed : current));
+          void load();
+        }}
         onDelete={async (id) => {
           await new HistoryService().deleteSnapshot(id);
           await load();

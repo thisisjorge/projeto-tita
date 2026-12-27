@@ -7,6 +7,7 @@ import type {
   PedidoSync,
   PessoaDoGrupo,
   RespostaSync,
+  ResumoDoTreino,
 } from './tipos.js';
 
 /** Erro com mensagem pronta para a tela. `codigo` é 'sem-rede' quando nem chegou ao servidor. */
@@ -46,6 +47,7 @@ export interface Api {
   sincronizar(contaId: string, pedido: PedidoSync): Promise<RespostaSync>;
   constanciaDoGrupo(contaId: string): Promise<PessoaDoGrupo[]>;
   compartilhar(contaId: string, ativo: boolean): Promise<Conta>;
+  zoar(contaId: string, treino: ResumoDoTreino): Promise<string>;
   convites(contaId: string): Promise<ConviteEnviado[]>;
   convidar(contaId: string, dados: PedidoDeConvite): Promise<ConviteNovo>;
   refazerConvite(contaId: string, id: string): Promise<ConviteNovo>;
@@ -100,6 +102,8 @@ export function criarApi(buscar: typeof fetch = (...pedido) => fetch(...pedido))
       (await chamar<{ pessoas: PessoaDoGrupo[] }>('constancia', undefined, contaId)).pessoas,
     compartilhar: async (contaId, ativo) =>
       (await chamar<{ conta: Conta }>('compartilhar', { ativo }, contaId)).conta,
+    zoar: async (contaId, treino) =>
+      (await chamar<{ zoeira: string }>('zoeira', treino, contaId)).zoeira,
     convites: async (contaId) =>
       (await chamar<{ convites: ConviteEnviado[] }>('convites', undefined, contaId)).convites,
     convidar: async (contaId, dados) =>

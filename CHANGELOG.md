@@ -23,6 +23,13 @@
 - Adiciona o plano do ano: meta de treinos e de cargas calculada do histórico, com acompanhamento na tela de treino. O plano entra no backup e na restauração.
 - Android: o compartilhamento de arquivos passa a aceitar imagens.
 
+### Compartilhar o treino
+
+- Cartão quadrado do treino para WhatsApp e Instagram, no fim do treino e no histórico. Seis modelos: simples, com o boneco 3D, com a ficha, com o peso comparado, com foto da pessoa e sem fundo.
+- Dá para trocar o nome de um treino feito, no histórico ou na hora de compartilhar. O nome novo vale em todos os aparelhos da conta.
+- Zoeira da IA sobre o treino, só para as contas em que for ligada. Vai para a IA apenas o resumo do treino, sem observações.
+- Três cores e a escolha de mostrar ou não as cargas. A foto não sai do aparelho e observações nunca entram na imagem.
+
 ### Aparência
 
 - Página de entrada, cor e símbolo novos, telas que aproveitam a largura do computador, temas claro e escuro revistos.

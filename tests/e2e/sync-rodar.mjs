@@ -66,6 +66,7 @@ try {
   );
   d1('--file', 'migracoes/0001_contas.sql');
   d1('--file', 'migracoes/0002_convidar.sql');
+  d1('--file', 'migracoes/0003_zoeira.sql');
   servidor = spawn(
     process.execPath,
     [

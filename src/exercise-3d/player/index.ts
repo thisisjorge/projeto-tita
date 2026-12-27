@@ -1,7 +1,7 @@
 // @ts-nocheck -- código do pacote, escrito sem noUncheckedIndexedAccess
 // Código de terceiros sob licença MIT: ver LICENSE nesta pasta.
-// Alterado aqui: downloads compartilhados entre players e guardados no aparelho, zoom opcional e contexto
-// WebGL liberado no dispose.
+// Alterado aqui: downloads compartilhados entre players e guardados no aparelho, zoom opcional, foto
+// parada em qualquer tamanho e contexto WebGL liberado no dispose.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Library, type Asset, type Framing, type Header, type Sex } from './asset.js';
@@ -263,6 +263,27 @@ export class ExercisePlayer {
     this.scene.background = background === null ? null : new THREE.Color(background);
     this.repaint();
     this.wake();
+  }
+
+  /** Um quadro parado, no tamanho pedido, para desenhar em uma imagem. Fundo transparente. */
+  photo(width: number, height: number, at = 0.5): HTMLCanvasElement {
+    this.running = false;
+    this.controls.autoRotate = false;
+    this.renderer.setPixelRatio(1);
+    this.renderer.setSize(width, height, false);
+    this.camera.aspect = width / height;
+    this.camera.updateProjectionMatrix();
+    const header = this.loaded?.skin.clip.header;
+    if (header) this.look((this.home = this.view(header.camera)));
+    this.clock = Math.floor(this.frames * at);
+    this.draw();
+    this.renderer.render(this.scene, this.camera);
+    // O desenho do WebGL some depois deste quadro, então a cópia é feita na hora.
+    const copy = document.createElement('canvas');
+    copy.width = width;
+    copy.height = height;
+    copy.getContext('2d')!.drawImage(this.canvas, 0, 0);
+    return copy;
   }
 
   dispose() {

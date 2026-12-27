@@ -19,6 +19,8 @@ Critério: ajuda a treinar hoje, ou a saber o que fazer na próxima vez? Se não
 | Treino por link ou arquivo | Entra | Prévia, aviso de repetido, nada é gravado sem confirmar |
 | Constância | Entra | Dias feitos e planejados, semanas cumpridas, visão da dupla |
 | Conta por convite | Entra | Opcional. O mesmo treino em todos os aparelhos |
+| Cartão do treino para compartilhar | Entra | No fim do treino e no histórico |
+| Zoeira da IA | Escondido | Só aparece na conta em que for ligada no banco. Ver [CONTAS.md](CONTAS.md) |
 | Página de entrada | Entra | Só para quem ainda não tem nada no aparelho |
 | Campos extras (RPE, RIR, ritmo, notas, tempo, distância) | Escondido | Desligados por padrão, em Ajustes. Valores antigos preservados |
 | Importar dados do app antigo | Escondido | Só aparece se houver dados para importar |

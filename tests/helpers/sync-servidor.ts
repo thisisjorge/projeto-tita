@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createHash, randomBytes } from 'node:crypto';
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import { atender } from '../../functions/api/_lib/aplicacao.js';
-import type { BancoD1, Comando } from '../../functions/api/_lib/tipos.js';
+import type { BancoD1, Comando, Ia } from '../../functions/api/_lib/tipos.js';
 
 // O nome só existe com o prefixo `node:`, e o Vite tenta resolver o import estático sem ele.
 const { DatabaseSync: Sqlite } = process.getBuiltinModule('node:sqlite');
@@ -53,7 +53,7 @@ export const ORIGEM = 'https://tita.test';
 export function criarServidor(inicio = Date.parse('2026-06-10T15:00:00Z')) {
   const sqlite = new Sqlite(':memory:');
   sqlite.exec('PRAGMA foreign_keys = ON');
-  for (const arquivo of ['0001_contas', '0002_convidar']) {
+  for (const arquivo of ['0001_contas', '0002_convidar', '0003_zoeira']) {
     sqlite.exec(readFileSync(`migracoes/${arquivo}.sql`, 'utf8'));
   }
   const db = criarD1(sqlite);
@@ -62,7 +62,8 @@ export function criarServidor(inicio = Date.parse('2026-06-10T15:00:00Z')) {
     agora: inicio,
     online: true,
     pedidos: [] as string[],
-    chamar: (pedido: Request) => atender(pedido, { DB: db }, servidor.agora),
+    ia: undefined as Ia | undefined,
+    chamar: (pedido: Request) => atender(pedido, { DB: db, AI: servidor.ia }, servidor.agora),
 
     convidar(nome: string, opcoes: { grupo?: string; tipo?: string; conta?: string } = {}) {
       const conta = opcoes.conta ?? `conta-${nome.toLowerCase()}`;

@@ -124,6 +124,10 @@ export const HistoryView: React.FC = () => {
         snapshot={opened}
         isOpen={opened !== null}
         onClose={() => setOpened(null)}
+        onRenamed={(renamed) => {
+          setOpened((current) => (current?.id === renamed.id ? renamed : current));
+          void load();
+        }}
         onDelete={async (id) => {
           await service.deleteSnapshot(id);
           await load();
